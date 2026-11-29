@@ -15,8 +15,10 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 
-// MustVerifyEmail : Laravel envoie le lien de vérification à l'inscription,
-// et le middleware "verified" bloque les routes d'envoi tant que l'e-mail n'est pas vérifié.
+// MustVerifyEmail : Laravel envoie le lien de vérification à l'inscription (événement Registered).
+// Tant que l'e-mail n'est pas vérifié, l'envoi via Gmail et le scanner sont refusés : ce contrôle est fait
+// dans ErasureRequestActionController et ScanController (hasVerifiedEmail), pas par le middleware "verified",
+// car la relance en canal manuel reste possible sans e-mail vérifié.
 /**
  * @property int $id
  * @property string $name
