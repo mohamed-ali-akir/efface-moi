@@ -91,6 +91,10 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - name: Tests (MySQL 8.4)
         run: vendor/bin/pest
+      # Les tests tournent dans une transaction, qu'un ALTER TABLE validerait d'office sur MySQL :
+      # ce script annule puis rejoue les migrations de chiffrement sur la vraie base, avec des données.
+      - name: Migrations de chiffrement réversibles (MySQL, avec des données)
+        run: bash tests/migration-reversible.sh
 
   frontend:
     name: Frontend (tsc, eslint, vitest, build)

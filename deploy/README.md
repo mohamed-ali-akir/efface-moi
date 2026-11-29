@@ -126,4 +126,4 @@ cd /var/www/rgpd-app && bash deploy/deploy.sh
 ## Sauvegardes
 
 Sauvegarder chaque jour la base (`mysqldump rgpd_app`) **et** la valeur de `APP_KEY` : les colonnes chiffrées
-(profil, jetons Google) sont illisibles sans elle. Conserver les sauvegardes sur un autre support que le serveur.
+(profil, nom du compte, lettres, historique, jetons Google) sont illisibles sans elle. Conserver les sauvegardes sur un autre support que le serveur.
