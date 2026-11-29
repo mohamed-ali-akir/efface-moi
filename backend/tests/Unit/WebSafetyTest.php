@@ -8,11 +8,11 @@ use Tests\Support\FakeHostResolver;
 
 describe('UrlGuard (protection SSRF)', function () {
     it('accepte une URL publique et donne l\'IP à épingler', function () {
-        $guarded = (new UrlGuard(new FakeHostResolver))->check('https://exemple.fr/page');
+        $guarded = (new UrlGuard(new FakeHostResolver))->check('https://exemple.test/page');
 
-        expect($guarded->host)->toBe('exemple.fr')
+        expect($guarded->host)->toBe('exemple.test')
             ->and($guarded->port)->toBe(443)
-            ->and($guarded->curlResolveEntry())->toBe('exemple.fr:443:'.FakeHostResolver::PUBLIC_IP);
+            ->and($guarded->curlResolveEntry())->toBe('exemple.test:443:'.FakeHostResolver::PUBLIC_IP);
     });
 
     it('refuse les adresses internes, directes ou via le DNS', function (string $url, array $dns = []) {
@@ -23,8 +23,8 @@ describe('UrlGuard (protection SSRF)', function () {
         'réseau privé' => ['http://192.168.1.1/'],
         'IPv6 locale' => ['http://[::1]/'],
         'IPv4 dans IPv6' => ['http://[::ffff:127.0.0.1]/'],
-        'nom qui pointe vers le réseau interne' => ['https://piege.exemple.fr/', ['piege.exemple.fr' => ['10.0.0.5']]],
-        'une seule IP interne suffit' => ['https://mixte.exemple.fr/', ['mixte.exemple.fr' => ['93.184.215.14', '10.0.0.5']]],
+        'nom qui pointe vers le réseau interne' => ['https://piege.exemple.test/', ['piege.exemple.test' => ['10.0.0.5']]],
+        'une seule IP interne suffit' => ['https://mixte.exemple.test/', ['mixte.exemple.test' => ['93.184.215.14', '10.0.0.5']]],
         'plage opérateur (100.64/10)' => ['http://100.64.0.1/'],
     ]);
 
@@ -32,20 +32,20 @@ describe('UrlGuard (protection SSRF)', function () {
         (new UrlGuard(new FakeHostResolver))->check($url);
     })->throws(UnsafeUrlException::class)->with([
         'file' => ['file:///etc/passwd'],
-        'gopher' => ['gopher://exemple.fr/'],
-        'port exotique' => ['http://exemple.fr:8080/'],
-        'identifiants' => ['https://admin:secret@exemple.fr/'],
+        'gopher' => ['gopher://exemple.test/'],
+        'port exotique' => ['http://exemple.test:8080/'],
+        'identifiants' => ['https://admin:secret@exemple.test/'],
     ]);
 
     it('épingle une IPv6 entre crochets', function () {
-        $guarded = (new UrlGuard(new FakeHostResolver(['v6.exemple.fr' => ['2606:4700::1111']])))->check('https://v6.exemple.fr/');
+        $guarded = (new UrlGuard(new FakeHostResolver(['v6.exemple.test' => ['2606:4700::1111']])))->check('https://v6.exemple.test/');
 
-        expect($guarded->curlResolveEntry())->toBe('v6.exemple.fr:443:[2606:4700::1111]');
+        expect($guarded->curlResolveEntry())->toBe('v6.exemple.test:443:[2606:4700::1111]');
     });
 });
 
 it('signale un domaine sans adresse', function () {
-    (new UrlGuard(new FakeHostResolver(['vide.exemple.fr' => []])))->check('https://vide.exemple.fr/');
+    (new UrlGuard(new FakeHostResolver(['vide.exemple.test' => []])))->check('https://vide.exemple.test/');
 })->throws(UnsafeUrlException::class, 'Nom de domaine introuvable.');
 
 describe('UrlNormalizer', function () {
@@ -55,16 +55,16 @@ describe('UrlNormalizer', function () {
         expect($normalizer->normalize($a))->toBe($normalizer->normalize($b))
             ->and($normalizer->hash($a))->toBe($normalizer->hash($b));
     })->with([
-        'casse et port par défaut' => ['HTTPS://Exemple.FR:443/page', 'https://exemple.fr/page'],
-        'barre finale et ancre' => ['https://exemple.fr/page/#haut', 'https://exemple.fr/page'],
-        'paramètres de suivi' => ['https://exemple.fr/p?utm_source=x&id=3&fbclid=y', 'https://exemple.fr/p?id=3'],
-        'ordre des paramètres' => ['https://exemple.fr/p?b=2&a=1', 'https://exemple.fr/p?a=1&b=2'],
+        'casse et port par défaut' => ['HTTPS://Exemple.TEST:443/page', 'https://exemple.test/page'],
+        'barre finale et ancre' => ['https://exemple.test/page/#haut', 'https://exemple.test/page'],
+        'paramètres de suivi' => ['https://exemple.test/p?utm_source=x&id=3&fbclid=y', 'https://exemple.test/p?id=3'],
+        'ordre des paramètres' => ['https://exemple.test/p?b=2&a=1', 'https://exemple.test/p?a=1&b=2'],
     ]);
 
     it('distingue deux pages différentes', function () {
         $normalizer = new UrlNormalizer;
 
-        expect($normalizer->hash('https://exemple.fr/p?id=3'))->not->toBe($normalizer->hash('https://exemple.fr/p?id=4'));
+        expect($normalizer->hash('https://exemple.test/p?id=3'))->not->toBe($normalizer->hash('https://exemple.test/p?id=4'));
     });
 
     it('extrait le domaine sans www', function () {
@@ -84,7 +84,7 @@ describe('RobotsTxt', function () {
         TXT;
 
     it('applique la règle la plus précise', function (string $path, bool $allowed) use ($robots) {
-        expect(RobotsTxt::parse($robots, 'EffaceMoiBot')->allows('https://exemple.fr'.$path))->toBe($allowed);
+        expect(RobotsTxt::parse($robots, 'EffaceMoiBot')->allows('https://exemple.test'.$path))->toBe($allowed);
     })->with([
         'page libre' => ['/profil/camille', true],
         'dossier interdit' => ['/prive/dossier', false],
@@ -96,13 +96,13 @@ describe('RobotsTxt', function () {
     it('applique le groupe qui nous nomme plutôt que le groupe générique', function () {
         $rules = "User-agent: *\nDisallow:\n\nUser-agent: EffaceMoiBot\nDisallow: /annuaire/";
 
-        expect(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.fr/annuaire/x'))->toBeFalse()
-            ->and(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.fr/autre'))->toBeTrue();
+        expect(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.test/annuaire/x'))->toBeFalse()
+            ->and(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.test/autre'))->toBeTrue();
     });
 
     it('gère plusieurs User-agent pour un même groupe', function () {
         $rules = "User-agent: AutreBot\nUser-agent: *\nDisallow: /";
 
-        expect(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.fr/'))->toBeFalse();
+        expect(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.test/'))->toBeFalse();
     });
 });
