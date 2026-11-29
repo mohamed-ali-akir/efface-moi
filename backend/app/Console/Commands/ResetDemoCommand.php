@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Hash;
 
 /**
  * Remet le compte de démo dans un état de départ réaliste : des demandes à chaque étape,
- * des résultats de scan à examiner. Planifiée chaque nuit quand APP_DEMO=true.
+ * des résultats de scan à examiner. Planifiée toutes les heures quand APP_DEMO=true.
  */
 #[Signature('demo:reset {--force : Exécuter même hors mode démo (développement)}')]
 #[Description('Réinitialise le compte et les données de démonstration')]

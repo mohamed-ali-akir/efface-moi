@@ -38,8 +38,8 @@ Le cahier des charges complet est dans [docs/V2.md](docs/V2.md).
 - **Vérification de l'effacement** : après une réponse positive, l'application relit la page (après 3 jours, puis toutes
   les semaines) et signale si les données sont toujours en ligne, avec relance ou plainte possible.
 - **Autres droits** : accès (art. 15), rectification (art. 16) et limitation (art. 18), avec leurs propres lettres.
-- **Mode démo** (`APP_DEMO=true`) : compte partagé et données fictives, aucun e-mail ni recherche réelle, inscription et
-  Gmail désactivés, réinitialisation chaque nuit.
+- **Mode démo** (`APP_DEMO=true`) : compte partagé et données fictives, aucun e-mail, aucune recherche ni lecture de page
+  réelle, inscription et Gmail désactivés, réinitialisation toutes les heures.
 - **Lecture web sécurisée** : protection SSRF (IP publiques uniquement, IP figée contre le DNS rebinding, redirections
   vérifiées une à une), respect de robots.txt, taille et durée limitées.
 
@@ -64,7 +64,7 @@ navigateur ──► Nginx (un seul domaine)
                                        ├── contrôleurs → services métier → modèles Eloquent → MySQL
                                        └── jobs (envoi Gmail, scan, vérification) → table "jobs" ← worker (queue:work)
 cron (chaque minute) → schedule:run → requests:check-deadlines (8 h), requests:verify-erasures (9 h),
-                                      scans:run-scheduled (10 h), model:prune, demo:reset (3 h, démo seulement)
+                                      scans:run-scheduled (10 h), model:prune, demo:reset (chaque heure, démo seulement)
 ```
 
 - **Dépendances externes derrière des interfaces** (`MailSender`, `SearchProvider`, `ScanSource`, `HostResolver`) :
@@ -164,9 +164,11 @@ Avec `APP_DEMO=true` :
 - la page de connexion affiche les identifiants de démo (`demo@example.test` / `demo-efface-moi`) et un bouton « Essayer la démo » ;
 - un bandeau rappelle que tout est fictif ;
 - les envois passent par `FakeSender` : aucun e-mail ne part ;
-- le scanner n'utilise que des résultats fictifs, sans aucun accès réseau ;
-- l'inscription, le mot de passe oublié, la connexion Gmail et la suppression du compte sont désactivés (middleware `not-in-demo`) ;
-- `demo:reset` remet chaque nuit à 3 h des demandes à chaque étape et des résultats à examiner.
+- le scanner n'utilise que des résultats fictifs, et la vérification d'un effacement est simulée : aucun accès réseau ;
+- l'inscription, le mot de passe oublié, la connexion Gmail, la modification du profil et la suppression du compte sont
+  désactivés (middleware `not-in-demo`) ;
+- `demo:reset` remet toutes les heures des demandes à chaque étape et des résultats à examiner : ce qu'un visiteur a
+  écrit dans le compte partagé (demandes, organismes ajoutés) disparaît.
 
 En local : `php artisan demo:reset --force` crée ces données sans activer le mode démo.
 
