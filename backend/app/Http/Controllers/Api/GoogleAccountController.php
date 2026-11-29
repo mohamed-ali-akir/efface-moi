@@ -37,7 +37,7 @@ class GoogleAccountController extends Controller
             ->redirect();
     }
 
-    public function callback(Request $request): RedirectResponse
+    public function callback(Request $request, GoogleTokenRevoker $revoker): RedirectResponse
     {
         // L'utilisateur a cliqué sur "Annuler" chez Google.
         if ($request->has('error')) {
@@ -57,6 +57,17 @@ class GoogleAccountController extends Controller
         $scopes = $googleUser->approvedScopes;
         if (! in_array(self::GMAIL_SEND_SCOPE, $scopes, true) || ! $googleUser->refreshToken) {
             return redirect('/settings?google=missing_scope');
+        }
+
+        /*
+         * Reconnexion avec une AUTRE adresse Gmail : l'ancien jeton serait écrasé chez nous mais resterait
+         * valable chez Google, sans plus aucun moyen de le révoquer. On le révoque donc d'abord.
+         * Même adresse : on ne révoque pas, car Google retirerait alors toute l'autorisation de l'application
+         * pour ce compte, nouveau jeton compris.
+         */
+        $previous = $request->user()->googleAccount;
+        if ($previous !== null && strcasecmp($previous->email, (string) $googleUser->getEmail()) !== 0) {
+            $revoker->revoke($previous);
         }
 
         $request->user()->googleAccount()->updateOrCreate([], [
