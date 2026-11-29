@@ -43,7 +43,8 @@ Route::middleware('auth:sanctum')->group(function () {
         ->middleware('throttle:3,1');
 
     Route::get('/profile', [ProfileController::class, 'show']);
-    Route::put('/profile', [ProfileController::class, 'update']);
+    // Démo : le profil du compte partagé (l'identité qui signe toutes les lettres) ne se modifie pas.
+    Route::put('/profile', [ProfileController::class, 'update'])->middleware('not-in-demo');
 
     Route::get('/organizations/resolve', [OrganizationController::class, 'resolve']);
     Route::get('/organizations', [OrganizationController::class, 'index']);
