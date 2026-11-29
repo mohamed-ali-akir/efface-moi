@@ -205,7 +205,10 @@ trouve dans [docs/contacts-a-verifier.md](docs/contacts-a-verifier.md).
 L'application applique à ses propres utilisateurs les principes qu'elle les aide à faire respecter :
 
 - **Minimisation** : seuls le nom et le prénom sont obligatoires (pour signer les lettres) ; adresse et téléphone sont facultatifs.
-- **Chiffrement** : profil (nom, prénom, adresse, téléphone) et jeton Google chiffrés en base (cast `encrypted`, clé `APP_KEY`).
+- **Chiffrement** : profil (nom, prénom, adresse, téléphone), nom du compte, objet et texte des lettres, historique des
+  demandes (dont la note de réponse), titres et extraits du scanner et jeton Google sont chiffrés en base (cast
+  `encrypted`, clé `APP_KEY`). Restent en clair : l'adresse e-mail du compte (la connexion la recherche dans la table),
+  l'adresse Gmail connectée et l'adresse des pages visées.
 - **Accès Gmail minimal** : scope `gmail.send` uniquement, l'application ne peut pas lire la boîte de réception ; la
   réponse de l'organisme est saisie par l'utilisateur.
 - **Pas de jeton dans le navigateur** : session par cookie `HttpOnly` + protection CSRF (Sanctum SPA), rien dans `localStorage`.

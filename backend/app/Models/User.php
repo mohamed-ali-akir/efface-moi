@@ -41,6 +41,9 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            // Le nom est une donnée personnelle : chiffré en base, comme le profil.
+            // (L'adresse e-mail reste en clair : la connexion la recherche dans la table.)
+            'name' => 'encrypted',
         ];
     }
 

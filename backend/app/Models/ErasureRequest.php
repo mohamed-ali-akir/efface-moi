@@ -79,6 +79,9 @@ class ErasureRequest extends Model
             'legal_grounds' => AsEnumCollection::of(LegalGround::class),
             'kind' => RequestKind::class,
             'details' => 'encrypted',
+            // La lettre contient le nom, l'adresse et le téléphone de l'utilisateur : chiffrée en base.
+            'subject' => 'encrypted',
+            'body' => 'encrypted',
             'channel' => Channel::class,
             'status' => RequestStatus::class,
             'sent_at' => 'datetime',
