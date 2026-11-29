@@ -51,6 +51,7 @@ class OrganizationController extends Controller
         $organization = new Organization($request->validated());
         // created_by n'est pas "fillable" : on le renseigne explicitement, jamais depuis la requête.
         $organization->created_by = $request->user()->id;
+        $organization->user_created = true;
         $organization->save();
 
         return (new OrganizationResource($organization))->response()->setStatusCode(201);

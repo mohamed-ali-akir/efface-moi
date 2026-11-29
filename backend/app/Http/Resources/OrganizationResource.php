@@ -23,7 +23,10 @@ class OrganizationResource extends JsonResource
             'dpo_name' => $this->dpo_name,
             'verified' => $this->isVerified(),
             // Ajouté par un utilisateur (et non par le seeder) : contacts à prendre avec prudence.
-            'user_created' => $this->created_by !== null,
+            'user_created' => $this->user_created,
+            // false : adresse saisie par un autre utilisateur et non vérifiée, l'envoi Gmail est refusé
+            // (voir Organization::acceptsGmailFrom). Le front propose alors seulement l'envoi manuel.
+            'gmail_allowed' => $request->user() !== null && $this->acceptsGmailFrom($request->user()),
         ];
     }
 }

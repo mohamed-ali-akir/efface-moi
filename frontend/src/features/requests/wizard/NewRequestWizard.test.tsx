@@ -108,6 +108,20 @@ describe('Assistant de création — étape 3 (données)', () => {
     expect(screen.getByRole('radio', { name: /je l'envoie moi-même/i })).toBeChecked()
   })
 
+  it('désactive Gmail quand l\'adresse a été saisie par un autre utilisateur sans être vérifiée', async () => {
+    vi.mocked(organizationsApi.resolveOrganization).mockResolvedValue({
+      domain: 'annuaire.test',
+      organization: makeOrganization({ verified: false, user_created: true, gmail_allowed: false }),
+    })
+    const user = userEvent.setup()
+    renderWithProviders(<NewRequestWizard />)
+    await goToDataStep(user)
+
+    expect(screen.getByRole('radio', { name: /depuis mon adresse gmail/i })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: /je l'envoie moi-même/i })).toBeChecked()
+    expect(screen.getByText(/saisie par un autre utilisateur/i)).toBeInTheDocument()
+  })
+
   it('crée le brouillon puis affiche la lettre à relire', async () => {
     // Le brouillon renvoyé à la création, puis relu par l'étape 4 (useRequest).
     const draft = makeRequest({ warnings: [{ code: 'legal_publication', message: 'Publication légale : un refus est probable.' }] })

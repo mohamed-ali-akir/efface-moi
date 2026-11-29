@@ -242,8 +242,11 @@ L'application applique à ses propres utilisateurs les principes qu'elle les aid
 
 ## Limites connues
 
-- Les organismes ajoutés par un utilisateur sont visibles par tous : un contact erroné pourrait être réutilisé
-  (ils sont signalés « Ajouté par un utilisateur » ; une modération serait nécessaire à plus grande échelle).
+- Les organismes ajoutés par un utilisateur sont visibles par tous et ne sont pas modérés. Trois garde-fous : ils sont
+  signalés « Ajouté par un utilisateur » ; ils ne valent que pour leur domaine exact, jamais pour ses sous-domaines ;
+  et l'application n'envoie pas seule une lettre vers une adresse saisie par un autre utilisateur tant qu'elle n'est
+  pas vérifiée (l'envoi reste manuel, après contrôle de l'adresse sur le site). Une modération resterait nécessaire à
+  plus grande échelle.
 - Le scanner ne voit que ce que le registre des entreprises et SearXNG indexent : un résultat absent ne prouve pas que
   les données ne sont publiées nulle part. Les homonymes restent possibles, d'où la confirmation manuelle.
 - La vérification de l'effacement compare le texte de la page : une donnée affichée en image ou chargée en JavaScript
