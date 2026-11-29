@@ -1,6 +1,6 @@
 # Efface-moi — exercer son droit à l'effacement (RGPD)
 
-[![CI](https://github.com/mohamed-ali-akir/rgpd-app/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamed-ali-akir/rgpd-app/actions/workflows/ci.yml)
+[![CI](https://github.com/mohamed-ali-akir/efface-moi/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamed-ali-akir/efface-moi/actions/workflows/ci.yml)
 
 Application web full stack qui aide une personne à obtenir la suppression de ses données personnelles publiées en ligne :
 elle colle l'adresse de la page, l'application identifie l'organisme responsable, génère une demande d'effacement
@@ -83,7 +83,7 @@ Le guide détaillé, fichier par fichier, est dans [docs/GUIDE.md](docs/GUIDE.md
 
 Prérequis : PHP 8.4 + Composer (par exemple via [Laravel Herd](https://herd.laravel.com)), Node.js 22+.
 
-Les commandes sont à lancer depuis la racine du projet (`rgpd-app`). Elles utilisent `;` et non `&&`, que
+Les commandes sont à lancer depuis la racine du projet (`efface-moi`). Elles utilisent `;` et non `&&`, que
 Windows PowerShell 5.1 ne reconnaît pas.
 
 ```bash
