@@ -9,6 +9,7 @@ use App\Services\Search\FakeSearchProvider;
 use App\Services\Search\SearchProvider;
 use App\Services\Search\SearchResult;
 use App\Services\Search\SearchUnavailableException;
+use App\Services\Search\SearxngSearchProvider;
 use Illuminate\Support\Facades\Http;
 
 function scanIdentity(): Identity
@@ -141,4 +142,20 @@ describe('WebSearchSource', function () {
 
         app(WebSearchSource::class)->scan(scanIdentity());
     })->throws(SearchUnavailableException::class);
+});
+
+describe('SearxngSearchProvider', function () {
+    it('ne garde que les résultats en http ou https (pas de lien javascript: ou data: dans le front)', function () {
+        Http::fake(['searx.test/search*' => Http::response(['results' => [
+            ['url' => 'javascript:alert(document.cookie)', 'title' => 'Piège', 'content' => 'Camille Martin'],
+            ['url' => 'data:text/html;base64,PHNjcmlwdD4=', 'title' => 'Piège', 'content' => 'Camille Martin'],
+            ['url' => 'HTTPS://annuaire.exemple.test/camille', 'title' => 'Annuaire', 'content' => 'Camille Martin'],
+            ['url' => 'http://forum.exemple.test/u/1', 'title' => 'Forum', 'content' => 'Camille Martin'],
+        ]])]);
+
+        $results = (new SearxngSearchProvider('https://searx.test'))->search('"Camille Martin"', 10);
+
+        expect(array_map(fn (SearchResult $r) => $r->url, $results))
+            ->toBe(['HTTPS://annuaire.exemple.test/camille', 'http://forum.exemple.test/u/1']);
+    });
 });
