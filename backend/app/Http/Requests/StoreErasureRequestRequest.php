@@ -47,8 +47,11 @@ class StoreErasureRequestRequest extends FormRequest
                 if ($this->input('channel') !== Channel::Gmail->value || $validator->errors()->isNotEmpty()) {
                     return;
                 }
-                if (Organization::find($this->input('organization_id'))?->privacy_email === null) {
+                $organization = Organization::find($this->input('organization_id'));
+                if ($organization?->privacy_email === null) {
                     $validator->errors()->add('channel', 'Cet organisme n\'a pas d\'adresse e-mail de contact : envoyez la demande vous-même.');
+                } elseif (! $organization->acceptsGmailFrom($this->user())) {
+                    $validator->errors()->add('channel', Organization::UNTRUSTED_CONTACT_MESSAGE);
                 }
             },
         ];

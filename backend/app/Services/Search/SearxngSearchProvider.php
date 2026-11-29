@@ -55,6 +55,12 @@ class SearxngSearchProvider implements SearchProvider
             if (! is_array($item) || ! isset($item['url']) || ! is_string($item['url'])) {
                 continue;
             }
+            // Les résultats viennent de pages web quelconques : un lien "javascript:" ou "data:" finirait
+            // dans un href du front. Seules les adresses http(s) sont gardées.
+            $scheme = strtolower((string) parse_url($item['url'], PHP_URL_SCHEME));
+            if (! in_array($scheme, ['http', 'https'], true)) {
+                continue;
+            }
             $results[] = new SearchResult(
                 $item['url'],
                 is_string($item['title'] ?? null) ? $item['title'] : '',

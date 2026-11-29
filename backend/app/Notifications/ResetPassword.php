@@ -2,15 +2,28 @@
 
 namespace App\Notifications;
 
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeEncrypted;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
  * E-mail de réinitialisation du mot de passe. Le lien pointe vers la page React
  * /reset-password/{token}?email=..., qui renvoie ensuite le jeton à l'API.
+ *
+ * En file d'attente (ShouldQueue) : « mot de passe oublié » répond aussi vite pour une adresse connue
+ * que pour une inconnue (sinon le temps d'envoi de l'e-mail trahirait qu'un compte existe).
+ * ShouldBeEncrypted : le jeton attend le worker dans la table "jobs" ; il y est chiffré (APP_KEY),
+ * comme il est haché dans password_reset_tokens.
  */
-class ResetPassword extends Notification
+class ResetPassword extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
+    use Queueable;
+
+    /** Compte supprimé avant le passage du worker : le job est abandonné sans erreur. */
+    public bool $deleteWhenMissingModels = true;
+
     public function __construct(public string $token) {}
 
     /** @return list<string> */

@@ -20,7 +20,7 @@ export function PrivacyPage() {
           <section>
             <h2 className="font-semibold text-slate-900">Comment nous les protégeons</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5">
-              <li>Votre profil et le jeton Google sont chiffrés en base de données.</li>
+              <li>Votre nom, votre profil, vos lettres, leur historique et le jeton Google sont chiffrés en base de données.</li>
               <li>L'accès Gmail est limité à l'envoi : l'application ne lit jamais votre boîte de réception.</li>
               <li>Aucune donnée personnelle n'est écrite dans les journaux techniques.</li>
               <li>La connexion utilise un cookie de session sécurisé, sans jeton stocké dans le navigateur.</li>

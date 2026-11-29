@@ -1,12 +1,14 @@
 <?php
 
 use App\Enums\RequestStatus;
+use App\Enums\VerificationStatus;
 use App\Models\ErasureRequest;
 use App\Models\Organization;
 use App\Models\User;
 use App\Services\Mail\FakeSender;
 use App\Services\Mail\MailSender;
 use App\Services\Scanner\Scanner;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
@@ -26,7 +28,7 @@ it('n\'expose aucun identifiant hors démo', function () {
     $this->getJson('/api/meta')->assertOk()->assertExactJson(['demo' => false, 'demo_credentials' => null]);
 });
 
-it('bloque l\'inscription, le mot de passe oublié, Gmail et la suppression du compte', function (string $method, string $uri) {
+it('bloque l\'inscription, le mot de passe oublié, Gmail, le profil et la suppression du compte', function (string $method, string $uri) {
     $user = User::factory()->create();
 
     fromSpa()->actingAs($user)->json($method, $uri, ['password' => 'password', 'email' => 'x@exemple.test'])
@@ -38,6 +40,7 @@ it('bloque l\'inscription, le mot de passe oublié, Gmail et la suppression du c
     'connexion Gmail' => ['GET', '/api/auth/google/redirect'],
     'déconnexion Gmail' => ['DELETE', '/api/google-account'],
     'suppression du compte' => ['DELETE', '/api/me'],
+    'modification du profil partagé' => ['PUT', '/api/profile'],
 ]);
 
 it('n\'envoie jamais réellement, même si Gmail est configuré', function () {
@@ -108,4 +111,38 @@ it('refuse de réinitialiser hors mode démo sans --force', function () {
     config(['app.demo' => false]);
 
     $this->artisan('demo:reset')->assertFailed();
+});
+
+it('vérifie un effacement sans lire la page (aucune requête sortante)', function () {
+    Http::fake();
+    // Un visiteur peut créer une demande vers n'importe quelle adresse, puis la faire « vérifier ».
+    $request = ErasureRequest::factory()->status(RequestStatus::Sent)->create(['url' => 'https://site-reel.exemple.test/page']);
+    $request->transitionTo(RequestStatus::Accepted);
+
+    // File "sync" dans les tests : le job de vérification s'exécute tout de suite.
+    $this->actingAs($request->user)->postJson("/api/requests/{$request->id}/verify")->assertAccepted();
+
+    Http::assertNothingSent();
+    expect($request->fresh()->verification)->toBe(VerificationStatus::Cleared)
+        ->and($request->checks()->sole()->outcome->value)->toBe('absent');
+});
+
+it('garde le profil du compte partagé tel quel', function () {
+    $this->artisan('demo:reset')->assertSuccessful();
+    $demo = User::where('email', 'demo@example.test')->sole();
+
+    fromSpa()->actingAs($demo)->putJson('/api/profile', ['first_name' => 'Texte', 'last_name' => 'Laissé par un visiteur'])
+        ->assertForbidden();
+
+    expect($demo->profile->fresh()->last_name)->toBe('Démo');
+});
+
+it('réinitialise la démo toutes les heures', function () {
+    // routes/console.php est lu au démarrage (hors démo dans les tests) : on le relit en mode démo.
+    require base_path('routes/console.php');
+
+    $reset = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains((string) $event->command, 'demo:reset'));
+
+    expect($reset)->not->toBeNull()
+        ->and($reset->expression)->toBe('0 * * * *');
 });

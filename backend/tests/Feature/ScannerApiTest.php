@@ -18,12 +18,12 @@ function finding(User $user, array $attributes = []): Finding
 {
     static $n = 0;
     $n++;
-    $url = $attributes['url'] ?? "https://annuaire.exemple.fr/fiche/{$n}";
+    $url = $attributes['url'] ?? "https://annuaire.exemple.test/fiche/{$n}";
     $finding = new Finding([
         'source' => FindingSource::WebSearch,
         'url' => $url,
         'url_hash' => app(UrlNormalizer::class)->hash($url),
-        'domain' => 'annuaire.exemple.fr',
+        'domain' => 'annuaire.exemple.test',
         'organization_id' => $attributes['organization_id'] ?? null,
         'title' => 'Fiche',
         'snippet' => 'Camille Martin',
@@ -107,7 +107,7 @@ it('interdit de décider pour le résultat d\'un autre', function () {
 describe('POST /api/findings/requests', function () {
     it('crée un brouillon par résultat confirmé, avec les données détectées', function () {
         $user = User::factory()->create();
-        $organization = organization(['domain' => 'annuaire.exemple.fr']);
+        $organization = organization(['domain' => 'annuaire.exemple.test']);
         $finding = finding($user, ['status' => FindingStatus::Confirmed, 'organization_id' => $organization->id]);
 
         $response = $this->actingAs($user)->postJson('/api/findings/requests', ['finding_ids' => [$finding->id]])
@@ -155,16 +155,16 @@ describe('POST /api/findings/requests', function () {
     it('reconnaît un organisme ajouté après le scan', function () {
         $user = User::factory()->create();
         $finding = finding($user, ['status' => FindingStatus::Confirmed]);
-        organization(['domain' => 'annuaire.exemple.fr']);
+        organization(['domain' => 'annuaire.exemple.test']);
 
         $this->actingAs($user)->postJson('/api/findings/requests', ['finding_ids' => [$finding->id]])->assertCreated();
     });
 
     it('relie le résultat à une demande déjà ouverte pour la même page, sans doublon', function () {
         $user = User::factory()->create();
-        $organization = organization(['domain' => 'annuaire.exemple.fr']);
-        $existing = ErasureRequest::factory()->for($user)->create(['url' => 'https://annuaire.exemple.fr/camille/', 'organization_id' => $organization->id]);
-        $finding = finding($user, ['url' => 'https://annuaire.exemple.fr/camille', 'status' => FindingStatus::Confirmed, 'organization_id' => $organization->id]);
+        $organization = organization(['domain' => 'annuaire.exemple.test']);
+        $existing = ErasureRequest::factory()->for($user)->create(['url' => 'https://annuaire.exemple.test/camille/', 'organization_id' => $organization->id]);
+        $finding = finding($user, ['url' => 'https://annuaire.exemple.test/camille', 'status' => FindingStatus::Confirmed, 'organization_id' => $organization->id]);
 
         $this->actingAs($user)->postJson('/api/findings/requests', ['finding_ids' => [$finding->id]])
             ->assertOk()
@@ -207,4 +207,42 @@ it('active le scan automatique depuis le profil', function () {
     $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Camille', 'last_name' => 'Martin', 'auto_scan' => true])
         ->assertOk()
         ->assertJson(['auto_scan' => true]);
+});
+
+/*
+ * Le scanner cherche le nom et le téléphone du profil. Sans limite, changer de nom avant chaque
+ * recherche permettrait de chercher quelqu'un d'autre : l'identité est figée 30 jours après une recherche.
+ */
+
+it('fige le nom et le téléphone recherchés pendant 30 jours après une recherche', function () {
+    $user = User::factory()->create();
+    $user->profile->update(['first_name' => 'Camille', 'last_name' => 'Martin', 'phone' => null]);
+    $user->scans()->create(['trigger' => ScanTrigger::Manual]);
+
+    // Changer de nom ou ajouter un téléphone : refusé, et rien n'est enregistré.
+    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Jean', 'last_name' => 'Dupont', 'phone' => '06 99 99 99 99'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['first_name', 'last_name', 'phone']);
+    expect($user->profile->fresh()->fullName())->toBe('Camille Martin');
+
+    // L'adresse et le scan automatique ne sont pas recherchés : toujours modifiables.
+    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Camille', 'last_name' => 'Martin', 'postal_address' => '12 rue des Lilas', 'auto_scan' => true])
+        ->assertOk()
+        ->assertJson(['postal_address' => '12 rue des Lilas']);
+
+    // 30 jours plus tard : la modification repasse.
+    $this->travel(31)->days();
+    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Camille', 'last_name' => 'Martin-Durand'])
+        ->assertOk()
+        ->assertJson(['last_name' => 'Martin-Durand']);
+});
+
+it('laisse corriger son identité tant qu\'aucune recherche n\'a été lancée à la main', function () {
+    $user = User::factory()->create();
+    // Un scan mensuel automatique ne fige rien (sinon l'option bloquerait le profil en permanence).
+    $user->scans()->create(['trigger' => ScanTrigger::Scheduled]);
+
+    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Camille', 'last_name' => 'Martin', 'phone' => '06 00 00 00 00'])
+        ->assertOk()
+        ->assertJson(['first_name' => 'Camille', 'phone' => '06 00 00 00 00']);
 });

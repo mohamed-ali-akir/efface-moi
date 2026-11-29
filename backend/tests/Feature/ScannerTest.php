@@ -64,7 +64,7 @@ it('isole une source en panne : le scan aboutit avec les autres', function () {
 
     $scan = runScan($user, [
         stubSource(FindingSource::CompanyRegistry, new RuntimeException('API en panne')),
-        stubSource(FindingSource::WebSearch, [candidate('https://annuaire.exemple.fr/camille')]),
+        stubSource(FindingSource::WebSearch, [candidate('https://annuaire.exemple.test/camille')]),
     ]);
 
     expect($scan->status)->toBe(ScanStatus::Completed)
@@ -88,24 +88,24 @@ it('échoue seulement si toutes les sources utilisées échouent', function () {
 });
 
 it('reconnaît l\'organisme et chiffre les données du résultat', function () {
-    $organization = organization(['domain' => 'annuaire.exemple.fr']);
+    $organization = organization(['domain' => 'annuaire.exemple.test']);
     $user = User::factory()->create();
 
-    runScan($user, [stubSource(FindingSource::WebSearch, [candidate('https://www.annuaire.exemple.fr/camille')])]);
+    runScan($user, [stubSource(FindingSource::WebSearch, [candidate('https://www.annuaire.exemple.test/camille')])]);
 
     $finding = $user->findings()->first();
     expect($finding->organization_id)->toBe($organization->id)
-        ->and($finding->domain)->toBe('annuaire.exemple.fr')
+        ->and($finding->domain)->toBe('annuaire.exemple.test')
         ->and(DB::table('findings')->value('title'))->not->toBe('Titre');
 });
 
 it('ne recrée pas un résultat déjà connu et garde la décision de l\'utilisateur', function () {
     $user = User::factory()->create();
-    runScan($user, [stubSource(FindingSource::WebSearch, [candidate('https://annuaire.exemple.fr/camille')])]);
+    runScan($user, [stubSource(FindingSource::WebSearch, [candidate('https://annuaire.exemple.test/camille')])]);
     $user->findings()->first()->decide(FindingStatus::Rejected);
 
     $second = runScan($user, [stubSource(FindingSource::WebSearch, [
-        candidate('https://annuaire.exemple.fr/camille/?utm_source=x', [DataType::Phone], 80),
+        candidate('https://annuaire.exemple.test/camille/?utm_source=x', [DataType::Phone], 80),
     ])]);
 
     $finding = $user->findings()->sole();
@@ -120,8 +120,8 @@ it('fusionne une même page trouvée par deux sources', function () {
     $user = User::factory()->create();
 
     $scan = runScan($user, [
-        stubSource(FindingSource::CompanyRegistry, [new Candidate(FindingSource::CompanyRegistry, 'https://exemple.fr/p', 'A', 'a', [DataType::BirthDate], 60)]),
-        stubSource(FindingSource::WebSearch, [candidate('https://exemple.fr/p', [DataType::Name], 40)]),
+        stubSource(FindingSource::CompanyRegistry, [new Candidate(FindingSource::CompanyRegistry, 'https://exemple.test/p', 'A', 'a', [DataType::BirthDate], 60)]),
+        stubSource(FindingSource::WebSearch, [candidate('https://exemple.test/p', [DataType::Name], 40)]),
     ]);
 
     $finding = $user->findings()->sole();
@@ -132,9 +132,9 @@ it('fusionne une même page trouvée par deux sources', function () {
 
 it('ne relance pas un scan déjà terminé (job rejoué)', function () {
     $user = User::factory()->create();
-    $scan = runScan($user, [stubSource(FindingSource::WebSearch, [candidate('https://exemple.fr/1')])]);
+    $scan = runScan($user, [stubSource(FindingSource::WebSearch, [candidate('https://exemple.test/1')])]);
 
-    (new Scanner([stubSource(FindingSource::WebSearch, [candidate('https://exemple.fr/2')])], app(FindingRecorder::class)))->run($scan);
+    (new Scanner([stubSource(FindingSource::WebSearch, [candidate('https://exemple.test/2')])], app(FindingRecorder::class)))->run($scan);
 
     expect($user->findings()->count())->toBe(1);
 });
@@ -143,8 +143,8 @@ it('prévient l\'utilisateur après un scan automatique avec du nouveau, sans d�
     Notification::fake();
     $user = User::factory()->create();
 
-    runScan($user, [stubSource(FindingSource::WebSearch, [candidate('https://exemple.fr/1')])], ScanTrigger::Scheduled);
-    runScan(User::factory()->create(), [stubSource(FindingSource::WebSearch, [candidate('https://exemple.fr/2')])], ScanTrigger::Manual);
+    runScan($user, [stubSource(FindingSource::WebSearch, [candidate('https://exemple.test/1')])], ScanTrigger::Scheduled);
+    runScan(User::factory()->create(), [stubSource(FindingSource::WebSearch, [candidate('https://exemple.test/2')])], ScanTrigger::Manual);
 
     Notification::assertSentTo($user, ScanCompleted::class);
     Notification::assertSentTimes(ScanCompleted::class, 1);
@@ -177,7 +177,7 @@ it('lance les scans automatiques des utilisateurs volontaires, au plus une fois 
 
 it('purge les résultats écartés après 6 mois, pas les autres', function () {
     $user = User::factory()->create();
-    runScan($user, [stubSource(FindingSource::WebSearch, [candidate('https://exemple.fr/1'), candidate('https://exemple.fr/2')])]);
+    runScan($user, [stubSource(FindingSource::WebSearch, [candidate('https://exemple.test/1'), candidate('https://exemple.test/2')])]);
     [$old, $kept] = $user->findings()->orderBy('id')->get()->all();
     $old->decide(FindingStatus::Rejected);
     Finding::whereKey($old->id)->toBase()->update(['decided_at' => now()->subMonths(7)]);

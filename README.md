@@ -1,6 +1,6 @@
 # Efface-moi — exercer son droit à l'effacement (RGPD)
 
-[![CI](https://github.com/mohamed-ali-akir/rgpd-app/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamed-ali-akir/rgpd-app/actions/workflows/ci.yml)
+[![CI](https://github.com/mohamed-ali-akir/efface-moi/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamed-ali-akir/efface-moi/actions/workflows/ci.yml)
 
 Application web full stack qui aide une personne à obtenir la suppression de ses données personnelles publiées en ligne :
 elle colle l'adresse de la page, l'application identifie l'organisme responsable, génère une demande d'effacement
@@ -38,8 +38,8 @@ Le cahier des charges complet est dans [docs/V2.md](docs/V2.md).
 - **Vérification de l'effacement** : après une réponse positive, l'application relit la page (après 3 jours, puis toutes
   les semaines) et signale si les données sont toujours en ligne, avec relance ou plainte possible.
 - **Autres droits** : accès (art. 15), rectification (art. 16) et limitation (art. 18), avec leurs propres lettres.
-- **Mode démo** (`APP_DEMO=true`) : compte partagé et données fictives, aucun e-mail ni recherche réelle, inscription et
-  Gmail désactivés, réinitialisation chaque nuit.
+- **Mode démo** (`APP_DEMO=true`) : compte partagé et données fictives, aucun e-mail, aucune recherche ni lecture de page
+  réelle, inscription et Gmail désactivés, réinitialisation toutes les heures.
 - **Lecture web sécurisée** : protection SSRF (IP publiques uniquement, IP figée contre le DNS rebinding, redirections
   vérifiées une à une), respect de robots.txt, taille et durée limitées.
 
@@ -51,9 +51,9 @@ Le cahier des charges complet est dans [docs/V2.md](docs/V2.md).
 | Back | Laravel 13 (API REST), Sanctum (SPA : cookies + CSRF), Socialite (OAuth Google), dompdf |
 | Données | MySQL en production, SQLite en développement et en mémoire pour les tests |
 | Asynchrone | File d'attente Laravel (driver `database`), planificateur Laravel (cron) |
-| Tests | Pest (back, 279 tests), Vitest + React Testing Library (front, 41 tests) ; aucun test n'accède au réseau |
+| Tests | Pest (back, 318 tests), Vitest + React Testing Library (front, 59 tests) ; aucun test n'accède au réseau |
 | Qualité | Larastan (PHPStan niveau 6), Pint, ESLint, TypeScript strict |
-| CI | GitHub Actions : Pint, Larastan, Pest (SQLite et MySQL 8.4), tsc, ESLint, Vitest, build Vite |
+| CI | GitHub Actions : Pint, Larastan, Pest (SQLite et MySQL 8.4), tsc, ESLint, Vitest, build Vite, failles connues des dépendances (`composer audit`, `npm audit`) |
 
 ## Architecture
 
@@ -64,7 +64,7 @@ navigateur ──► Nginx (un seul domaine)
                                        ├── contrôleurs → services métier → modèles Eloquent → MySQL
                                        └── jobs (envoi Gmail, scan, vérification) → table "jobs" ← worker (queue:work)
 cron (chaque minute) → schedule:run → requests:check-deadlines (8 h), requests:verify-erasures (9 h),
-                                      scans:run-scheduled (10 h), model:prune, demo:reset (3 h, démo seulement)
+                                      scans:run-scheduled (10 h), model:prune, demo:reset (chaque heure, démo seulement)
 ```
 
 - **Dépendances externes derrière des interfaces** (`MailSender`, `SearchProvider`, `ScanSource`, `HostResolver`) :
@@ -83,7 +83,7 @@ Le guide détaillé, fichier par fichier, est dans [docs/GUIDE.md](docs/GUIDE.md
 
 Prérequis : PHP 8.4 + Composer (par exemple via [Laravel Herd](https://herd.laravel.com)), Node.js 22+.
 
-Les commandes sont à lancer depuis la racine du projet (`rgpd-app`). Elles utilisent `;` et non `&&`, que
+Les commandes sont à lancer depuis la racine du projet (`efface-moi`). Elles utilisent `;` et non `&&`, que
 Windows PowerShell 5.1 ne reconnaît pas.
 
 ```bash
@@ -115,9 +115,9 @@ En développement, les e-mails de l'application (vérification, alertes de déla
 ### Tests
 
 ```bash
-cd backend; vendor/bin/pest           # 279 tests
+cd backend; vendor/bin/pest           # 318 tests
 cd backend; vendor/bin/phpstan analyse --memory-limit=1G
-cd frontend; npm test                 # 41 tests
+cd frontend; npm test                 # 59 tests
 cd frontend; npm run typecheck; npm run lint; npm run build
 ```
 
@@ -164,9 +164,11 @@ Avec `APP_DEMO=true` :
 - la page de connexion affiche les identifiants de démo (`demo@example.test` / `demo-efface-moi`) et un bouton « Essayer la démo » ;
 - un bandeau rappelle que tout est fictif ;
 - les envois passent par `FakeSender` : aucun e-mail ne part ;
-- le scanner n'utilise que des résultats fictifs, sans aucun accès réseau ;
-- l'inscription, le mot de passe oublié, la connexion Gmail et la suppression du compte sont désactivés (middleware `not-in-demo`) ;
-- `demo:reset` remet chaque nuit à 3 h des demandes à chaque étape et des résultats à examiner.
+- le scanner n'utilise que des résultats fictifs, et la vérification d'un effacement est simulée : aucun accès réseau ;
+- l'inscription, le mot de passe oublié, la connexion Gmail, la modification du profil et la suppression du compte sont
+  désactivés (middleware `not-in-demo`) ;
+- `demo:reset` remet toutes les heures des demandes à chaque étape et des résultats à examiner : ce qu'un visiteur a
+  écrit dans le compte partagé (demandes, organismes ajoutés) disparaît.
 
 En local : `php artisan demo:reset --force` crée ces données sans activer le mode démo.
 
@@ -203,7 +205,10 @@ trouve dans [docs/contacts-a-verifier.md](docs/contacts-a-verifier.md).
 L'application applique à ses propres utilisateurs les principes qu'elle les aide à faire respecter :
 
 - **Minimisation** : seuls le nom et le prénom sont obligatoires (pour signer les lettres) ; adresse et téléphone sont facultatifs.
-- **Chiffrement** : profil (nom, prénom, adresse, téléphone) et jeton Google chiffrés en base (cast `encrypted`, clé `APP_KEY`).
+- **Chiffrement** : profil (nom, prénom, adresse, téléphone), nom du compte, objet et texte des lettres, historique des
+  demandes (dont la note de réponse), titres et extraits du scanner et jeton Google sont chiffrés en base (cast
+  `encrypted`, clé `APP_KEY`). Restent en clair : l'adresse e-mail du compte (la connexion la recherche dans la table),
+  l'adresse Gmail connectée et l'adresse des pages visées.
 - **Accès Gmail minimal** : scope `gmail.send` uniquement, l'application ne peut pas lire la boîte de réception ; la
   réponse de l'organisme est saisie par l'utilisateur.
 - **Pas de jeton dans le navigateur** : session par cookie `HttpOnly` + protection CSRF (Sanctum SPA), rien dans `localStorage`.
@@ -214,9 +219,11 @@ L'application applique à ses propres utilisateurs les principes qu'elle les aid
   réinitialisation du mot de passe expirés purgés chaque jour (`auth:clear-resets`).
 - **Pas de données personnelles dans les journaux** : les messages d'erreur et les sorties de commandes n'en contiennent
   pas, et la file d'attente ne stocke que l'identifiant de la demande.
-- **Scanner limité au titulaire du compte** : on ne peut chercher que l'identité de son propre profil (pas de champ libre),
-  avec un e-mail vérifié et 4 recherches par mois au maximum. Titres et extraits des résultats sont chiffrés, et les
-  résultats écartés sont supprimés 6 mois après la décision.
+- **Scanner limité au titulaire du compte** : le scanner ne cherche que l'identité du profil (pas de champ de recherche
+  libre), avec un e-mail vérifié et 4 recherches par mois au maximum. Le nom du profil est déclaratif (l'application ne
+  contrôle pas de pièce d'identité) : pour qu'il ne serve pas à chercher quelqu'un d'autre, le nom et le téléphone sont
+  figés pendant 30 jours après une recherche. Titres et extraits des résultats sont chiffrés, et les résultats écartés
+  sont supprimés 6 mois après la décision.
 - Une page « Ce que nous faisons de vos données » est accessible dans l'application.
 
 ## Choix techniques et écarts au cahier des charges
@@ -240,8 +247,11 @@ L'application applique à ses propres utilisateurs les principes qu'elle les aid
 
 ## Limites connues
 
-- Les organismes ajoutés par un utilisateur sont visibles par tous : un contact erroné pourrait être réutilisé
-  (ils sont signalés « Ajouté par un utilisateur » ; une modération serait nécessaire à plus grande échelle).
+- Les organismes ajoutés par un utilisateur sont visibles par tous et ne sont pas modérés. Trois garde-fous : ils sont
+  signalés « Ajouté par un utilisateur » ; ils ne valent que pour leur domaine exact, jamais pour ses sous-domaines ;
+  et l'application n'envoie pas seule une lettre vers une adresse saisie par un autre utilisateur tant qu'elle n'est
+  pas vérifiée (l'envoi reste manuel, après contrôle de l'adresse sur le site). Une modération resterait nécessaire à
+  plus grande échelle.
 - Le scanner ne voit que ce que le registre des entreprises et SearXNG indexent : un résultat absent ne prouve pas que
   les données ne sont publiées nulle part. Les homonymes restent possibles, d'où la confirmation manuelle.
 - La vérification de l'effacement compare le texte de la page : une donnée affichée en image ou chargée en JavaScript
