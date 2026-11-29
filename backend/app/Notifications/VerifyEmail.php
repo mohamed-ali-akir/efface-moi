@@ -2,12 +2,22 @@
 
 namespace App\Notifications;
 
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\URL;
 
-class VerifyEmail extends Notification
+/**
+ * En file d'attente (ShouldQueue) : l'inscription répond tout de suite, même si le serveur SMTP est lent.
+ */
+class VerifyEmail extends Notification implements ShouldQueue
 {
+    use Queueable;
+
+    /** Compte supprimé avant le passage du worker : le job est abandonné sans erreur. */
+    public bool $deleteWhenMissingModels = true;
+
     /** @return list<string> */
     public function via(object $notifiable): array
     {

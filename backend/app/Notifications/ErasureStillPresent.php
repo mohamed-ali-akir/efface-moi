@@ -15,6 +15,9 @@ class ErasureStillPresent extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    /** Demande, scan ou compte supprimé avant le passage du worker : le job est abandonné sans erreur. */
+    public bool $deleteWhenMissingModels = true;
+
     public function __construct(public ErasureRequest $erasureRequest) {}
 
     /** @return list<string> */
