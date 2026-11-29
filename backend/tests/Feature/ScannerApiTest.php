@@ -18,12 +18,12 @@ function finding(User $user, array $attributes = []): Finding
 {
     static $n = 0;
     $n++;
-    $url = $attributes['url'] ?? "https://annuaire.exemple.fr/fiche/{$n}";
+    $url = $attributes['url'] ?? "https://annuaire.exemple.test/fiche/{$n}";
     $finding = new Finding([
         'source' => FindingSource::WebSearch,
         'url' => $url,
         'url_hash' => app(UrlNormalizer::class)->hash($url),
-        'domain' => 'annuaire.exemple.fr',
+        'domain' => 'annuaire.exemple.test',
         'organization_id' => $attributes['organization_id'] ?? null,
         'title' => 'Fiche',
         'snippet' => 'Camille Martin',
@@ -107,7 +107,7 @@ it('interdit de décider pour le résultat d\'un autre', function () {
 describe('POST /api/findings/requests', function () {
     it('crée un brouillon par résultat confirmé, avec les données détectées', function () {
         $user = User::factory()->create();
-        $organization = organization(['domain' => 'annuaire.exemple.fr']);
+        $organization = organization(['domain' => 'annuaire.exemple.test']);
         $finding = finding($user, ['status' => FindingStatus::Confirmed, 'organization_id' => $organization->id]);
 
         $response = $this->actingAs($user)->postJson('/api/findings/requests', ['finding_ids' => [$finding->id]])
@@ -155,16 +155,16 @@ describe('POST /api/findings/requests', function () {
     it('reconnaît un organisme ajouté après le scan', function () {
         $user = User::factory()->create();
         $finding = finding($user, ['status' => FindingStatus::Confirmed]);
-        organization(['domain' => 'annuaire.exemple.fr']);
+        organization(['domain' => 'annuaire.exemple.test']);
 
         $this->actingAs($user)->postJson('/api/findings/requests', ['finding_ids' => [$finding->id]])->assertCreated();
     });
 
     it('relie le résultat à une demande déjà ouverte pour la même page, sans doublon', function () {
         $user = User::factory()->create();
-        $organization = organization(['domain' => 'annuaire.exemple.fr']);
-        $existing = ErasureRequest::factory()->for($user)->create(['url' => 'https://annuaire.exemple.fr/camille/', 'organization_id' => $organization->id]);
-        $finding = finding($user, ['url' => 'https://annuaire.exemple.fr/camille', 'status' => FindingStatus::Confirmed, 'organization_id' => $organization->id]);
+        $organization = organization(['domain' => 'annuaire.exemple.test']);
+        $existing = ErasureRequest::factory()->for($user)->create(['url' => 'https://annuaire.exemple.test/camille/', 'organization_id' => $organization->id]);
+        $finding = finding($user, ['url' => 'https://annuaire.exemple.test/camille', 'status' => FindingStatus::Confirmed, 'organization_id' => $organization->id]);
 
         $this->actingAs($user)->postJson('/api/findings/requests', ['finding_ids' => [$finding->id]])
             ->assertOk()
