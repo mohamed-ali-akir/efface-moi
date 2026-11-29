@@ -47,6 +47,10 @@ class OrganizationResolver
     /**
      * Cherche le domaine exact, puis les domaines parents :
      * "fr.linkedin.com" → "fr.linkedin.com", puis "linkedin.com".
+     *
+     * Un organisme ajouté par un utilisateur ne répond que pour son domaine EXACT, jamais pour ses
+     * sous-domaines. Sinon, il suffirait d'ajouter "co.uk", "gouv.fr" ou "github.io" (des suffixes
+     * partagés par des milliers de sites) avec sa propre adresse pour capter les demandes de tous ces sites.
      */
     public function findByDomain(string $domain): ?Organization
     {
@@ -60,6 +64,7 @@ class OrganizationResolver
         // Une seule requête, puis on garde le domaine le plus précis (le plus long).
         return Organization::whereIn('domain', $candidates)
             ->get()
+            ->filter(fn (Organization $o) => $o->domain === $domain || ! $o->user_created)
             ->sortByDesc(fn (Organization $o) => strlen($o->domain))
             ->first();
     }

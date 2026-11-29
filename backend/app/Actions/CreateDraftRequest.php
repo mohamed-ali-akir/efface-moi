@@ -45,6 +45,12 @@ class CreateDraftRequest
             ? $advice->suggestedChannel
             : ($input->channel ?? $advice->suggestedChannel);
 
+        // Adresse saisie par un autre utilisateur et jamais vérifiée : pas d'envoi automatique
+        // (voir Organization::acceptsGmailFrom). Vaut aussi pour les brouillons créés par le scanner.
+        if ($channel === Channel::Gmail && ! $organization->acceptsGmailFrom($user)) {
+            $channel = Channel::Manual;
+        }
+
         return DB::transaction(function () use ($user, $organization, $input, $advice, $letter, $channel) {
             $request = $user->erasureRequests()->create([
                 'organization_id' => $organization->id,

@@ -87,6 +87,8 @@ export interface Organization {
   dpo_name: string | null
   verified: boolean
   user_created: boolean
+  /** false : adresse saisie par un autre utilisateur et non vérifiée, l'application n'y écrit pas seule. */
+  gmail_allowed: boolean
 }
 
 export interface ResolveResult {

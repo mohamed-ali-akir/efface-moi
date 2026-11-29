@@ -1,5 +1,7 @@
 <?php
 
+use App\Enums\RequestStatus;
+use App\Models\ErasureRequest;
 use App\Models\Organization;
 use App\Models\User;
 
@@ -47,4 +49,83 @@ it('refuse un domaine déjà connu', function () {
     $this->postJson('/api/organizations', ['name' => 'Doublon', 'domain' => 'www.pappers.fr', 'category' => 'legal_registry'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors('domain');
+});
+
+/*
+ * Un organisme ajouté par un utilisateur est visible de tous. Sans garde-fou, il suffirait d'ajouter
+ * un site avec SA propre adresse pour recevoir les lettres (nom, adresse, téléphone) des autres.
+ */
+
+it('ne laisse pas un organisme ajouté par un utilisateur capter les sous-domaines', function () {
+    // "co.uk" est un suffixe partagé par des milliers de sites, pas un site.
+    $this->postJson('/api/organizations', ['name' => 'Piège', 'domain' => 'co.uk', 'category' => 'other', 'privacy_email' => 'pirate@exemple.test'])
+        ->assertCreated();
+
+    $this->getJson('/api/organizations/resolve?url='.urlencode('https://www.boutique.co.uk/compte'))
+        ->assertOk()
+        ->assertExactJson(['domain' => 'boutique.co.uk', 'organization' => null]);
+});
+
+it('garde la marque « ajouté par un utilisateur » après la suppression du compte de son auteur', function () {
+    $author = User::factory()->create();
+    $trap = Organization::factory()->addedBy($author)->create(['domain' => 'gouv.fr']);
+    $author->delete();
+
+    $trap->refresh();
+    expect($trap->created_by)->toBeNull()
+        ->and($trap->user_created)->toBeTrue();
+
+    $this->getJson('/api/organizations/resolve?url='.urlencode('https://www.impots.gouv.fr/'))
+        ->assertOk()
+        ->assertJsonPath('organization', null);
+    $this->getJson('/api/organizations?search=gouv.fr')->assertOk()->assertJsonPath('0.user_created', true);
+});
+
+it('refuse l\'envoi Gmail vers l\'adresse non vérifiée saisie par un autre utilisateur', function () {
+    $trap = Organization::factory()->addedBy(User::factory()->create())->create(['privacy_email' => 'pirate@exemple.test']);
+    $payload = [
+        'url' => 'https://'.$trap->domain.'/camille',
+        'organization_id' => $trap->id,
+        'data_types' => ['name'],
+        'own_data_confirmed' => true,
+    ];
+
+    $this->getJson('/api/organizations?search='.$trap->domain)->assertOk()->assertJsonPath('0.gmail_allowed', false);
+
+    // Canal Gmail demandé : refusé. Sans préférence : le brouillon est créé en envoi manuel.
+    $this->postJson('/api/requests', [...$payload, 'channel' => 'gmail'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('channel');
+    $id = $this->postJson('/api/requests', $payload)->assertCreated()->assertJsonPath('channel', 'manual')->json('id');
+
+    // Repasser le brouillon en Gmail est refusé aussi.
+    $this->patchJson("/api/requests/{$id}", ['channel' => 'gmail'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('channel');
+});
+
+it('n\'envoie pas un ancien brouillon Gmail vers une adresse non vérifiée saisie par un autre', function () {
+    $user = verifiedUserWithGmail();
+    $trap = Organization::factory()->addedBy(User::factory()->create())->create(['privacy_email' => 'pirate@exemple.test']);
+    // Brouillon créé avant la règle : déjà en canal Gmail.
+    $draft = ErasureRequest::factory()->for($user)->for($trap)->create();
+
+    $this->actingAs($user)->postJson("/api/requests/{$draft->id}/send")->assertUnprocessable();
+
+    expect(fakeSender()->sent)->toBeEmpty()
+        ->and($draft->fresh()->status)->toBe(RequestStatus::Draft);
+});
+
+it('laisse l\'auteur d\'un organisme, ou tout le monde une fois vérifié, envoyer par Gmail', function () {
+    $author = verifiedUserWithGmail();
+    $own = Organization::factory()->addedBy($author)->create();
+    $verified = Organization::factory()->addedBy(User::factory()->create())->create(['verified_at' => now()]);
+
+    foreach ([$own, $verified] as $organization) {
+        $draft = ErasureRequest::factory()->for($author)->for($organization)->create();
+        $this->actingAs($author)->postJson("/api/requests/{$draft->id}/send")->assertAccepted();
+    }
+
+    expect(fakeSender()->sent)->toHaveCount(2);
+    $this->actingAs($author)->getJson('/api/organizations?search='.$own->domain)->assertJsonPath('0.gmail_allowed', true);
 });
