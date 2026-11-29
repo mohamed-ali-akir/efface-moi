@@ -83,9 +83,9 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Routes de l'utilisateur connecté : de quoi naviguer normalement, pas de quoi aspirer l'API en boucle.
-        RateLimiter::for('authenticated', fn (Request $request) => Limit::perMinute(120)->by('user|'.($request->user()?->id ?? $request->ip())));
+        RateLimiter::for('authenticated', fn (Request $request) => Limit::perMinute(120)->by('user|'.($request->user()->id ?? $request->ip())));
 
         // PDF de plainte et export JSON : chaque appel construit un fichier entier, d'où une limite plus basse.
-        RateLimiter::for('downloads', fn (Request $request) => Limit::perMinute(10)->by('downloads|'.($request->user()?->id ?? $request->ip())));
+        RateLimiter::for('downloads', fn (Request $request) => Limit::perMinute(10)->by('downloads|'.($request->user()->id ?? $request->ip())));
     }
 }
