@@ -13,6 +13,9 @@ import type {
 /*
  * Libellés affichés à l'écran. Record<Type, string> oblige à donner un libellé
  * pour CHAQUE valeur : si on ajoute un statut au type, TypeScript signale l'oubli ici.
+ *
+ * STATUS_LABELS, CATEGORY_LABELS, KIND_LABELS et FINDING_SOURCE_LABELS reprennent les label() des enums PHP :
+ * backend/tests/Unit/LabelsSyncTest.php échoue si l'un des deux côtés change sans l'autre.
  */
 
 export const STATUS_LABELS: Record<RequestStatus, string> = {
