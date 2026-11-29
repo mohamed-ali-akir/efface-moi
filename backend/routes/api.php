@@ -36,7 +36,8 @@ Route::get('/email/verify/{user}/{hash}', [EmailVerificationController::class, '
     ->name('verification.verify');
 
 // --- Utilisateurs connectés -------------------------------------------------
-Route::middleware('auth:sanctum')->group(function () {
+// Limiteur "authenticated" (AppServiceProvider) : 120 requêtes par minute et par compte.
+Route::middleware(['auth:sanctum', 'throttle:authenticated'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
