@@ -208,3 +208,41 @@ it('active le scan automatique depuis le profil', function () {
         ->assertOk()
         ->assertJson(['auto_scan' => true]);
 });
+
+/*
+ * Le scanner cherche le nom et le téléphone du profil. Sans limite, changer de nom avant chaque
+ * recherche permettrait de chercher quelqu'un d'autre : l'identité est figée 30 jours après une recherche.
+ */
+
+it('fige le nom et le téléphone recherchés pendant 30 jours après une recherche', function () {
+    $user = User::factory()->create();
+    $user->profile->update(['first_name' => 'Camille', 'last_name' => 'Martin', 'phone' => null]);
+    $user->scans()->create(['trigger' => ScanTrigger::Manual]);
+
+    // Changer de nom ou ajouter un téléphone : refusé, et rien n'est enregistré.
+    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Jean', 'last_name' => 'Dupont', 'phone' => '06 99 99 99 99'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['first_name', 'last_name', 'phone']);
+    expect($user->profile->fresh()->fullName())->toBe('Camille Martin');
+
+    // L'adresse et le scan automatique ne sont pas recherchés : toujours modifiables.
+    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Camille', 'last_name' => 'Martin', 'postal_address' => '12 rue des Lilas', 'auto_scan' => true])
+        ->assertOk()
+        ->assertJson(['postal_address' => '12 rue des Lilas']);
+
+    // 30 jours plus tard : la modification repasse.
+    $this->travel(31)->days();
+    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Camille', 'last_name' => 'Martin-Durand'])
+        ->assertOk()
+        ->assertJson(['last_name' => 'Martin-Durand']);
+});
+
+it('laisse corriger son identité tant qu\'aucune recherche n\'a été lancée à la main', function () {
+    $user = User::factory()->create();
+    // Un scan mensuel automatique ne fige rien (sinon l'option bloquerait le profil en permanence).
+    $user->scans()->create(['trigger' => ScanTrigger::Scheduled]);
+
+    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Camille', 'last_name' => 'Martin', 'phone' => '06 00 00 00 00'])
+        ->assertOk()
+        ->assertJson(['first_name' => 'Camille', 'phone' => '06 00 00 00 00']);
+});
