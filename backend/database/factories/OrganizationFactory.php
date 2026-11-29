@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\OrganizationCategory;
 use App\Models\Organization;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -34,5 +35,13 @@ class OrganizationFactory extends Factory
     public function withoutEmail(): static
     {
         return $this->state(['privacy_email' => null]);
+    }
+
+    /**
+     * Organisme ajouté par un utilisateur depuis l'application : jamais vérifié.
+     */
+    public function addedBy(User $user): static
+    {
+        return $this->state(['created_by' => $user->id, 'user_created' => true, 'verified_at' => null]);
     }
 }

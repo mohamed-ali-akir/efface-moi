@@ -4,6 +4,7 @@ use App\Models\User;
 use App\Notifications\ResetPassword;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 
@@ -84,6 +85,21 @@ it('applique les mêmes règles de mot de passe qu\'à l\'inscription', function
         'password' => 'court',
         'password_confirmation' => 'different',
     ])->assertUnprocessable()->assertJsonValidationErrors('password');
+});
+
+it('refuse un nouveau mot de passe présent dans une fuite connue', function () {
+    $user = User::factory()->create();
+    $hash = strtoupper(sha1('nouveau-mot-de-passe'));
+    Http::fake(['api.pwnedpasswords.com/range/'.substr($hash, 0, 5) => Http::response(substr($hash, 5).':3')]);
+
+    fromSpa()->postJson('/api/reset-password', [
+        'token' => Password::createToken($user),
+        'email' => $user->email,
+        'password' => 'nouveau-mot-de-passe',
+        'password_confirmation' => 'nouveau-mot-de-passe',
+    ])->assertUnprocessable()->assertJsonValidationErrors('password');
+
+    expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
 });
 
 it('supprime le jeton de réinitialisation avec le compte', function () {

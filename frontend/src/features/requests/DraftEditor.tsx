@@ -6,6 +6,7 @@ import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Checkbox, InputField, TextareaField } from '../../components/ui/Field'
+import { gmailPossible } from '../../lib/channels'
 import { todayIsoDate } from '../../lib/dates'
 import { errorMessage } from '../../lib/errors'
 import { LEGAL_GROUNDS, LEGAL_GROUND_LABELS } from '../../lib/labels'
@@ -190,7 +191,7 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
               <Button disabled={isDirty || !sentAt} loading={markSent.isPending} onClick={() => markSent.mutate(sentAt, { onSuccess: onSent })}>
                 J'ai envoyé ma demande
               </Button>
-              {gmailReady && organization.privacy_email && organization.category !== 'search_engine' && (
+              {gmailReady && gmailPossible(organization) && (
                 <Button variant="ghost" loading={update.isPending} onClick={() => update.mutate({ channel: 'gmail' })}>
                   Envoyer plutôt depuis Gmail
                 </Button>

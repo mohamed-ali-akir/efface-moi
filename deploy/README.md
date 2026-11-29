@@ -104,7 +104,7 @@ Puis dans `backend/.env` : `SEARCH_PROVIDER=searxng` et `SEARXNG_URL=http://127.
 ## 8. Mode démo (facultatif)
 
 Pour une mise en ligne publique sans risque (portfolio) : `APP_DEMO=true` dans `.env`, puis `php artisan config:cache`
-et `php artisan demo:reset`. Les envois et le scanner sont alors fictifs, et le compte de démo est réinitialisé chaque nuit.
+et `php artisan demo:reset`. Les envois, le scanner et la vérification des effacements sont alors fictifs, et le compte de démo est réinitialisé toutes les heures.
 
 ## 9. Vérifications
 
@@ -126,4 +126,4 @@ cd /var/www/rgpd-app && bash deploy/deploy.sh
 ## Sauvegardes
 
 Sauvegarder chaque jour la base (`mysqldump rgpd_app`) **et** la valeur de `APP_KEY` : les colonnes chiffrées
-(profil, jetons Google) sont illisibles sans elle. Conserver les sauvegardes sur un autre support que le serveur.
+(profil, nom du compte, lettres, historique, jetons Google) sont illisibles sans elle. Conserver les sauvegardes sur un autre support que le serveur.

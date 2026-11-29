@@ -29,6 +29,7 @@ export function makeOrganization(overrides: Partial<Organization> = {}): Organiz
     dpo_name: null,
     verified: true,
     user_created: false,
+    gmail_allowed: true,
     ...overrides,
   }
 }

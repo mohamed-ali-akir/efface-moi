@@ -18,5 +18,22 @@ ExecStart=/usr/bin/php artisan queue:work --sleep=3 --tries=3 --timeout=650 --ma
 Restart=always
 RestartSec=5
 
+# Durcissement : le worker lit des pages web venues d'Internet (scanner, vérification d'effacement).
+# S'il était détourné, il ne pourrait ni devenir root, ni écrire ailleurs que dans les dossiers
+# de Laravel, ni lire les dossiers personnels. Vérifier après installation : systemd-analyze security rgpd-queue
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/www/rgpd-app/backend/storage /var/www/rgpd-app/backend/bootstrap/cache
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+# Réseau : IPv4/IPv6 (Gmail, sites lus) et sockets Unix (MySQL local).
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
 [Install]
 WantedBy=multi-user.target

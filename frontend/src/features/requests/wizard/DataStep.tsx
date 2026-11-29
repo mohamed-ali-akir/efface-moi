@@ -3,7 +3,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import { Alert } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
 import { Checkbox, FieldError, TextareaField } from '../../../components/ui/Field'
-import { gmailPossible } from '../../../lib/channels'
+import { contactUntrusted, gmailPossible } from '../../../lib/channels'
 import { applyServerErrors, errorMessage } from '../../../lib/errors'
 import { DATA_TYPES, DATA_TYPE_LABELS, KINDS, KIND_DESCRIPTIONS, KIND_LABELS } from '../../../lib/labels'
 import { dataStepSchema, type DataStepValues } from '../../../lib/schemas'
@@ -124,7 +124,9 @@ export function DataStep({ url, organization, onBack, onCreated }: DataStepProps
           <p className="text-xs text-slate-500">
             {organization.category === 'search_engine'
               ? 'Les moteurs de recherche traitent ces demandes via leur propre formulaire de déréférencement.'
-              : 'Aucune adresse e-mail de contact n\'est connue pour cet organisme.'}
+              : contactUntrusted(organization)
+                ? 'L\'adresse de cet organisme a été saisie par un autre utilisateur et n\'a pas été vérifiée : contrôlez-la sur le site avant d\'envoyer vous-même.'
+                : 'Aucune adresse e-mail de contact n\'est connue pour cet organisme.'}
           </p>
         )}
         <FieldError message={errors.channel?.message} />

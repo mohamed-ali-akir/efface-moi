@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $privacy_form_url
  * @property string|null $dpo_name
  * @property Carbon|null $verified_at
+ * @property bool $user_created
  * @property int|null $created_by
  */
 #[Fillable(['name', 'domain', 'category', 'privacy_email', 'privacy_form_url', 'dpo_name'])]
@@ -31,11 +32,15 @@ class Organization extends Model
     /** @use HasFactory<OrganizationFactory> */
     use HasFactory;
 
+    /** Message affiché quand l'envoi Gmail est refusé (voir acceptsGmailFrom). */
+    public const UNTRUSTED_CONTACT_MESSAGE = 'L\'adresse de cet organisme a été saisie par un autre utilisateur et n\'a pas été vérifiée : contrôlez-la sur le site, puis envoyez la demande vous-même.';
+
     protected function casts(): array
     {
         return [
             'category' => OrganizationCategory::class,
             'verified_at' => 'datetime',
+            'user_created' => 'boolean',
         ];
     }
 
@@ -70,5 +75,21 @@ class Organization extends Model
     public function isVerified(): bool
     {
         return $this->verified_at !== null;
+    }
+
+    /**
+     * L'application peut-elle écrire SEULE (envoi Gmail) à l'adresse de cet organisme pour cet utilisateur ?
+     *
+     * Une adresse saisie par un autre utilisateur et jamais vérifiée n'est pas fiable : n'importe qui
+     * pourrait ajouter un site avec sa propre adresse pour recevoir les lettres (nom, adresse, téléphone)
+     * des autres. Dans ce cas l'envoi reste manuel : l'utilisateur contrôle l'adresse lui-même.
+     */
+    public function acceptsGmailFrom(User $user): bool
+    {
+        if ($this->privacy_email === null) {
+            return false;
+        }
+
+        return ! $this->user_created || $this->isVerified() || $this->created_by === $user->id;
     }
 }

@@ -24,16 +24,21 @@ use Illuminate\Validation\Rule;
 
 class ErasureRequestController extends Controller
 {
+    public const PER_PAGE = 25;
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $request->validate(['status' => ['nullable', Rule::enum(RequestStatus::class)]]);
 
         // On part de $request->user()->erasureRequests() : impossible de lister celles des autres.
+        // Pages de 25 ({ data, links, meta }) : la liste ne grossit pas sans limite avec le nombre de demandes.
         $requests = $request->user()->erasureRequests()
             ->with('organization')
             ->when($request->query('status'), fn ($q, $status) => $q->where('status', $status))
             ->latest()
-            ->get();
+            ->latest('id')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
 
         return ErasureRequestResource::collection($requests);
     }

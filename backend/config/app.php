@@ -73,7 +73,7 @@ return [
 
     /*
      * Mode démo (mise en ligne publique pour un CV) : aucun envoi réel, scanner sur données fictives,
-     * inscription et Gmail désactivés, compte de démo réinitialisé chaque nuit (demo:reset).
+     * inscription et Gmail désactivés, compte de démo réinitialisé toutes les heures (demo:reset).
      */
     'demo' => (bool) env('APP_DEMO', false),
     'demo_email' => 'demo@example.test',

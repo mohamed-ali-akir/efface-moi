@@ -55,6 +55,13 @@ class ErasureVerifier
      */
     private function inspect(ErasureRequest $request): array
     {
+        // Mode démo : aucune requête sortante, comme pour les envois et le scanner. Un visiteur peut
+        // créer une demande vers n'importe quelle adresse : le serveur de démo ne doit pas aller la lire.
+        // On simule une page relue où les données n'apparaissent plus.
+        if (config('app.demo')) {
+            return [CheckOutcome::Absent, null, 200, []];
+        }
+
         try {
             $page = $this->fetcher->fetch($request->url);
         } catch (FetchException $e) {

@@ -28,7 +28,8 @@ class RequestEvent extends Model
     {
         return [
             'type' => EventType::class,
-            'payload' => 'array',
+            // Contient la note de réponse saisie par l'utilisateur (texte libre) : chiffré en base.
+            'payload' => 'encrypted:array',
             'occurred_at' => 'datetime',
         ];
     }
