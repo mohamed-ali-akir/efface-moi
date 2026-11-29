@@ -2,6 +2,8 @@
 
 use App\Models\User;
 use App\Notifications\VerifyEmail;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 
 it('inscrit un utilisateur, crée son profil chiffré et envoie le lien de vérification', function () {
@@ -28,6 +30,24 @@ it('refuse une inscription invalide', function () {
     fromSpa()->postJson('/api/register', ['email' => 'pas-un-email', 'password' => 'court'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['first_name', 'last_name', 'email', 'password']);
+});
+
+it('refuse à l\'inscription un mot de passe présent dans une fuite connue', function () {
+    $hash = strtoupper(sha1('motdepasse-solide'));
+    // Have I Been Pwned ne reçoit que le début de l'empreinte et renvoie les fins connues.
+    Http::fake(['api.pwnedpasswords.com/range/'.substr($hash, 0, 5) => Http::response(substr($hash, 5).':42')]);
+
+    fromSpa()->postJson('/api/register', [
+        'first_name' => 'Camille',
+        'last_name' => 'Martin',
+        'email' => 'camille@exemple.test',
+        'password' => 'motdepasse-solide',
+        'password_confirmation' => 'motdepasse-solide',
+    ])->assertUnprocessable()
+        ->assertJsonPath('errors.password.0', 'Ce mot de passe apparaît dans une fuite de données connue. Choisissez-en un autre.');
+
+    Http::assertSent(fn (HttpRequest $r) => ! str_contains($r->url(), 'motdepasse') && ! str_contains($r->url(), $hash));
+    expect(User::count())->toBe(0);
 });
 
 it('connecte un utilisateur avec les bons identifiants', function () {

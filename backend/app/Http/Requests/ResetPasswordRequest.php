@@ -14,7 +14,7 @@ class ResetPasswordRequest extends FormRequest
             'token' => ['required', 'string'],
             'email' => ['required', 'string', 'email'],
             // Mêmes exigences qu'à l'inscription (RegisterRequest).
-            'password' => ['required', 'confirmed', Password::min(10)],
+            'password' => ['required', 'confirmed', Password::defaults()],
         ];
     }
 }

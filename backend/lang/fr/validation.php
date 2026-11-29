@@ -28,6 +28,9 @@ return [
         'array' => 'Le champ :attribute doit contenir au moins :min élément(s).',
         'string' => 'Le champ :attribute doit contenir au moins :min caractères.',
     ],
+    'password' => [
+        'uncompromised' => 'Ce mot de passe apparaît dans une fuite de données connue. Choisissez-en un autre.',
+    ],
     'regex' => 'Le format du champ :attribute est invalide.',
     'required' => 'Le champ :attribute est obligatoire.',
     'string' => 'Le champ :attribute doit être une chaîne de caractères.',
