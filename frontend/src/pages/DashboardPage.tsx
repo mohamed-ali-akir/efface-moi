@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Alert } from '../components/ui/Alert'
+import { Button } from '../components/ui/Button'
 import { buttonClasses } from '../components/ui/buttonClasses'
 import { Card } from '../components/ui/Card'
 import { SelectField } from '../components/ui/Field'
@@ -56,6 +57,12 @@ export function DashboardPage() {
           {dashboard.data.overdue.length > 0 && (
             <Card title="Délai dépassé : à relancer ou à signaler à la CNIL" tone="warning">
               <RequestList requests={dashboard.data.overdue} emptyText="" />
+              {dashboard.data.counts.overdue > dashboard.data.overdue.length && (
+                <p className="pt-2 text-xs text-slate-600">
+                  Les {dashboard.data.overdue.length} plus anciennes sur {dashboard.data.counts.overdue} : filtrez la liste sur « Délai dépassé » pour
+                  voir les autres.
+                </p>
+              )}
             </Card>
           )}
 
@@ -92,10 +99,19 @@ export function DashboardPage() {
             ) : requests.isError ? (
               <Alert tone="error">{errorMessage(requests.error)}</Alert>
             ) : (
-              <RequestList
-                requests={requests.data}
-                emptyText={status ? 'Aucune demande avec ce statut.' : 'Aucune demande pour le moment. Commencez par coller l\'adresse d\'une page qui vous concerne.'}
-              />
+              <>
+                <RequestList
+                  requests={requests.data.pages.flatMap((page) => page.data)}
+                  emptyText={status ? 'Aucune demande avec ce statut.' : 'Aucune demande pour le moment. Commencez par coller l\'adresse d\'une page qui vous concerne.'}
+                />
+                {requests.hasNextPage && (
+                  <div className="pt-3 text-center">
+                    <Button variant="secondary" loading={requests.isFetchingNextPage} onClick={() => requests.fetchNextPage()}>
+                      Afficher plus
+                    </Button>
+                  </div>
+                )}
+              </>
             )}
           </Card>
         </div>

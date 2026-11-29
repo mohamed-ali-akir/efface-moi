@@ -5,6 +5,7 @@ import type {
   ErasureRequest,
   ErasureRequestDetail,
   LegalGround,
+  Paginated,
   RequestKind,
   RequestStatus,
   ResponseOutcome,
@@ -38,8 +39,9 @@ export async function fetchDashboard(): Promise<Dashboard> {
   return data
 }
 
-export async function fetchRequests(status?: RequestStatus): Promise<ErasureRequest[]> {
-  const { data } = await api.get<ErasureRequest[]>('/requests', { params: status ? { status } : {} })
+/** Une page de 25 demandes, les plus récentes d'abord. */
+export async function fetchRequests(status?: RequestStatus, page = 1): Promise<Paginated<ErasureRequest>> {
+  const { data } = await api.get<Paginated<ErasureRequest>>('/requests', { params: status ? { status, page } : { page } })
   return data
 }
 

@@ -3,6 +3,8 @@
 use App\Enums\EventType;
 use App\Enums\OrganizationCategory;
 use App\Enums\RequestStatus;
+use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\ErasureRequestController;
 use App\Models\ErasureRequest;
 use App\Models\RequestEvent;
 use App\Models\User;
@@ -93,8 +95,33 @@ it('liste uniquement mes demandes, filtrables par statut', function () {
     ErasureRequest::factory()->for($user)->status(RequestStatus::Sent)->create();
     ErasureRequest::factory()->create(); // appartient à quelqu'un d'autre
 
-    $this->actingAs($user)->getJson('/api/requests')->assertOk()->assertJsonCount(2);
-    $this->actingAs($user)->getJson('/api/requests?status=sent')->assertOk()->assertJsonCount(1);
+    $this->actingAs($user)->getJson('/api/requests')->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('meta.total', 2);
+    $this->actingAs($user)->getJson('/api/requests?status=sent')->assertOk()->assertJsonCount(1, 'data');
+});
+
+it('pagine la liste des demandes, en gardant le filtre d\'une page à l\'autre', function () {
+    $user = User::factory()->create();
+    ErasureRequest::factory()->for($user)->count(ErasureRequestController::PER_PAGE + 2)->create();
+    ErasureRequest::factory()->for($user)->status(RequestStatus::Sent)->create();
+
+    $this->actingAs($user)->getJson('/api/requests')->assertOk()
+        ->assertJsonCount(ErasureRequestController::PER_PAGE, 'data')
+        ->assertJsonPath('meta.last_page', 2)
+        ->assertJsonPath('meta.total', ErasureRequestController::PER_PAGE + 3);
+    $this->actingAs($user)->getJson('/api/requests?page=2')->assertOk()->assertJsonCount(3, 'data');
+    $this->actingAs($user)->getJson('/api/requests?status=draft&page=2')->assertOk()
+        ->assertJsonCount(2, 'data')
+        ->assertJsonPath('links.prev', fn (string $url) => str_contains($url, 'status=draft'));
+});
+
+it('limite les demandes en retard du tableau de bord, le compteur restant exact', function () {
+    $user = User::factory()->create();
+    ErasureRequest::factory()->for($user)->count(DashboardController::OVERDUE_LIMIT + 1)
+        ->status(RequestStatus::Overdue, '-40 days', '-10 days')->create();
+
+    $this->actingAs($user)->getJson('/api/dashboard')->assertOk()
+        ->assertJsonPath('counts.overdue', DashboardController::OVERDUE_LIMIT + 1)
+        ->assertJsonCount(DashboardController::OVERDUE_LIMIT, 'overdue');
 });
 
 it('supprime une demande et son historique', function () {
