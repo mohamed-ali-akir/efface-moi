@@ -60,6 +60,23 @@ class AppServiceProvider extends ServiceProvider
          * Avec "throttle:6,1", le compteur était commun aux trois routes : 6 échecs de connexion
          * bloquaient aussi le formulaire « mot de passe oublié ».
          */
-        RateLimiter::for('guest-forms', fn (Request $request) => Limit::perMinute(6)->by($request->path().'|'.$request->ip()));
+        RateLimiter::for('guest-forms', function (Request $request) {
+            $limits = [Limit::perMinute(6)->by($request->path().'|'.$request->ip())];
+
+            // Même limite par adresse e-mail visée : changer d'IP à chaque essai (réseau de machines,
+            // proxys) ne permet plus de tester des mots de passe sans fin sur un même compte.
+            $email = mb_strtolower(trim((string) $request->input('email')));
+            if ($email !== '') {
+                $limits[] = Limit::perMinute(6)->by($request->path().'|email|'.$email);
+            }
+
+            return $limits;
+        });
+
+        // Routes de l'utilisateur connecté : de quoi naviguer normalement, pas de quoi aspirer l'API en boucle.
+        RateLimiter::for('authenticated', fn (Request $request) => Limit::perMinute(120)->by('user|'.($request->user()?->id ?? $request->ip())));
+
+        // PDF de plainte et export JSON : chaque appel construit un fichier entier, d'où une limite plus basse.
+        RateLimiter::for('downloads', fn (Request $request) => Limit::perMinute(10)->by('downloads|'.($request->user()?->id ?? $request->ip())));
     }
 }
