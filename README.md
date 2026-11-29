@@ -51,7 +51,7 @@ Le cahier des charges complet est dans [docs/V2.md](docs/V2.md).
 | Back | Laravel 13 (API REST), Sanctum (SPA : cookies + CSRF), Socialite (OAuth Google), dompdf |
 | Données | MySQL en production, SQLite en développement et en mémoire pour les tests |
 | Asynchrone | File d'attente Laravel (driver `database`), planificateur Laravel (cron) |
-| Tests | Pest (back, 279 tests), Vitest + React Testing Library (front, 41 tests) ; aucun test n'accède au réseau |
+| Tests | Pest (back, 318 tests), Vitest + React Testing Library (front, 59 tests) ; aucun test n'accède au réseau |
 | Qualité | Larastan (PHPStan niveau 6), Pint, ESLint, TypeScript strict |
 | CI | GitHub Actions : Pint, Larastan, Pest (SQLite et MySQL 8.4), tsc, ESLint, Vitest, build Vite, failles connues des dépendances (`composer audit`, `npm audit`) |
 
@@ -115,9 +115,9 @@ En développement, les e-mails de l'application (vérification, alertes de déla
 ### Tests
 
 ```bash
-cd backend; vendor/bin/pest           # 279 tests
+cd backend; vendor/bin/pest           # 318 tests
 cd backend; vendor/bin/phpstan analyse --memory-limit=1G
-cd frontend; npm test                 # 41 tests
+cd frontend; npm test                 # 59 tests
 cd frontend; npm run typecheck; npm run lint; npm run build
 ```
 
