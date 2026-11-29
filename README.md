@@ -53,7 +53,7 @@ Le cahier des charges complet est dans [docs/V2.md](docs/V2.md).
 | Asynchrone | File d'attente Laravel (driver `database`), planificateur Laravel (cron) |
 | Tests | Pest (back, 279 tests), Vitest + React Testing Library (front, 41 tests) ; aucun test n'accède au réseau |
 | Qualité | Larastan (PHPStan niveau 6), Pint, ESLint, TypeScript strict |
-| CI | GitHub Actions : Pint, Larastan, Pest (SQLite et MySQL 8.4), tsc, ESLint, Vitest, build Vite |
+| CI | GitHub Actions : Pint, Larastan, Pest (SQLite et MySQL 8.4), tsc, ESLint, Vitest, build Vite, failles connues des dépendances (`composer audit`, `npm audit`) |
 
 ## Architecture
 
