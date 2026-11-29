@@ -20,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -53,6 +54,14 @@ class AppServiceProvider extends ServiceProvider
     {
         // Les API Resources renvoient l'objet directement, sans l'envelopper dans { "data": ... }.
         JsonResource::withoutWrapping();
+
+        /*
+         * Règles d'un nouveau mot de passe (inscription et réinitialisation) : 10 caractères minimum,
+         * et absent des fuites connues. uncompromised() interroge Have I Been Pwned par k-anonymat :
+         * seuls les 5 premiers caractères de l'empreinte SHA-1 partent, jamais le mot de passe.
+         * Si le service ne répond pas, la règle laisse passer (une panne ne bloque pas l'inscription).
+         */
+        Password::defaults(fn () => Password::min(10)->uncompromised());
 
         /*
          * Formulaires accessibles sans être connecté (inscription, connexion, mot de passe oublié) :
