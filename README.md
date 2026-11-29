@@ -216,9 +216,11 @@ L'application applique à ses propres utilisateurs les principes qu'elle les aid
   réinitialisation du mot de passe expirés purgés chaque jour (`auth:clear-resets`).
 - **Pas de données personnelles dans les journaux** : les messages d'erreur et les sorties de commandes n'en contiennent
   pas, et la file d'attente ne stocke que l'identifiant de la demande.
-- **Scanner limité au titulaire du compte** : on ne peut chercher que l'identité de son propre profil (pas de champ libre),
-  avec un e-mail vérifié et 4 recherches par mois au maximum. Titres et extraits des résultats sont chiffrés, et les
-  résultats écartés sont supprimés 6 mois après la décision.
+- **Scanner limité au titulaire du compte** : le scanner ne cherche que l'identité du profil (pas de champ de recherche
+  libre), avec un e-mail vérifié et 4 recherches par mois au maximum. Le nom du profil est déclaratif (l'application ne
+  contrôle pas de pièce d'identité) : pour qu'il ne serve pas à chercher quelqu'un d'autre, le nom et le téléphone sont
+  figés pendant 30 jours après une recherche. Titres et extraits des résultats sont chiffrés, et les résultats écartés
+  sont supprimés 6 mois après la décision.
 - Une page « Ce que nous faisons de vos données » est accessible dans l'application.
 
 ## Choix techniques et écarts au cahier des charges
