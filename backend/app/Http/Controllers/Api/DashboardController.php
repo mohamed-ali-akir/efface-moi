@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
+    public const OVERDUE_LIMIT = 20;
+
     /**
      * GET /api/dashboard → { counts: { draft: 2, sent: 1, ... }, overdue: [...] }
      */
@@ -30,10 +32,13 @@ class DashboardController extends Controller
             $allCounts[$status->value] = (int) ($counts[$status->value] ?? 0);
         }
 
+        // Les plus anciennes d'abord, 20 au plus : le total est dans "counts", et le filtre « Délai dépassé »
+        // de la liste paginée les montre toutes.
         $overdue = $user->erasureRequests()
             ->with('organization')
             ->where('status', RequestStatus::Overdue)
             ->orderBy('due_at')
+            ->limit(self::OVERDUE_LIMIT)
             ->get();
 
         return response()->json([

@@ -153,7 +153,14 @@ export interface ErasureRequestDetail extends ErasureRequest {
 
 export interface Dashboard {
   counts: Record<RequestStatus, number>
+  /** Les 20 plus anciennes au plus : le total est dans counts.overdue. */
   overdue: ErasureRequest[]
+}
+
+/** Page d'une liste paginée par Laravel (paginate()). */
+export interface Paginated<T> {
+  data: T[]
+  meta: { current_page: number; last_page: number; per_page: number; total: number }
 }
 
 /** Format des erreurs de validation Laravel (HTTP 422). */

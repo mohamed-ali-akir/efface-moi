@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   closeRequest,
   createRequest,
@@ -33,8 +33,17 @@ export function useDashboard() {
   return useQuery({ queryKey: requestKeys.dashboard, queryFn: fetchDashboard })
 }
 
+/**
+ * Liste paginée côté serveur : useInfiniteQuery garde les pages déjà chargées
+ * et fetchNextPage() ajoute la suivante (bouton « Afficher plus »).
+ */
 export function useRequests(status?: RequestStatus) {
-  return useQuery({ queryKey: requestKeys.list(status), queryFn: () => fetchRequests(status) })
+  return useInfiniteQuery({
+    queryKey: requestKeys.list(status),
+    queryFn: ({ pageParam }) => fetchRequests(status, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined),
+  })
 }
 
 /**
