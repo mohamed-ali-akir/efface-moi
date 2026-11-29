@@ -20,6 +20,8 @@ it('affiche et met à jour le profil', function () {
     ])->assertOk()->assertJson(['first_name' => 'Camille', 'postal_address' => '12 rue des Lilas, 75011 Paris']);
 
     $this->actingAs($user)->getJson('/api/profile')->assertOk()->assertJson(['last_name' => 'Martin', 'phone' => null]);
+    // Le nom du compte (en-tête de l'appli, export) suit le profil.
+    $this->actingAs($user)->getJson('/api/user')->assertOk()->assertJson(['name' => 'Camille Martin']);
 });
 
 it('exporte toutes mes données en JSON, sans le jeton Google', function () {
