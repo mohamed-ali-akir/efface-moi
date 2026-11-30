@@ -181,7 +181,11 @@ it('propose des vérifications guidées sans contacter les sites', function () {
     $user = User::factory()->create();
     $user->profile->update(['first_name' => 'Camille', 'last_name' => 'Martin']);
     // Ajouté par un utilisateur : pas dans la liste de référence, donc jamais proposé aux autres.
-    organization(['name' => 'Annuaire ajouté', 'domain' => 'ajoute.fr', 'category' => OrganizationCategory::Directory, 'created_by' => User::factory()->create()->id]);
+    organization(['name' => 'Annuaire ajouté', 'domain' => 'ajoute.fr', 'category' => OrganizationCategory::Directory, 'created_by' => User::factory()->create()->id, 'user_created' => true]);
+    // Même chose quand son auteur a supprimé son compte (created_by repasse alors à null).
+    $author = User::factory()->create();
+    organization(['name' => 'Forum ajouté', 'domain' => 'forum-ajoute.fr', 'category' => OrganizationCategory::Forum, 'created_by' => $author->id, 'user_created' => true]);
+    $author->delete();
 
     $this->actingAs($user)->getJson('/api/guided-checks')
         ->assertOk()

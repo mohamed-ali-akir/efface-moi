@@ -196,7 +196,8 @@ Conseil : pour chaque fichier, essaie d'expliquer à voix haute ce que fait chaq
   **fige** l'IP vérifiée pour la requête (`CURLOPT_RESOLVE`) ; chaque redirection est re-vérifiée de la même façon.
 - *robots.txt (RFC 9309)* : la règle la plus longue gagne, `Allow` l'emporte à égalité ; un robots.txt en erreur 5xx
   signifie « tout interdit ». Mis en cache 24 h.
-- *Lecture bornée* : on lit le corps en flux et on s'arrête à 2 Mo, avec des délais de connexion et de lecture.
+- *Lecture bornée* : cURL écrit le corps dans un flux limité à 2 Mo (comptés après décompression) et le téléchargement
+  s'arrête dès que la limite est dépassée, ou dès les en-têtes si la taille annoncée la dépasse ; délais de connexion et de lecture.
 - *Vérification* : `gone` (404/410), `absent`, `present`, `unreachable`, `blocked`. Plusieurs « présent » d'affilée
   donnent `still_present` et une notification ; trop d'échecs donnent `unverifiable`. Chaque contrôle est enregistré
   dans `erasure_checks` (jamais modifié).
@@ -294,7 +295,9 @@ répété dans chaque page.
 - **V2 (back)** : protection SSRF (chaque plage d'IP, IPv4 dans IPv6, redirections, IP figée), robots.txt, lecture
   bornée, reconnaissance d'identité, chaque source du scanner et sa panne, idempotence, limites, autorisations,
   vérification de l'effacement (chaque issue), lettres des autres droits (snapshots), mode démo sans aucune requête
-  réseau, invariant de la file d'attente. `Http::preventStrayRequests()` fait échouer tout test qui tenterait un vrai appel HTTP.
+  réseau, invariant de la file d'attente. `Http::preventStrayRequests()` fait échouer tout test qui tenterait un vrai appel HTTP,
+  sauf `SafeHttpClientCurlTest` : il lit en vraie requête cURL un petit serveur `php -S` lancé sur 127.0.0.1 (épinglage de
+  l'IP, redirection non suivie, réponses trop grosses, avec ou sans `Content-Length`, et compressées).
 - **V2 (front)** : page du scanner (décision, retour arrière si refus, création groupée et motifs), autres droits dans
   l'assistant, panneau de vérification, connexion en démo.
 - **Front** : l'assistant (validation de chaque étape, canal Gmail désactivé sans e-mail, création du brouillon), les

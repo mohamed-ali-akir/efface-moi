@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\CheckOutcome;
 use App\Enums\EventType;
 use App\Enums\RequestStatus;
 use App\Models\ErasureRequest;
@@ -26,7 +27,10 @@ it('affiche et met à jour le profil', function () {
 
 it('exporte toutes mes données en JSON, sans le jeton Google', function () {
     $user = verifiedUserWithGmail();
-    ErasureRequest::factory()->for($user)->create()->recordEvent(EventType::Created);
+    $request = ErasureRequest::factory()->for($user)->create();
+    $request->recordEvent(EventType::Created);
+    // Les vérifications d'effacement font partie des données de l'utilisateur (art. 15).
+    $request->checks()->create(['outcome' => CheckOutcome::Present, 'http_status' => 200, 'matched' => ['name'], 'manual' => true]);
 
     $response = $this->actingAs($user)->get('/api/me/export')
         ->assertOk()
@@ -36,6 +40,7 @@ it('exporte toutes mes données en JSON, sans le jeton Google', function () {
         ->and($response->json('profile.first_name'))->toBe($user->profile->first_name)
         ->and($response->json('gmail.email'))->toBe('moi@gmail.test')
         ->and($response->json('erasure_requests'))->toHaveCount(1)
+        ->and($response->json('erasure_requests.0.checks.0.outcome'))->toBe('present')
         ->and($response->getContent())->not->toContain('fake-refresh-token');
 });
 

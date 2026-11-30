@@ -40,8 +40,11 @@ final class RobotsTxt
             $field = strtolower($field);
 
             if ($field === 'user-agent') {
+                // Seul le nom du robot compte ("EffaceMoiBot/2.0" -> "effacemoibot"). Une valeur vide ne désigne personne.
+                $agent = strtolower((string) strtok($value, '/ '));
+                $named = $agent === '' ? [] : [$agent];
                 // Plusieurs lignes User-agent consécutives partagent le même groupe de règles.
-                $agents = $lastWasAgent ? [...$agents, strtolower($value)] : [strtolower($value)];
+                $agents = $lastWasAgent ? [...$agents, ...$named] : $named;
                 $lastWasAgent = true;
 
                 continue;
@@ -59,12 +62,11 @@ final class RobotsTxt
             }
         }
 
-        // Le groupe qui nous nomme explicitement prime sur le groupe générique "*".
+        // Le groupe qui nous nomme explicitement prime sur le groupe générique "*". La comparaison est exacte
+        // (RFC 9309) : "User-agent: bot" ou un agent vide ne visent pas EffaceMoiBot.
         $token = strtolower($robotsToken);
-        foreach ($groups as $agent => $rules) {
-            if ($agent !== '*' && str_contains($token, $agent)) {
-                return new self($rules);
-            }
+        if (isset($groups[$token])) {
+            return new self($groups[$token]);
         }
 
         return new self($groups['*'] ?? []);

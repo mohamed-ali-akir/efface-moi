@@ -100,8 +100,11 @@ server:
 search:
   formats: [html, json]   # l'API JSON est désactivée par défaut
 EOF
+# Image épinglée (version + empreinte) : "searxng/searxng" seul prendrait la dernière version publiée,
+# sans relecture. Pour mettre à jour : choisir une version sur hub.docker.com/r/searxng/searxng/tags.
 sudo docker run -d --name searxng --restart unless-stopped \
-  -p 127.0.0.1:8888:8080 -v /etc/searxng:/etc/searxng searxng/searxng
+  -p 127.0.0.1:8888:8080 -v /etc/searxng:/etc/searxng \
+  searxng/searxng:2026.11.13-8a53a6aa5@sha256:82b222dd1854c43241874874fbc985006556230804dc819ef2a639eeb574d0e2
 curl -s 'http://127.0.0.1:8888/search?q=test&format=json' | head -c 200   # doit renvoyer du JSON
 ```
 
