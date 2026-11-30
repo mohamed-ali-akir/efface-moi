@@ -51,7 +51,7 @@ Le cahier des charges complet est dans [docs/V2.md](docs/V2.md).
 | Back | Laravel 13 (API REST), Sanctum (SPA : cookies + CSRF), Socialite (OAuth Google), dompdf |
 | Données | MySQL en production, SQLite en développement et en mémoire pour les tests |
 | Asynchrone | File d'attente Laravel (driver `database`), planificateur Laravel (cron) |
-| Tests | Pest (back, 324 tests), Vitest + React Testing Library (front, 59 tests) ; aucun test ne sort de la machine (seul le client HTTP du scanner est essayé en vraie requête, vers un petit serveur local) |
+| Tests | Pest (back, 324 tests), Vitest + React Testing Library (front, 60 tests) ; aucun test ne sort de la machine (seul le client HTTP du scanner est essayé en vraie requête, vers un petit serveur local) |
 | Qualité | Larastan (PHPStan niveau 6), Pint, ESLint, TypeScript strict |
 | CI | GitHub Actions : Pint, Larastan, Pest (SQLite et MySQL 8.4), tsc, ESLint, Vitest, build Vite, failles connues des dépendances (`composer audit`, `npm audit`) |
 
@@ -117,7 +117,7 @@ En développement, les e-mails de l'application (vérification, alertes de déla
 ```bash
 cd backend; vendor/bin/pest           # 324 tests
 cd backend; vendor/bin/phpstan analyse --memory-limit=1G
-cd frontend; npm test                 # 59 tests
+cd frontend; npm test                 # 60 tests
 cd frontend; npm run typecheck; npm run lint; npm run build
 ```
 
@@ -215,7 +215,8 @@ L'application applique à ses propres utilisateurs les principes qu'elle les aid
 - **Effacement** : la suppression du compte supprime en cascade profil, demandes, historique et compte Google, et révoque
   le jeton chez Google.
 - **Accès et portabilité** : export JSON de toutes ses données (art. 15 et 20).
-- **Conservation limitée** : demandes clôturées supprimées automatiquement 12 mois après leur clôture ; jetons de
+- **Conservation limitée** : demandes clôturées supprimées automatiquement 12 mois après leur clôture, historique des
+  recherches du scanner 12 mois après chaque recherche, résultats écartés 6 mois après la décision ; jetons de
   réinitialisation du mot de passe expirés purgés chaque jour (`auth:clear-resets`).
 - **Pas de données personnelles dans les journaux** : les messages d'erreur et les sorties de commandes n'en contiennent
   pas, et la file d'attente ne stocke que l'identifiant de la demande.
