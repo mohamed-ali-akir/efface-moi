@@ -6,12 +6,14 @@ import { Button } from '../components/ui/Button'
 import { InputField } from '../components/ui/Field'
 import { AuthLayout } from '../features/auth/AuthLayout'
 import { useRegister } from '../features/auth/useAuth'
+import { useIsDemo } from '../features/meta/useMeta'
 import { applyServerErrors, errorMessage } from '../lib/errors'
 import { registerSchema, type RegisterValues } from '../lib/schemas'
 
 export function RegisterPage() {
   const navigate = useNavigate()
   const registerMutation = useRegister()
+  const isDemo = useIsDemo()
   const {
     register,
     handleSubmit,
@@ -26,6 +28,15 @@ export function RegisterPage() {
     })
 
   const serverError = registerMutation.isError && Object.keys(errors).length === 0
+
+  // En démo, le serveur refuse l'inscription (403) : inutile de faire remplir le formulaire.
+  if (isDemo) {
+    return (
+      <AuthLayout title="Créer un compte" footer={<Link to="/login" className="font-semibold text-indigo-600 hover:underline">Se connecter avec le compte de démonstration</Link>}>
+        <Alert>L'inscription est désactivée dans la démo.</Alert>
+      </AuthLayout>
+    )
+  }
 
   return (
     <AuthLayout title="Créer un compte" footer={<>Déjà inscrit ? <Link to="/login" className="font-semibold text-indigo-600 hover:underline">Se connecter</Link></>}>
