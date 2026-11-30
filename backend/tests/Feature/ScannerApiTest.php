@@ -220,7 +220,7 @@ it('fige le nom et le téléphone recherchés pendant 30 jours après une recher
     $user->scans()->create(['trigger' => ScanTrigger::Manual]);
 
     // Changer de nom ou ajouter un téléphone : refusé, et rien n'est enregistré.
-    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Jean', 'last_name' => 'Dupont', 'phone' => '06 99 99 99 99'])
+    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Jean', 'last_name' => 'Dupont', 'phone' => '06 39 98 99 99'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['first_name', 'last_name', 'phone']);
     expect($user->profile->fresh()->fullName())->toBe('Camille Martin');
@@ -242,7 +242,7 @@ it('laisse corriger son identité tant qu\'aucune recherche n\'a été lancée �
     // Un scan mensuel automatique ne fige rien (sinon l'option bloquerait le profil en permanence).
     $user->scans()->create(['trigger' => ScanTrigger::Scheduled]);
 
-    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Camille', 'last_name' => 'Martin', 'phone' => '06 00 00 00 00'])
+    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Camille', 'last_name' => 'Martin', 'phone' => '06 39 98 00 00'])
         ->assertOk()
-        ->assertJson(['first_name' => 'Camille', 'phone' => '06 00 00 00 00']);
+        ->assertJson(['first_name' => 'Camille', 'phone' => '06 39 98 00 00']);
 });

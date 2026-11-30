@@ -79,7 +79,7 @@ class IdentityMatcher
     }
 
     /**
-     * Formats reconnus : 0601020304, 06 01 02 03 04, 06.01.02.03.04, 06-01-02-03-04, +33 6 01 02 03 04, 0033601020304.
+     * Formats reconnus : 0639980102, 06 39 98 01 02, 06.39.98.01.02, 06-39-98-01-02, +33 6 39 98 01 02, 0033639980102.
      */
     public function containsPhone(string $phone, string $text): bool
     {
@@ -95,7 +95,7 @@ class IdentityMatcher
         return preg_match($pattern, $text) === 1;
     }
 
-    /** "+33 6 01 02 03 04" → "0601020304" ; null si ce n'est pas un numéro français à 10 chiffres. */
+    /** "+33 6 39 98 01 02" → "0639980102" ; null si ce n'est pas un numéro français à 10 chiffres. */
     private function nationalDigits(string $phone): ?string
     {
         $digits = (string) preg_replace('/\D/', '', $phone);
