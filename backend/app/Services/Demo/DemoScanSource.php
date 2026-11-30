@@ -25,7 +25,7 @@ class DemoScanSource implements ScanSource
 
         return [
             new Candidate(FindingSource::WebSearch, 'https://annuaire-demo.example/fiche/camille-demo', "{$name} — Annuaire Démo",
-                "{$name}, 12 rue des Exemples, 75000 Paris. Tél. 06 00 00 00 00", [DataType::Name, DataType::Phone, DataType::PostalAddress], 90, ['verified' => true]),
+                "{$name}, 12 rue des Exemples, 75000 Paris. Tél. 06 39 98 00 00", [DataType::Name, DataType::Phone, DataType::PostalAddress], 90, ['verified' => true]),
             new Candidate(FindingSource::WebSearch, 'https://forum-demo.example/membres/camille', 'Profil membre — Forum Démo',
                 "Membre : {$name}, contact : ".($identity->emails[0] ?? 'demo@example.test'), [DataType::Name, DataType::Email], 97, ['verified' => true]),
             new Candidate(FindingSource::CompanyRegistry, 'https://registre-demo.example/entreprise/000000000', 'DEMO CONSEIL (SIREN 000 000 000)',

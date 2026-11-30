@@ -86,7 +86,7 @@ class ResetDemoCommand extends Command
             'first_name' => 'Camille',
             'last_name' => 'Démo',
             'postal_address' => '12 rue des Exemples, 75000 Paris',
-            'phone' => '06 00 00 00 00',
+            'phone' => '06 39 98 00 00',
             'auto_scan' => false,
         ]);
         // Faux compte Gmail : en démo, MailSender est toujours simulé, rien ne part.

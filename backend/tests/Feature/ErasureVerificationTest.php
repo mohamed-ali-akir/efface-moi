@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Queue;
 function acceptedErasure(array $attributes = []): ErasureRequest
 {
     $user = User::factory()->create(['name' => 'Camille Martin']);
-    $user->profile->update(['first_name' => 'Camille', 'last_name' => 'Martin', 'phone' => '06 01 02 03 04']);
+    $user->profile->update(['first_name' => 'Camille', 'last_name' => 'Martin', 'phone' => '06 39 98 01 02']);
     $request = ErasureRequest::factory()->for($user)
         ->status(RequestStatus::Sent)
         ->create(['url' => 'https://annuaire.exemple.test/camille', 'data_types' => ['name', 'phone'], ...$attributes]);
@@ -72,7 +72,7 @@ it('valide l\'effacement quand la page ne contient plus les données', function 
 it('reprogramme puis alerte quand les données restent en ligne', function () {
     Notification::fake();
     $this->freezeTime();
-    pageServes('<h1>MARTIN Camille</h1><p>Tél : 06.01.02.03.04</p>');
+    pageServes('<h1>MARTIN Camille</h1><p>Tél : 06.39.98.01.02</p>');
     $request = acceptedErasure();
     $verifier = app(ErasureVerifier::class);
 

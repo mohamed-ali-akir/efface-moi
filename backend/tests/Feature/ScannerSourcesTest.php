@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 
 function scanIdentity(): Identity
 {
-    return new Identity('Camille', 'Martin', ['camille.martin@exemple.test'], '06 01 02 03 04');
+    return new Identity('Camille', 'Martin', ['camille.martin@exemple.test'], '06 39 98 01 02');
 }
 
 function useSearch(array $results): FakeSearchProvider
@@ -69,7 +69,7 @@ describe('WebSearchSource', function () {
 
         app(WebSearchSource::class)->scan(scanIdentity());
 
-        expect($search->queries)->toBe(['"Camille Martin"', '"camille.martin@exemple.test"', '"06 01 02 03 04"']);
+        expect($search->queries)->toBe(['"Camille Martin"', '"camille.martin@exemple.test"', '"06 39 98 01 02"']);
     });
 
     it('confirme en relisant la page, et écarte les pages qui ne parlent pas de l\'utilisateur', function () {
@@ -79,7 +79,7 @@ describe('WebSearchSource', function () {
         ]]);
         Http::fake([
             '*/robots.txt' => Http::response('', 404),
-            'annuaire.exemple.test/camille' => Http::response('<h1>Camille Martin</h1><p>06 01 02 03 04</p>', 200, ['Content-Type' => 'text/html']),
+            'annuaire.exemple.test/camille' => Http::response('<h1>Camille Martin</h1><p>06 39 98 01 02</p>', 200, ['Content-Type' => 'text/html']),
             'autre.exemple.test/page' => Http::response('<p>Une autre personne</p>', 200, ['Content-Type' => 'text/html']),
         ]);
 
