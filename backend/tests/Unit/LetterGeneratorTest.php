@@ -39,7 +39,7 @@ it('génère la lettre par défaut (opposition + art. 17.1.c)', function () {
 it('génère une lettre complète (adresse, téléphone, DPO, plusieurs fondements)', function () {
     $letter = (new LetterGenerator)->erasure(letterData([
         'postalAddress' => "12 rue des Lilas\n75011 Paris",
-        'phone' => '06 00 00 00 00',
+        'phone' => '06 39 98 00 00',
         'dpoName' => 'Service DPO',
         'legalGrounds' => [LegalGround::Objection, LegalGround::ConsentWithdrawn],
     ]));

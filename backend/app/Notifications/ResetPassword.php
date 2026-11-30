@@ -46,7 +46,8 @@ class ResetPassword extends Notification implements ShouldBeEncrypted, ShouldQue
 
     public function resetUrl(object $notifiable): string
     {
-        // url() s'appuie sur APP_URL (ou l'hôte de la requête) : le front et l'API partagent le même domaine.
+        // Le front et l'API partagent le même domaine. Le lien est construit par le worker, hors requête :
+        // url() n'a alors que APP_URL, qui doit être l'adresse publique exacte (deploy/README.md, étape 5).
         return url('/reset-password/'.$this->token.'?email='.urlencode($notifiable->getEmailForPasswordReset()));
     }
 }
