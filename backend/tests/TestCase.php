@@ -13,7 +13,8 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        // Aucun test ne doit toucher le réseau : DNS simulé, et toute requête HTTP non simulée échoue.
+        // Aucun test ne doit toucher le réseau : DNS simulé, et toute requête HTTP non simulée échoue
+        // (seule exception : tests/Unit/SafeHttpClientCurlTest.php, vers un serveur local 127.0.0.1).
         $this->app->instance(HostResolver::class, new FakeHostResolver);
         Http::preventStrayRequests();
     }

@@ -30,8 +30,9 @@ class GuidedCheckController extends Controller
 
         $checks = Organization::query()
             // Liste de référence seulement (seeder) : un organisme ajouté par un utilisateur
-            // (nom ou domaine non contrôlés) n'est pas proposé à tous les autres.
-            ->whereNull('created_by')
+            // (nom ou domaine non contrôlés) n'est pas proposé à tous les autres. On filtre sur
+            // user_created et non sur created_by, qui repasse à null quand l'auteur supprime son compte.
+            ->where('user_created', false)
             ->whereIn('category', self::CATEGORIES)
             ->orderBy('category')
             ->orderBy('name')

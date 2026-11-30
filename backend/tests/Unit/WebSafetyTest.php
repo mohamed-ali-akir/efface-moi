@@ -100,6 +100,21 @@ describe('RobotsTxt', function () {
             ->and(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.test/autre'))->toBeTrue();
     });
 
+    it('ne prend pas pour lui un groupe à l\'agent vide ou qui ne le nomme qu\'en partie', function (string $agent) {
+        $rules = "User-agent: *\nDisallow: /\n\nUser-agent: {$agent}\nAllow: /";
+
+        expect(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.test/page'))->toBeFalse();
+    })->with([
+        'agent vide' => [''],
+        'morceau du nom' => ['bot'],
+    ]);
+
+    it('reconnaît son nom suivi d\'une version', function () {
+        $rules = "User-agent: *\nDisallow: /\n\nUser-agent: EffaceMoiBot/2.0\nAllow: /";
+
+        expect(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.test/page'))->toBeTrue();
+    });
+
     it('gère plusieurs User-agent pour un même groupe', function () {
         $rules = "User-agent: AutreBot\nUser-agent: *\nDisallow: /";
 
