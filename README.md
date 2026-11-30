@@ -256,3 +256,7 @@ L'application applique à ses propres utilisateurs les principes qu'elle les aid
   les données ne sont publiées nulle part. Les homonymes restent possibles, d'où la confirmation manuelle.
 - La vérification de l'effacement compare le texte de la page : une donnée affichée en image ou chargée en JavaScript
   n'est pas détectée (le résultat est alors « absent » ; l'utilisateur garde la main).
+- La connexion est limitée à 6 essais par minute par adresse IP **et** par adresse e-mail, contre la force brute
+  répartie sur plusieurs IP. Revers : quelqu'un qui connaît l'adresse d'un compte peut, en enchaînant les mauvais mots
+  de passe, en bloquer la connexion tant qu'il continue (le blocage cesse au plus une minute après son dernier essai). Le
+  compte n'est ni verrouillé ni modifié, et le mot de passe n'est pas exposé.

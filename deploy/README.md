@@ -72,6 +72,13 @@ sudo systemctl daemon-reload && sudo systemctl enable --now rgpd-queue
 sudo crontab -u www-data /var/www/rgpd-app/deploy/crontab
 ```
 
+Les e-mails du compte (vérification de l'adresse, mot de passe oublié, alertes) passent eux aussi par la file
+d'attente : **sans worker actif, aucun n'arrive**. Leurs liens sont construits par le worker, hors de toute requête,
+donc à partir de `APP_URL` seul : il doit valoir exactement l'adresse publique du site (`https://efface-moi.example`,
+sans `/` final). Une autre valeur donne des liens qui mènent ailleurs, et des liens de vérification signés refusés
+(signature invalide). Après tout changement de `APP_URL` : `php artisan config:cache` puis
+`sudo systemctl restart rgpd-queue` (le worker garde l'ancienne configuration en mémoire).
+
 ## 6. Google OAuth en production
 
 Dans la Google Cloud Console, ajouter l'URI de redirection `https://efface-moi.example/api/auth/google/callback`
@@ -109,7 +116,7 @@ et `php artisan demo:reset`. Les envois, le scanner et la vérification des effa
 ## 9. Vérifications
 
 - [ ] `https://efface-moi.example` affiche la page de connexion, `http://` redirige vers `https://`
-- [ ] Inscription → l'e-mail de vérification arrive (SMTP) et le lien fonctionne
+- [ ] Inscription → l'e-mail de vérification arrive (SMTP, via le worker) et son lien commence par `APP_URL` et fonctionne
 - [ ] Connexion Gmail → retour sur Paramètres avec « Gmail est connecté »
 - [ ] Envoi d'une demande de test vers votre propre adresse : statut « Envoyée » après quelques secondes
 - [ ] `systemctl status rgpd-queue` : actif
