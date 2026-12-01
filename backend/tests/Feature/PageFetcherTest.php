@@ -118,3 +118,43 @@ it('traduit une erreur réseau en page injoignable', function () {
 
     expect(fetchFailure('https://exemple.test/lent'))->toBe(FetchFailure::Unreachable);
 });
+
+it('suit un robots.txt redirigé vers un autre site et applique ses règles', function () {
+    Http::fake([
+        'exemple.test/robots.txt' => Http::response('', 301, ['Location' => 'https://cdn-tiers.test/robots.txt']),
+        'cdn-tiers.test/robots.txt' => Http::response("User-agent: *\nDisallow: /annuaire/", 200),
+        'exemple.test/*' => Http::response('<p>x</p>', 200, ['Content-Type' => 'text/html']),
+    ]);
+
+    expect(fetchFailure('https://exemple.test/annuaire/camille'))->toBe(FetchFailure::RobotsDisallowed)
+        ->and(app(PageFetcher::class)->fetch('https://exemple.test/autre')->text)->toBe('x');
+});
+
+it('ne suit pas un robots.txt redirigé vers le réseau interne, et s\'abstient', function () {
+    $this->app->instance(HostResolver::class, new FakeHostResolver(['interne.exemple.test' => ['10.0.0.8']]));
+    Http::fake([
+        'exemple.test/robots.txt' => Http::response('', 302, ['Location' => 'https://interne.exemple.test/robots.txt']),
+        'exemple.test/*' => Http::response('<p>x</p>', 200, ['Content-Type' => 'text/html']),
+    ]);
+
+    expect(fetchFailure('https://exemple.test/page'))->toBe(FetchFailure::RobotsDisallowed);
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'interne'));
+});
+
+it('garde le début d\'un robots.txt trop grand au lieu de tout permettre', function () {
+    Http::fake([
+        'exemple.test/robots.txt' => Http::response("User-agent: *\nDisallow: /annuaire/\n".str_repeat("# remplissage\n", 200000), 200),
+        'exemple.test/*' => Http::response('<p>x</p>', 200, ['Content-Type' => 'text/html']),
+    ]);
+
+    expect(fetchFailure('https://exemple.test/annuaire/camille'))->toBe(FetchFailure::RobotsDisallowed);
+});
+
+it('traite une redirection vers une adresse malformée comme une erreur de lecture', function (string $target) {
+    Http::fake([
+        'exemple.test/robots.txt' => Http::response('', 404),
+        'exemple.test/piege' => Http::response('', 302, ['Location' => $target]),
+    ]);
+
+    expect(fetchFailure('https://exemple.test/piege'))->toBe(FetchFailure::UnsafeUrl);
+})->with(['crochet non fermé' => 'http://[invalide/page', 'port hors limites' => 'http://exemple.test:99999/page']);

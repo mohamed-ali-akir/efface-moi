@@ -15,7 +15,9 @@ class StoreErasureRequestRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $kind = RequestKind::tryFrom((string) $this->input('kind', RequestKind::Erasure->value)) ?? RequestKind::Erasure;
+        // Lu avant la validation : une valeur qui n'est pas une chaîne (tableau) sera refusée par la règle "kind".
+        $input = $this->input('kind', RequestKind::Erasure->value);
+        $kind = (is_string($input) ? RequestKind::tryFrom($input) : null) ?? RequestKind::Erasure;
 
         return [
             'url' => ['required', 'url:https,http', 'max:2048'],

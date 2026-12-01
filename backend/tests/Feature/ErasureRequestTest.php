@@ -146,3 +146,10 @@ it('renvoie les compteurs du tableau de bord', function () {
         ->assertJsonPath('counts.closed', 0)
         ->assertJsonCount(1, 'overdue');
 });
+
+it('refuse proprement (422, pas 500) un type de demande envoyé sous forme de tableau', function () {
+    $this->actingAs(User::factory()->create())
+        ->postJson('/api/requests', validPayload(['kind' => ['erasure']]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('kind');
+});
