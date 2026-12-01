@@ -57,6 +57,22 @@ describe('CompanyRegistrySource', function () {
 
         expect(app(CompanyRegistrySource::class)->scan(scanIdentity()))->toBe([]);
     });
+
+    it('n\'accepte qu\'un SIREN de 9 chiffres et borne les textes reçus', function () {
+        $director = ['nom' => 'MARTIN', 'prenoms' => 'CAMILLE', 'qualite' => str_repeat('Gérant ', 100)];
+        Http::fake(['recherche-entreprises.api.gouv.fr/*' => Http::response(['results' => [
+            ['siren' => '../../autre-site', 'nom_complet' => 'PIEGE', 'dirigeants' => [$director]],
+            ['siren' => "123456789\n", 'nom_complet' => 'PIEGE 2', 'dirigeants' => [$director]],
+            ['siren' => '123456789', 'nom_complet' => str_repeat('NOM ', 1000), 'dirigeants' => [$director]],
+        ]])]);
+
+        $candidates = app(CompanyRegistrySource::class)->scan(scanIdentity());
+
+        expect($candidates)->toHaveCount(1)
+            ->and($candidates[0]->url)->toBe('https://annuaire-entreprises.data.gouv.fr/entreprise/123456789')
+            ->and(mb_strlen($candidates[0]->title))->toBeLessThan(250)
+            ->and(mb_strlen($candidates[0]->snippet))->toBeLessThan(150);
+    });
 });
 
 describe('WebSearchSource', function () {

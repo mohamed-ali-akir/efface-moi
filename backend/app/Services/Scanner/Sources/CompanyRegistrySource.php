@@ -53,7 +53,8 @@ class CompanyRegistrySource implements ScanSource
 
         $candidates = [];
         foreach ($results as $company) {
-            if (! is_array($company) || ! isset($company['siren']) || ! is_string($company['siren'])) {
+            // Le SIREN finit dans un lien : on n'accepte que ses 9 chiffres, rien d'autre (réponse externe).
+            if (! is_array($company) || ! is_string($company['siren'] ?? null) || preg_match('/^\d{9}$/D', $company['siren']) !== 1) {
                 continue;
             }
             $person = $this->findPerson($identity, $company['dirigeants'] ?? []);
@@ -63,7 +64,8 @@ class CompanyRegistrySource implements ScanSource
 
             $hasBirth = ! empty($person['date_de_naissance']) || ! empty($person['annee_de_naissance']);
             $role = is_string($person['qualite'] ?? null) ? $person['qualite'] : 'dirigeant';
-            $name = is_string($company['nom_complet'] ?? null) ? $company['nom_complet'] : 'Entreprise '.$company['siren'];
+            $name = is_string($company['nom_complet'] ?? null) ? Str::limit($company['nom_complet'], 200) : 'Entreprise '.$company['siren'];
+            $role = Str::limit($role, 100);
 
             $candidates[] = new Candidate(
                 source: FindingSource::CompanyRegistry,
