@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Enums\Channel;
 use App\Enums\EventType;
 use App\Enums\RequestStatus;
 use App\Models\ErasureRequest;
@@ -151,11 +152,17 @@ class SendErasureRequestJob implements ShouldBeUnique, ShouldQueue
         ErasureRequest::query()->whereKey($request->id)->update(['sending_started_at' => null]);
     }
 
+    /**
+     * Le brouillon reste modifiable tant que le worker n'est pas passé : on revérifie qu'il doit toujours
+     * partir par Gmail (canal repassé en manuel, organisme changé pour un autre sans adresse fiable…).
+     */
     private function stillRelevant(ErasureRequest $request): bool
     {
         return $this->kind === self::REMINDER
             ? $request->status === RequestStatus::Overdue
-            : $request->isDraft();
+            : $request->isDraft()
+                && $request->channel === Channel::Gmail
+                && $request->organization->acceptsGmailFrom($request->user);
     }
 
     /**

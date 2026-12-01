@@ -93,12 +93,43 @@ final class RobotsTxt
         return $allowed;
     }
 
+    /**
+     * Comparaison sans expression régulière : une règle écrite par le site ("/*a*a*a…b") pouvait épuiser
+     * la limite de retour arrière de PCRE ; preg_match renvoyait alors false et la règle Disallow était
+     * ignorée. Ici, on ne revient qu'au dernier "*" vu : au pire longueur de la règle × longueur de l'URL.
+     */
     private function matches(string $pattern, string $target): bool
     {
         $anchored = str_ends_with($pattern, '$');
-        $pattern = $anchored ? substr($pattern, 0, -1) : $pattern;
-        $regex = '#^'.str_replace('\*', '.*', preg_quote($pattern, '#')).($anchored ? '$' : '').'#';
+        // Sans "$" final, la règle est un préfixe : comme si elle finissait par "*".
+        $pattern = $anchored ? substr($pattern, 0, -1) : $pattern.'*';
 
-        return preg_match($regex, $target) === 1;
+        $p = 0;
+        $t = 0;
+        $star = -1;
+        $resume = 0;
+        $patternLength = strlen($pattern);
+        $targetLength = strlen($target);
+
+        while ($t < $targetLength) {
+            if ($p < $patternLength && $pattern[$p] === '*') {
+                $star = $p++;
+                $resume = $t;
+            } elseif ($p < $patternLength && $pattern[$p] === $target[$t]) {
+                $p++;
+                $t++;
+            } elseif ($star !== -1) {
+                // Échec après un "*" : il avale un caractère de plus, et on reprend juste après lui.
+                $p = $star + 1;
+                $t = ++$resume;
+            } else {
+                return false;
+            }
+        }
+        while ($p < $patternLength && $pattern[$p] === '*') {
+            $p++;
+        }
+
+        return $p === $patternLength;
     }
 }

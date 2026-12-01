@@ -77,7 +77,9 @@ class AppServiceProvider extends ServiceProvider
             // Revers assumé : quelqu'un qui connaît l'adresse peut, avec 6 essais par minute, bloquer la
             // connexion de ce compte tant qu'il continue (au plus 1 minute après son dernier essai). Le compte n'est
             // ni verrouillé ni modifié. Choix noté dans « Limites connues » du README.
-            $email = mb_strtolower(trim((string) $request->input('email')));
+            // Lu avant la validation : un tableau ({"email": ["x"]}) est ignoré ici, la validation le refusera (422).
+            $input = $request->input('email');
+            $email = is_string($input) ? mb_strtolower(trim($input)) : '';
             if ($email !== '') {
                 $limits[] = Limit::perMinute(6)->by($request->path().'|email|'.$email);
             }

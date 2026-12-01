@@ -217,13 +217,16 @@ class ErasureRequest extends Model
     }
 
     /**
-     * Demandes dont une vérification automatique est due (tâche quotidienne).
+     * Demandes dont une vérification automatique est due (tâche quotidienne). Une demande clôturée par
+     * l'utilisateur n'est plus relue : mêmes statuts que pour une vérification manuelle (canBeVerified).
      *
      * @param  Builder<ErasureRequest>  $query
      */
     public function scopeDueForVerification(Builder $query): void
     {
-        $query->where('verification', VerificationStatus::Pending)->where('next_check_at', '<=', now());
+        $query->where('verification', VerificationStatus::Pending)
+            ->whereIn('status', [RequestStatus::Accepted, RequestStatus::Complaint])
+            ->where('next_check_at', '<=', now());
     }
 
     /**

@@ -20,6 +20,9 @@ return [
         // robots.txt mis en cache : on ne le redemande pas à chaque page d'un même site.
         'robots_cache_seconds' => 86400,
         'robots_error_cache_seconds' => 3600,
+        // Norme RFC 9309 : suivre au moins 5 redirections et lire au moins les 500 premiers Kio du fichier.
+        'robots_max_redirects' => 5,
+        'robots_max_bytes' => 500 * 1024,
     ],
 
     // Moteur de recherche web utilisé par le scanner : "none", "fake" ou "searxng".

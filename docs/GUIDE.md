@@ -195,7 +195,8 @@ Conseil : pour chaque fichier, essaie d'expliquer à voix haute ce que fait chaq
 - *DNS rebinding* : le nom peut répondre une IP publique au contrôle puis une IP privée à la connexion. Parade : on
   **fige** l'IP vérifiée pour la requête (`CURLOPT_RESOLVE`) ; chaque redirection est re-vérifiée de la même façon.
 - *robots.txt (RFC 9309)* : la règle la plus longue gagne, `Allow` l'emporte à égalité ; un robots.txt en erreur 5xx
-  signifie « tout interdit ». Mis en cache 24 h.
+  signifie « tout interdit ». Jusqu'à 5 redirections suivies (chacune revérifiée comme une page), et seuls les
+  500 premiers Kio d'un fichier trop grand sont lus. Les jokers `*` sont comparés sans expression régulière. Mis en cache 24 h.
 - *Lecture bornée* : cURL écrit le corps dans un flux limité à 2 Mo (comptés après décompression) et le téléchargement
   s'arrête dès que la limite est dépassée, ou dès les en-têtes si la taille annoncée la dépasse ; délais de connexion et de lecture.
 - *Vérification* : `gone` (404/410), `absent`, `present`, `unreachable`, `blocked`. Plusieurs « présent » d'affilée
