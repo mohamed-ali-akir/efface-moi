@@ -54,13 +54,13 @@ class IdentityMatcher
      */
     public function containsName(Identity $identity, string $text): bool
     {
-        $first = $this->words($identity->firstName);
-        $last = $this->words($identity->lastName);
+        $first = self::words($identity->firstName);
+        $last = self::words($identity->lastName);
         if ($first === '' || $last === '') {
             return false;
         }
 
-        $haystack = ' '.$this->words($text).' ';
+        $haystack = ' '.self::words($text).' ';
 
         return str_contains($haystack, " {$first} {$last} ") || str_contains($haystack, " {$last} {$first} ");
     }
@@ -108,8 +108,8 @@ class IdentityMatcher
         return strlen($digits) === 10 && str_starts_with($digits, '0') ? $digits : null;
     }
 
-    /** "Camille-Marie MARTÍN" → "camille marie martin" */
-    private function words(string $text): string
+    /** "Camille-Marie MARTÍN" → "camille marie martin" (servi aussi au registre des entreprises). */
+    public static function words(string $text): string
     {
         return trim((string) preg_replace('/[^a-z0-9]+/', ' ', Str::lower(Str::ascii($text))));
     }
