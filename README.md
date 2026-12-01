@@ -51,7 +51,7 @@ Le cahier des charges complet est dans [docs/V2.md](docs/V2.md).
 | Back | Laravel 13 (API REST), Sanctum (SPA : cookies + CSRF), Socialite (OAuth Google), dompdf |
 | Données | MySQL en production, SQLite en développement et en mémoire pour les tests |
 | Asynchrone | File d'attente Laravel (driver `database`), planificateur Laravel (cron) |
-| Tests | Pest (back, 327 tests), Vitest + React Testing Library (front, 62 tests) ; aucun test ne sort de la machine (seul le client HTTP du scanner est essayé en vraie requête, vers un petit serveur local) |
+| Tests | Pest (back, 360 tests), Vitest + React Testing Library (front, 62 tests) ; aucun test ne sort de la machine (seul le client HTTP du scanner est essayé en vraie requête, vers un petit serveur local) |
 | Qualité | Larastan (PHPStan niveau 6), Pint, ESLint, TypeScript strict |
 | CI | GitHub Actions : Pint, Larastan, Pest (SQLite et MySQL 8.4), tsc, ESLint, Vitest, build Vite, failles connues des dépendances (`composer audit`, `npm audit`) |
 
@@ -115,7 +115,7 @@ En développement, les e-mails de l'application (vérification, alertes de déla
 ### Tests
 
 ```bash
-cd backend; vendor/bin/pest           # 327 tests
+cd backend; vendor/bin/pest           # 360 tests
 cd backend; vendor/bin/phpstan analyse --memory-limit=1G
 cd frontend; npm test                 # 62 tests
 cd frontend; npm run typecheck; npm run lint; npm run build
@@ -185,7 +185,7 @@ En résumé :
 - `php artisan migrate --force` puis `php artisan db:seed --class=OrganizationSeeder --force`.
 - Worker permanent (systemd ou Supervisor) : `php artisan queue:work --tries=3 --timeout=650` (un scan peut durer
   jusqu'à 10 minutes ; `DB_QUEUE_RETRY_AFTER=700` doit rester supérieur à ce délai, un test le vérifie).
-- Recherche web : `SEARCH_PROVIDER=searxng` et `SEARXNG_URL` (voir ci-dessous). Sans cela, le scanner n'utilise que le registre des entreprises.
+- Recherche web : `SEARCH_PROVIDER=searxng` et `SEARXNG_URL` (voir « Configurer la recherche web du scanner » plus haut). Sans cela, le scanner n'utilise que le registre des entreprises.
 - Cron : `* * * * * cd /var/www/rgpd-app/backend && php artisan schedule:run >> /dev/null 2>&1`.
 - Front : `cd frontend && npm ci && npm run build` (Nginx sert `frontend/dist`).
 
