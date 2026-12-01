@@ -7,7 +7,6 @@ use App\Enums\DataType;
 use App\Enums\LegalGround;
 use App\Enums\RequestKind;
 use App\Models\ErasureRequest;
-use App\Models\Organization;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -47,11 +46,9 @@ class UpdateErasureRequestRequest extends FormRequest
                 if ($this->input('channel') !== Channel::Gmail->value) {
                     return;
                 }
-                $organization = $this->erasureRequest()->organization;
-                if ($organization->privacy_email === null) {
-                    $validator->errors()->add('channel', 'Cet organisme n\'a pas d\'adresse e-mail de contact : envoyez la demande vous-même.');
-                } elseif (! $organization->acceptsGmailFrom($this->user())) {
-                    $validator->errors()->add('channel', Organization::UNTRUSTED_CONTACT_MESSAGE);
+                $refusal = $this->erasureRequest()->organization->gmailRefusalFor($this->user());
+                if ($refusal !== null) {
+                    $validator->errors()->add('channel', $refusal);
                 }
             },
         ];
