@@ -110,4 +110,15 @@ describe('Actions de la page de détail selon le statut', () => {
     expect(confirm).toHaveBeenCalled()
     expect(requestsApi.deleteRequest).not.toHaveBeenCalled()
   })
+
+  it('relance manuelle : dit quand le navigateur refuse la copie, au lieu de ne rien faire', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('Permission refusée'))
+    renderActions(['reminder', 'delete'], { status: 'overdue', channel: 'manual', reminder: { subject: 'Relance', body: 'Texte' } })
+
+    await user.click(screen.getByRole('button', { name: 'Copier la relance' }))
+
+    expect(await screen.findByText(/Copie impossible dans ce navigateur/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copier la relance' })).toBeInTheDocument()
+  })
 })

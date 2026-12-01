@@ -50,10 +50,9 @@ class StoreErasureRequestRequest extends FormRequest
                     return;
                 }
                 $organization = Organization::find($this->input('organization_id'));
-                if ($organization?->privacy_email === null) {
-                    $validator->errors()->add('channel', 'Cet organisme n\'a pas d\'adresse e-mail de contact : envoyez la demande vous-même.');
-                } elseif (! $organization->acceptsGmailFrom($this->user())) {
-                    $validator->errors()->add('channel', Organization::UNTRUSTED_CONTACT_MESSAGE);
+                $refusal = $organization === null ? Organization::NO_CONTACT_MESSAGE : $organization->gmailRefusalFor($this->user());
+                if ($refusal !== null) {
+                    $validator->errors()->add('channel', $refusal);
                 }
             },
         ];

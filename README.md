@@ -51,7 +51,7 @@ Le cahier des charges complet est dans [docs/V2.md](docs/V2.md).
 | Back | Laravel 13 (API REST), Sanctum (SPA : cookies + CSRF), Socialite (OAuth Google), dompdf |
 | Données | MySQL en production, SQLite en développement et en mémoire pour les tests |
 | Asynchrone | File d'attente Laravel (driver `database`), planificateur Laravel (cron) |
-| Tests | Pest (back, 362 tests), Vitest + React Testing Library (front, 62 tests) ; aucun test ne sort de la machine (seul le client HTTP du scanner est essayé en vraie requête, vers un petit serveur local) |
+| Tests | Pest (back, 369 tests), Vitest + React Testing Library (front, 68 tests) ; aucun test ne sort de la machine (seul le client HTTP du scanner est essayé en vraie requête, vers un petit serveur local) |
 | Qualité | Larastan (PHPStan niveau 6), Pint, ESLint, TypeScript strict |
 | CI | GitHub Actions : Pint, Larastan, Pest (SQLite et MySQL 8.4), tsc, ESLint, Vitest, build Vite, failles connues des dépendances (`composer audit`, `npm audit`) |
 
@@ -115,9 +115,9 @@ En développement, les e-mails de l'application (vérification, alertes de déla
 ### Tests
 
 ```bash
-cd backend; vendor/bin/pest           # 362 tests
+cd backend; vendor/bin/pest           # 369 tests
 cd backend; vendor/bin/phpstan analyse --memory-limit=1G
-cd frontend; npm test                 # 62 tests
+cd frontend; npm test                 # 68 tests
 cd frontend; npm run typecheck; npm run lint; npm run build
 ```
 
@@ -223,7 +223,8 @@ L'application applique à ses propres utilisateurs les principes qu'elle les aid
 - **Scanner limité au titulaire du compte** : le scanner ne cherche que l'identité du profil (pas de champ de recherche
   libre), avec un e-mail vérifié et 4 recherches par mois au maximum. Le nom du profil est déclaratif (l'application ne
   contrôle pas de pièce d'identité) : pour qu'il ne serve pas à chercher quelqu'un d'autre, le nom et le téléphone sont
-  figés pendant 30 jours après une recherche. Titres et extraits des résultats sont chiffrés, et les résultats écartés
+  figés pendant 30 jours après une recherche lancée à la main (pas après le scan mensuel automatique, sinon un
+  utilisateur qui l'a activé ne pourrait plus jamais les corriger). Titres et extraits des résultats sont chiffrés, et les résultats écartés
   sont supprimés 6 mois après la décision.
 - Une page « Ce que nous faisons de vos données » est accessible dans l'application.
 

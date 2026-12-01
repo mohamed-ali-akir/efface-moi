@@ -5,6 +5,7 @@ namespace App\Services\Scanner\Sources;
 use App\Enums\DataType;
 use App\Enums\FindingSource;
 use App\Services\Identity\Identity;
+use App\Services\Identity\IdentityMatcher;
 use App\Services\Scanner\Candidate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -92,25 +93,20 @@ class CompanyRegistrySource implements ScanSource
             return null;
         }
 
-        $last = $this->words($identity->lastName);
-        $first = $this->words($identity->firstName);
+        $last = IdentityMatcher::words($identity->lastName);
+        $first = IdentityMatcher::words($identity->firstName);
 
         foreach ($directors as $director) {
             if (! is_array($director) || ! is_string($director['nom'] ?? null) || ! is_string($director['prenoms'] ?? null)) {
                 continue;
             }
             // "prenoms" contient tous les prénoms : "Camille Marie Louise".
-            if ($this->words($director['nom']) === $last
-                && str_contains(' '.$this->words($director['prenoms']).' ', ' '.$first.' ')) {
+            if (IdentityMatcher::words($director['nom']) === $last
+                && str_contains(' '.IdentityMatcher::words($director['prenoms']).' ', ' '.$first.' ')) {
                 return $director;
             }
         }
 
         return null;
-    }
-
-    private function words(string $text): string
-    {
-        return trim((string) preg_replace('/[^a-z0-9]+/', ' ', Str::lower(Str::ascii($text))));
     }
 }
