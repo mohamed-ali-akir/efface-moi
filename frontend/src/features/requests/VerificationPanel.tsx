@@ -26,10 +26,12 @@ interface VerificationPanelProps {
   /** Appelé quand une vérification est lancée : la page relit la demande jusqu'au résultat. */
   onStarted: (checksBefore: number) => void
   waiting: boolean
+  /** Vérification lancée à la main restée sans résultat après le délai d'attente (worker arrêté ou en retard). */
+  stalled?: boolean
 }
 
 /** Vérification que l'effacement accepté a vraiment eu lieu (V2). */
-export function VerificationPanel({ request, onStarted, waiting }: VerificationPanelProps) {
+export function VerificationPanel({ request, onStarted, waiting, stalled = false }: VerificationPanelProps) {
   const verify = useVerifyRequest(request.id)
   if (request.verification === null) return null
 
@@ -62,6 +64,12 @@ export function VerificationPanel({ request, onStarted, waiting }: VerificationP
 
         {verify.isError && <Alert tone="error">{errorMessage(verify.error)}</Alert>}
         {waiting && <p className="text-sm text-slate-600">Vérification en cours…</p>}
+        {stalled && (
+          <Alert tone="warning">
+            La vérification n'a pas donné de résultat au bout de 2 minutes : elle attend peut-être encore son tour. Rechargez la page plus
+            tard.
+          </Alert>
+        )}
         {request.available_actions.includes('verify') && (
           <Button
             variant="secondary"

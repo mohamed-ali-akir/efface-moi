@@ -50,6 +50,20 @@ describe('Tableau de bord', () => {
     expect(screen.queryByRole('button', { name: 'Afficher plus' })).not.toBeInTheDocument()
   })
 
+  it('les compteurs sont des boutons-filtres dans une liste valide (pas de <button> dans un <dl>)', async () => {
+    vi.mocked(requestsApi.fetchRequests).mockResolvedValue(page([], 1, 1))
+    const user = userEvent.setup()
+    const { container } = renderWithProviders(<DashboardPage />)
+
+    const draft = await screen.findByRole('button', { name: /Brouillon\s*27/ })
+    expect(container.querySelector('dl button')).toBeNull()
+    expect(draft.closest('li')).not.toBeNull()
+
+    await user.click(draft)
+    expect(draft).toHaveAttribute('aria-pressed', 'true')
+    expect(requestsApi.fetchRequests).toHaveBeenLastCalledWith('draft', 1)
+  })
+
   it('signale les demandes en retard qui ne tiennent pas dans l\'encadré', async () => {
     vi.mocked(requestsApi.fetchDashboard).mockResolvedValue({
       counts: { ...counts, overdue: 21 },

@@ -14,6 +14,7 @@ import { deadlineText, formatDate } from '../lib/dates'
 import { errorMessage } from '../lib/errors'
 import { DATA_TYPE_LABELS, KIND_LABELS, LEGAL_GROUND_LABELS } from '../lib/labels'
 import { countSendFailures, type SendNavigationState } from '../features/requests/sending'
+import { useVerifyTimedOut, VERIFY_TIMEOUT_MS, type VerifyStart } from '../features/requests/verifyWait'
 
 export function RequestDetailPage() {
   // useParams lit les paramètres de l'URL : /requests/:id → { id: "12" }
@@ -33,11 +34,12 @@ export function RequestDetailPage() {
    * Vérification d'effacement lancée à la main : même principe, on attend qu'une nouvelle vérification
    * apparaisse. Limite de 2 minutes : si le worker est arrêté, la page n'interroge pas le serveur sans fin.
    */
-  const [verifyStarted, setVerifyStarted] = useState<{ checksBefore: number; at: number } | null>(null)
+  const [verifyStarted, setVerifyStarted] = useState<VerifyStart | null>(null)
+  const verifyTimedOut = useVerifyTimedOut(verifyStarted)
 
   const query = useRequest(id, (r) => {
     const sending = failuresAtSend !== null && r.status === 'draft' && countSendFailures(r) <= failuresAtSend
-    const verifying = verifyStarted !== null && r.checks.length <= verifyStarted.checksBefore && Date.now() - verifyStarted.at < 120_000
+    const verifying = verifyStarted !== null && r.checks.length <= verifyStarted.checksBefore && Date.now() - verifyStarted.at < VERIFY_TIMEOUT_MS
     return sending || verifying
   })
   const request = query.data
@@ -49,7 +51,10 @@ export function RequestDetailPage() {
   const sending = failuresAtSend !== null && request.status === 'draft' && !sendFailed
 
   const waiting = request.status === 'sent' || request.status === 'extended'
-  const verifying = verifyStarted !== null && request.checks.length <= verifyStarted.checksBefore
+  // Aucune nouvelle vérification depuis le lancement : en cours, puis « sans réponse » après le délai.
+  const noNewCheck = verifyStarted !== null && request.checks.length <= verifyStarted.checksBefore
+  const verifying = noNewCheck && !verifyTimedOut
+  const verifyStalled = noNewCheck && verifyTimedOut
 
   return (
     <>
@@ -122,6 +127,7 @@ export function RequestDetailPage() {
             <VerificationPanel
               request={request}
               waiting={verifying}
+              stalled={verifyStalled}
               onStarted={(checksBefore) => setVerifyStarted({ checksBefore, at: Date.now() })}
             />
             <RequestActions request={request} />
