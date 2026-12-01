@@ -27,6 +27,12 @@ it('résout une URL vers l\'organisme connu, y compris depuis un sous-domaine', 
         ->assertJson(['domain' => 'fr.linkedin.com', 'organization' => ['id' => $linkedin->id]]);
 });
 
+it('résout aussi une URL envoyée dans un corps JSON (pas d\'erreur 500)', function () {
+    $this->json('GET', '/api/organizations/resolve', ['url' => 'https://www.inconnu.fr/page'])
+        ->assertOk()
+        ->assertExactJson(['domain' => 'inconnu.fr', 'organization' => null]);
+});
+
 it('renvoie null et le domaine extrait pour un organisme inconnu', function () {
     $this->getJson('/api/organizations/resolve?url='.urlencode('https://www.inconnu.fr/page'))
         ->assertOk()
