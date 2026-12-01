@@ -110,6 +110,8 @@ it('reprogramme puis alerte quand les données restent en ligne', function () {
         ->and($request->check_count)->toBe(4)
         ->and($request->availableActions())->toContain('complaint');
     Notification::assertSentToTimes($request->user, ErasureStillPresent::class, 1);
+    // Envoyée dans la transaction de verify() : elle ne doit partir qu'après le commit.
+    Notification::assertSentTo($request->user, ErasureStillPresent::class, fn (ErasureStillPresent $n) => $n->afterCommit === true);
 });
 
 it('ne permet la plainte après acceptation que si les données sont toujours en ligne', function () {

@@ -114,7 +114,9 @@ class ErasureVerifier
         if ($event !== null && $previous !== $verification) {
             $request->recordEvent($event, array_filter(['outcome' => $outcome->value, 'failure' => $failure?->value]));
             if ($verification === VerificationStatus::StillPresent) {
-                $request->user->notify(new ErasureStillPresent($request));
+                // afterCommit : on est dans la transaction de verify(). L'e-mail ne part qu'une fois le
+                // contrôle enregistré (avec une file sync ou Redis, il partirait même après un rollback).
+                $request->user->notify((new ErasureStillPresent($request))->afterCommit());
             }
         }
     }
