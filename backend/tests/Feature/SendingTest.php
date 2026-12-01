@@ -5,6 +5,8 @@ use App\Http\Controllers\Api\ErasureRequestActionController;
 use App\Jobs\SendErasureRequestJob;
 use App\Models\ErasureRequest;
 use App\Models\User;
+use App\Services\DeadlineCalculator;
+use App\Services\LetterGenerator;
 use Illuminate\Support\Facades\Queue;
 
 /*
@@ -135,4 +137,19 @@ it('refuse une relance avant l\'échéance', function () {
     $request = ErasureRequest::factory()->manual()->status(RequestStatus::Sent)->create();
 
     $this->actingAs($request->user)->postJson("/api/requests/{$request->id}/reminder")->assertConflict();
+});
+
+it('n\'envoie pas par Gmail un brouillon repassé au canal manuel après la mise en file', function () {
+    Queue::fake();
+    $user = verifiedUserWithGmail();
+    $request = ErasureRequest::factory()->for($user)->create();
+
+    $this->actingAs($user)->postJson("/api/requests/{$request->id}/send")->assertAccepted();
+    $this->actingAs($user)->patchJson("/api/requests/{$request->id}", ['channel' => 'manual'])->assertOk();
+
+    // Le worker passe ensuite : la demande est restée un brouillon à envoyer soi-même.
+    (new SendErasureRequestJob($request))->handle(fakeSender(), app(DeadlineCalculator::class), app(LetterGenerator::class));
+
+    expect(fakeSender()->sent)->toBe([])
+        ->and($request->fresh()->status)->toBe(RequestStatus::Draft);
 });
