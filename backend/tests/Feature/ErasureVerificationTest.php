@@ -69,6 +69,24 @@ it('valide l\'effacement quand la page ne contient plus les données', function 
     expect($request->fresh()->verification)->toBe(VerificationStatus::Cleared);
 });
 
+it('lit une page texte qui n\'est pas en UTF-8 au lieu de la croire vide', function () {
+    // Page texte en Windows-1252 : le texte devenait vide, et l'effacement était validé à tort.
+    Http::fake([
+        'annuaire.exemple.test/robots.txt' => Http::response('', 404),
+        'annuaire.exemple.test/camille' => Http::response(
+            mb_convert_encoding("MARTIN Camille, née à Orléans\nTél : 06.39.98.01.02", 'Windows-1252', 'UTF-8'),
+            200,
+            ['Content-Type' => 'text/plain; charset=windows-1252'],
+        ),
+    ]);
+    $request = acceptedErasure();
+
+    $check = app(ErasureVerifier::class)->verify($request);
+
+    expect($check->outcome->value)->toBe('present')
+        ->and($check->matched)->toBe(['name', 'phone']);
+});
+
 it('reprogramme puis alerte quand les données restent en ligne', function () {
     Notification::fake();
     $this->freezeTime();
