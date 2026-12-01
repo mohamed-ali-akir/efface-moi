@@ -35,6 +35,9 @@ class Organization extends Model
     /** Message affiché quand l'envoi Gmail est refusé (voir acceptsGmailFrom). */
     public const UNTRUSTED_CONTACT_MESSAGE = 'L\'adresse de cet organisme a été saisie par un autre utilisateur et n\'a pas été vérifiée : contrôlez-la sur le site, puis envoyez la demande vous-même.';
 
+    /** Message affiché quand l'envoi Gmail est demandé pour un organisme sans adresse e-mail. */
+    public const NO_CONTACT_MESSAGE = 'Cet organisme n\'a pas d\'adresse e-mail de contact : envoyez la demande vous-même.';
+
     protected function casts(): array
     {
         return [
@@ -67,9 +70,11 @@ class Organization extends Model
             return;
         }
 
-        // On échappe % et _ pour qu'ils soient cherchés littéralement dans le LIKE.
-        $like = '%'.addcslashes(trim($term), '%_\\').'%';
-        $query->where(fn (Builder $q) => $q->where('name', 'like', $like)->orWhere('domain', 'like', $like));
+        // On échappe % et _ pour qu'ils soient cherchés littéralement dans le LIKE. Caractère d'échappement
+        // « ! » déclaré par ESCAPE : SQLite n'en a aucun par défaut (le « \ » de MySQL y restait littéral),
+        // et « ! » s'écrit pareil dans une chaîne SQL de MySQL, MariaDB et SQLite.
+        $like = '%'.strtr(trim($term), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+        $query->where(fn (Builder $q) => $q->whereRaw("name like ? escape '!'", [$like])->orWhereRaw("domain like ? escape '!'", [$like]));
     }
 
     public function isVerified(): bool
@@ -91,5 +96,18 @@ class Organization extends Model
         }
 
         return ! $this->user_created || $this->isVerified() || $this->created_by === $user->id;
+    }
+
+    /**
+     * Pourquoi l'envoi Gmail est refusé pour cet utilisateur (null : il est possible).
+     * Une seule règle pour la création et la modification d'une demande.
+     */
+    public function gmailRefusalFor(User $user): ?string
+    {
+        return match (true) {
+            $this->privacy_email === null => self::NO_CONTACT_MESSAGE,
+            ! $this->acceptsGmailFrom($user) => self::UNTRUSTED_CONTACT_MESSAGE,
+            default => null,
+        };
     }
 }

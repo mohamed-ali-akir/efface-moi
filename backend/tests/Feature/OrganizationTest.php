@@ -19,6 +19,20 @@ it('recherche un organisme par nom ou domaine', function () {
         ->assertJsonPath('0.domain', 'pagesjaunes.fr');
 });
 
+it('cherche %, _, ! et \ littéralement, sous SQLite comme sous MySQL', function () {
+    organization(['name' => 'Annuaire 100%', 'domain' => 'cent.test']);
+    organization(['name' => 'Annuaire 1000', 'domain' => 'mille.test']);
+    organization(['name' => 'Site a_b', 'domain' => 'ab.test']);
+    organization(['name' => 'Site axb', 'domain' => 'axb.test']);
+    organization(['name' => 'Bravo!', 'domain' => 'bravo.test']);
+    organization(['name' => 'Dossier C:\Demo', 'domain' => 'dossier.test']);
+
+    $this->getJson('/api/organizations?search='.urlencode('100%'))->assertOk()->assertJsonCount(1)->assertJsonPath('0.domain', 'cent.test');
+    $this->getJson('/api/organizations?search=a_b')->assertOk()->assertJsonCount(1)->assertJsonPath('0.domain', 'ab.test');
+    $this->getJson('/api/organizations?search='.urlencode('Bravo!'))->assertOk()->assertJsonCount(1)->assertJsonPath('0.domain', 'bravo.test');
+    $this->getJson('/api/organizations?search='.urlencode('C:\Demo'))->assertOk()->assertJsonCount(1)->assertJsonPath('0.domain', 'dossier.test');
+});
+
 it('résout une URL vers l\'organisme connu, y compris depuis un sous-domaine', function () {
     $linkedin = organization(['domain' => 'linkedin.com']);
 
