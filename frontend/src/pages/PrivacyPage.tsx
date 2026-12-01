@@ -63,7 +63,7 @@ export function PrivacyPage() {
                 Vérifications guidées : les liens proposés ouvrent une recherche DuckDuckGo de votre nom dans votre propre navigateur.
                 C'est vous qui l'envoyez à DuckDuckGo ; notre serveur ne contacte pas ces sites.
               </li>
-              <li>Après une recherche, votre nom et votre téléphone ne peuvent plus être modifiés pendant 30 jours, pour que l'outil ne serve pas à chercher quelqu'un d'autre.</li>
+              <li>Après une recherche lancée par vous, votre nom et votre téléphone ne peuvent plus être modifiés pendant 30 jours, pour que l'outil ne serve pas à chercher quelqu'un d'autre.</li>
               <li>Sur la démonstration publique, les recherches et vérifications sont simulées : aucune requête ne part.</li>
             </ul>
           </section>
@@ -93,7 +93,7 @@ export function PrivacyPage() {
             <h2 className="font-semibold text-slate-900">Vos droits</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li>Accès et portabilité : « Exporter mes données » dans les paramètres (fichier JSON).</li>
-              <li>Rectification : modifiez votre profil à tout moment (sauf le nom et le téléphone pendant 30 jours après une recherche).</li>
+              <li>Rectification : modifiez votre profil à tout moment (sauf le nom et le téléphone pendant 30 jours après une recherche lancée par vous).</li>
               <li>
                 Effacement : « Supprimer mon compte » efface immédiatement votre compte, votre profil, vos demandes, vos recherches et
                 leurs résultats, et révoque l'accès Gmail.
