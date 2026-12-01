@@ -38,8 +38,8 @@ class VerifyErasureJob implements ShouldBeUnique, ShouldQueue
     {
         $request = $this->erasureRequest->fresh(['user.profile', 'user.googleAccount']);
 
-        // Demande supprimée entre-temps, ou vérification terminée (sauf revérification demandée à la main).
-        if ($request === null || $request->verification === null) {
+        // Demande supprimée ou clôturée entre-temps, ou vérification terminée (sauf revérification demandée à la main).
+        if ($request === null || ! $request->canBeVerified()) {
             return;
         }
         if (! $this->manual && $request->verification !== VerificationStatus::Pending) {

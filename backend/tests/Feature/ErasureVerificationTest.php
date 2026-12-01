@@ -155,6 +155,22 @@ it('met en file les vérifications dues, et seulement elles', function () {
     Queue::assertPushed(VerifyErasureJob::class, fn ($job) => $job->erasureRequest->is($due));
 });
 
+it('ne relit plus la page d\'une demande clôturée par l\'utilisateur', function () {
+    Queue::fake();
+    $closed = acceptedErasure();
+    $closed->transitionTo(RequestStatus::Closed);
+    $closed->forceFill(['next_check_at' => now()->subMinute()])->save();
+
+    $this->artisan('requests:verify-erasures')->assertSuccessful();
+    Queue::assertNothingPushed();
+
+    // Job déjà en file au moment de la clôture : il s'arrête sans lire la page.
+    Http::fake();
+    (new VerifyErasureJob($closed))->handle(app(ErasureVerifier::class));
+    Http::assertNothingSent();
+    expect($closed->checks()->count())->toBe(0);
+});
+
 it('lance une vérification manuelle, au plus une par heure', function () {
     Queue::fake();
     $request = acceptedErasure();
