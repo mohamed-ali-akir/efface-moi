@@ -3,6 +3,7 @@
 use App\Services\Web\FetchException;
 use App\Services\Web\FetchFailure;
 use App\Services\Web\GuardedUrl;
+use App\Services\Web\RobotsPolicy;
 use App\Services\Web\SafeHttpClient;
 use App\Services\Web\UrlGuard;
 use Illuminate\Support\Facades\Http;
@@ -121,4 +122,52 @@ it('traduit une vraie erreur de connexion en page injoignable', function () {
 
     expect(fetchFailureFrom(pinnedClient($this->host, $closedPort), "http://{$this->host}:{$closedPort}/page"))
         ->toBe(FetchFailure::Unreachable);
+});
+
+/** Politique robots.txt dont le client épingle tout nom d'hôte sur le serveur local (vraies requêtes cURL). */
+function localRobotsPolicy(int $port): RobotsPolicy
+{
+    $guard = new class($port) extends UrlGuard
+    {
+        public function __construct(private readonly int $pinnedPort) {}
+
+        public function check(string $url): GuardedUrl
+        {
+            return new GuardedUrl($url, 'http', (string) parse_url($url, PHP_URL_HOST), $this->pinnedPort, '127.0.0.1');
+        }
+    };
+
+    return new RobotsPolicy(new SafeHttpClient($guard));
+}
+
+/** Site du serveur local : son nom d'hôte choisit le comportement de /robots.txt (tests/Support/serveur-local.php). */
+function robotsSite(string $kind, int $port): string
+{
+    return "http://{$kind}-".bin2hex(random_bytes(4)).".test:{$port}";
+}
+
+describe('robots.txt lu sur un vrai serveur', function () {
+    it('suit jusqu\'à 5 redirections et applique les règles trouvées', function (int $redirects) {
+        $site = robotsSite("sauts{$redirects}", $this->port);
+        $policy = localRobotsPolicy($this->port);
+
+        expect($policy->allows("{$site}/prive/page"))->toBeFalse()
+            ->and($policy->allows("{$site}/public"))->toBeTrue();
+    })->with([0, 1, 5]);
+
+    it('s\'abstient au-delà de 5 redirections', function () {
+        $site = robotsSite('sauts6', $this->port);
+
+        expect(localRobotsPolicy($this->port)->allows("{$site}/public"))->toBeFalse();
+    });
+
+    it('lit les 500 premiers Kio d\'un robots.txt trop grand au lieu de tout permettre', function (string $kind) {
+        $site = robotsSite($kind, $this->port);
+        $policy = localRobotsPolicy($this->port);
+
+        expect($policy->allows("{$site}/debut/page"))->toBeFalse()
+            // Règle placée après les 500 premiers Kio : pas lue.
+            ->and($policy->allows("{$site}/fin/page"))->toBeTrue()
+            ->and($policy->allows("{$site}/autre"))->toBeTrue();
+    })->with(['brut' => 'gros', 'compressé (gzip)' => 'grosgzip']);
 });

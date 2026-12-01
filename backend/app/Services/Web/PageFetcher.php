@@ -4,6 +4,7 @@ namespace App\Services\Web;
 
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
+use InvalidArgumentException;
 
 /**
  * Lit une page web pour le compte de l'utilisateur, en respectant :
@@ -47,7 +48,12 @@ class PageFetcher
 
             if (in_array($status, self::REDIRECT_STATUSES, true) && $response['location'] !== null) {
                 // Location peut être relative ("/nouvelle-page") : on la résout par rapport à l'URL courante.
-                $current = (string) UriResolver::resolve(new Uri($current), new Uri($response['location']));
+                // Une adresse malformée (crochet non fermé, port impossible) est refusée comme une URL dangereuse.
+                try {
+                    $current = (string) UriResolver::resolve(new Uri($current), new Uri($response['location']));
+                } catch (InvalidArgumentException) {
+                    throw new FetchException(FetchFailure::UnsafeUrl);
+                }
 
                 continue;
             }
