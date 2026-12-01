@@ -172,3 +172,9 @@ it('limite les téléchargements (export JSON et PDF de plainte)', function () {
 
     $this->actingAs($user)->get('/api/me/export')->assertTooManyRequests();
 });
+
+it('refuse proprement (422, pas 500) un e-mail envoyé sous forme de tableau', function (string $uri) {
+    fromSpa()->postJson($uri, ['email' => ['camille@exemple.test'], 'password' => 'password'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('email');
+})->with(['/api/login', '/api/register', '/api/forgot-password', '/api/reset-password']);
