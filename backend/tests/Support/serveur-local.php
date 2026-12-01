@@ -7,6 +7,37 @@
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 
+// robots.txt : son comportement dépend du nom d'hôte demandé ("sauts5-xxxx.test", "gros-xxxx.test"…),
+// pour que chaque test ait son propre site (et sa propre entrée de cache) sur le même serveur.
+$site = strtok($_SERVER['HTTP_HOST'] ?? '', '-');
+$regles = "User-agent: *\nDisallow: /prive/\n";
+
+if (preg_match('#^/(?:robots\.txt|saut/(\d+))$#', $path, $m) === 1 && preg_match('/^sauts(\d+)$/', $site, $s) === 1) {
+    // "sautsN" : /robots.txt mène aux règles après exactement N redirections (/saut/N-1, …, /saut/0).
+    $reste = isset($m[1]) ? (int) $m[1] : (int) $s[1];
+    if ($path === '/robots.txt' && $reste > 0) {
+        header('Location: /saut/'.($reste - 1), true, 301);
+    } elseif ($path !== '/robots.txt' && $reste > 0) {
+        header('Location: /saut/'.($reste - 1), true, 302);
+    } else {
+        header('Content-Type: text/plain');
+        echo $regles;
+    }
+    exit;
+}
+
+if ($path === '/robots.txt' && ($site === 'gros' || $site === 'grosgzip')) {
+    // 2,1 Mo : une règle au début, 2 Mo de commentaires, une règle à la fin (au-delà des 500 premiers Kio).
+    $contenu = "User-agent: *\nDisallow: /debut/\n".str_repeat("# commentaire de remplissage\n", 75000)."Disallow: /fin/\n";
+    header('Content-Type: text/plain');
+    if ($site === 'grosgzip') {
+        header('Content-Encoding: gzip');
+        $contenu = gzencode($contenu);
+    }
+    echo $contenu;
+    exit;
+}
+
 switch ($path) {
     case '/page':
         header('Content-Type: text/html; charset=utf-8');
