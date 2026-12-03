@@ -174,4 +174,17 @@ describe('SearxngSearchProvider', function () {
         expect(array_map(fn (SearchResult $r) => $r->url, $results))
             ->toBe(['HTTPS://annuaire.exemple.test/camille', 'http://forum.exemple.test/u/1']);
     });
+
+    it('écarte une adresse trop longue pour devenir une demande (2048 caractères au plus)', function () {
+        $base = 'https://annuaire.exemple.test/?q=';
+        $limit = $base.str_repeat('a', 2048 - strlen($base));
+        Http::fake(['searx.test/search*' => Http::response(['results' => [
+            ['url' => $limit.'a', 'title' => 'Trop longue', 'content' => 'Camille Martin'],
+            ['url' => $limit, 'title' => 'À la limite', 'content' => 'Camille Martin'],
+        ]])]);
+
+        $results = (new SearxngSearchProvider('https://searx.test'))->search('"Camille Martin"', 10);
+
+        expect(array_map(fn (SearchResult $r) => $r->title, $results))->toBe(['À la limite']);
+    });
 });
