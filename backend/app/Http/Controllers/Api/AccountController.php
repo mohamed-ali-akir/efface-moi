@@ -32,6 +32,9 @@ class AccountController extends Controller
         $user = $request->user()->load('profile', 'googleAccount');
         // Mêmes relations que la page de détail : organisme, historique et vérifications d'effacement.
         $requests = $user->erasureRequests()->with(ErasureRequest::DETAIL_RELATIONS)->get();
+        // Toutes ces demandes sont à $user, déjà chargé avec son profil : sans cela, chaque texte de relance
+        // (demande en délai dépassé) rechargeait l'utilisateur, son profil et son compte Google (N+1).
+        $requests->each(fn (ErasureRequest $erasureRequest) => $erasureRequest->setRelation('user', $user));
 
         $data = [
             'exported_at' => now()->toIso8601String(),

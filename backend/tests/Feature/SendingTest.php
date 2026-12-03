@@ -125,6 +125,17 @@ it('envoie une relance Gmail sans changer le statut', function () {
         ->and(fakeSender()->sent[0]['subject'])->toStartWith('Relance');
 });
 
+it('envoie par Gmail exactement la relance affichée sur la page de la demande', function () {
+    $user = verifiedUserWithGmail();
+    $request = ErasureRequest::factory()->for($user)->status(RequestStatus::Overdue, '-40 days', '-10 days')->create();
+    $shown = $this->actingAs($user)->getJson("/api/requests/{$request->id}")->assertOk()->json('reminder');
+
+    $this->actingAs($user)->postJson("/api/requests/{$request->id}/reminder")->assertAccepted();
+
+    expect(fakeSender()->sent[0]['subject'])->toBe($shown['subject'])
+        ->and(fakeSender()->sent[0]['body'])->toBe($shown['body']);
+});
+
 it('enregistre une relance manuelle', function () {
     $request = ErasureRequest::factory()->manual()->status(RequestStatus::Overdue, '-40 days', '-10 days')->create();
 
