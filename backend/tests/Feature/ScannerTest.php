@@ -175,6 +175,20 @@ it('lance les scans automatiques des utilisateurs volontaires, au plus une fois 
     expect($volunteer->scans()->sole()->trigger)->toBe(ScanTrigger::Scheduled);
 });
 
+it('relance le scan automatique d\'un utilisateur dont le dernier scan a été abandonné', function () {
+    Queue::fake();
+    $user = User::factory()->create();
+    $user->profile->update(['auto_scan' => true]);
+    $stuck = $user->scans()->create(['trigger' => ScanTrigger::Scheduled, 'status' => ScanStatus::Queued]);
+    Scan::whereKey($stuck->id)->toBase()->update(['created_at' => now()->subDays(40)]);
+
+    $this->artisan('scans:run-scheduled')->assertSuccessful();
+
+    Queue::assertPushed(RunScanJob::class, 1);
+    expect($stuck->fresh()->status)->toBe(ScanStatus::Failed)
+        ->and($user->scans()->count())->toBe(2);
+});
+
 it('purge les résultats écartés après 6 mois, pas les autres', function () {
     $user = User::factory()->create();
     runScan($user, [stubSource(FindingSource::WebSearch, [candidate('https://exemple.test/1'), candidate('https://exemple.test/2')])]);
