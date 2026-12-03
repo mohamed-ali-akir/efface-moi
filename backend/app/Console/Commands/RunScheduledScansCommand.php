@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\ScanStatus;
 use App\Enums\ScanTrigger;
 use App\Jobs\RunScanJob;
+use App\Models\Scan;
 use App\Models\User;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -24,6 +25,9 @@ class RunScheduledScansCommand extends Command
     {
         $since = now()->subDays((int) config('scanner.scan.auto_interval_days'));
         $count = 0;
+
+        // Un scan abandonné (worker arrêté) compterait sinon pour toujours comme « en cours ».
+        Scan::failAbandoned();
 
         User::query()
             ->whereNotNull('email_verified_at')

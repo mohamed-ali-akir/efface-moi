@@ -52,6 +52,11 @@ final class RobotsTxt
             $lastWasAgent = false;
 
             if (($field === 'allow' || $field === 'disallow') && $agents !== []) {
+                // Le groupe existe dès sa première règle, même vide : « User-agent: EffaceMoiBot » suivi de
+                // « Disallow: » nous autorise tout, sans retomber sur les interdictions du groupe "*".
+                foreach ($agents as $agent) {
+                    $groups[$agent] ??= [];
+                }
                 // "Disallow:" vide signifie "tout est autorisé" : on ne l'enregistre pas.
                 if ($value === '') {
                     continue;

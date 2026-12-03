@@ -11,6 +11,7 @@ use App\Models\ErasureRequest;
 use App\Models\Finding;
 use App\Models\Scan;
 use App\Models\User;
+use App\Services\Scanner\Scanner;
 use App\Services\Web\UrlNormalizer;
 use Illuminate\Support\Facades\Queue;
 
@@ -63,6 +64,18 @@ describe('POST /api/scans', function () {
         $this->actingAs($user)->postJson('/api/scans')->assertConflict();
     });
 
+    it('ne bloque plus les recherches après un scan abandonné (worker arrêté)', function () {
+        Queue::fake();
+        $user = User::factory()->create();
+        $stuck = $user->scans()->create(['trigger' => ScanTrigger::Manual, 'status' => ScanStatus::Queued]);
+        Scan::whereKey($stuck->id)->toBase()->update(['created_at' => now()->subMinutes(31)]);
+
+        $this->actingAs($user)->postJson('/api/scans')->assertAccepted();
+
+        expect($stuck->fresh()->status)->toBe(ScanStatus::Failed)
+            ->and($stuck->fresh()->finished_at)->not->toBeNull();
+    });
+
     it('limite à 4 scans manuels par 30 jours', function () {
         Queue::fake();
         $user = User::factory()->create();
@@ -74,6 +87,37 @@ describe('POST /api/scans', function () {
             ->assertTooManyRequests()
             ->assertJsonPath('message', 'Limite de 4 recherches par mois atteinte.');
     });
+});
+
+it('marque en échec un scan abandonné quand la page relit la liste, et pas un scan récent', function () {
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    $stuck = $user->scans()->create(['trigger' => ScanTrigger::Manual, 'status' => ScanStatus::Running]);
+    $othersStuck = $other->scans()->create(['trigger' => ScanTrigger::Manual, 'status' => ScanStatus::Running]);
+    Scan::whereKey([$stuck->id, $othersStuck->id])->toBase()->update(['created_at' => now()->subMinutes(31)]);
+    $recent = $user->scans()->create(['trigger' => ScanTrigger::Manual, 'status' => ScanStatus::Queued]);
+    Scan::whereKey($recent->id)->toBase()->update(['created_at' => now()->subMinutes(29)]);
+
+    $this->actingAs($user)->getJson('/api/scans')
+        ->assertOk()
+        ->assertJsonPath('0.id', $recent->id)
+        ->assertJsonPath('0.status', 'queued')
+        ->assertJsonPath('1.status', 'failed');
+
+    // Seuls mes scans sont touchés par ma page.
+    expect($othersStuck->fresh()->status)->toBe(ScanStatus::Running);
+});
+
+it('ne relance pas un scan abandonné si le worker reprend son job plus tard', function () {
+    $user = User::factory()->create();
+    $stuck = $user->scans()->create(['trigger' => ScanTrigger::Manual, 'status' => ScanStatus::Queued]);
+    Scan::whereKey($stuck->id)->toBase()->update(['created_at' => now()->subHour()]);
+    Scan::failAbandoned();
+
+    (new RunScanJob($stuck))->handle(app(Scanner::class));
+
+    expect($stuck->fresh()->status)->toBe(ScanStatus::Failed)
+        ->and($stuck->fresh()->started_at)->toBeNull();
 });
 
 it('ne montre que mes scans et mes résultats', function () {

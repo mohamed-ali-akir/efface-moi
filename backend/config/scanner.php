@@ -47,6 +47,9 @@ return [
         'unverified_confidence_factor' => 0.7,
         // Résultats sous ce seuil ignorés (bruit).
         'min_confidence' => 30,
+        // Scan encore « en file » ou « en cours » après ce délai : worker arrêté ou job perdu, il est marqué
+        // en échec (Scan::failAbandoned). Bien au-delà des 10 min que dure au plus un scan (RunScanJob).
+        'abandoned_after_minutes' => 30,
         // Scan automatique (sur option) : intervalle minimal entre deux scans.
         'auto_interval_days' => 30,
         // Purge : résultats rejetés ou ignorés, et scans anciens.

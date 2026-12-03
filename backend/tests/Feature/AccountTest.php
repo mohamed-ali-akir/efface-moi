@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\Profile;
 use App\Models\RequestEvent;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 it('affiche et met à jour le profil', function () {
     $user = User::factory()->create();
@@ -42,6 +43,25 @@ it('exporte toutes mes données en JSON, sans le jeton Google', function () {
         ->and($response->json('erasure_requests'))->toHaveCount(1)
         ->and($response->json('erasure_requests.0.checks.0.outcome'))->toBe('present')
         ->and($response->getContent())->not->toContain('fake-refresh-token');
+});
+
+it('exporte les demandes en délai dépassé sans requête SQL par demande', function () {
+    $user = verifiedUserWithGmail();
+    $count = function () use ($user): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($user)->get('/api/me/export')->assertOk();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    ErasureRequest::factory()->for($user)->status(RequestStatus::Overdue, '-40 days', '-10 days')->create();
+    $withOne = $count();
+    ErasureRequest::factory()->for($user)->status(RequestStatus::Overdue, '-40 days', '-10 days')->count(3)->create();
+
+    // Le texte de relance de chaque demande ne recharge ni l'utilisateur, ni son profil, ni son compte Google.
+    expect($count())->toBe($withOne);
 });
 
 it('supprime le compte et tout son contenu en cascade', function () {
