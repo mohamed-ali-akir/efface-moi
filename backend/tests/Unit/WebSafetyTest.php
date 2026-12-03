@@ -131,6 +131,13 @@ describe('RobotsTxt', function () {
             ->and(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.test/autre'))->toBeTrue();
     });
 
+    it('suit un groupe qui nous nomme avec un « Disallow: » vide, sans retomber sur le groupe générique', function () {
+        $rules = "User-agent: *\nDisallow: /\n\nUser-agent: EffaceMoiBot\nDisallow:";
+
+        expect(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.test/page'))->toBeTrue()
+            ->and(RobotsTxt::parse($rules, 'AutreBot')->allows('https://exemple.test/page'))->toBeFalse();
+    });
+
     it('ne prend pas pour lui un groupe à l\'agent vide ou qui ne le nomme qu\'en partie', function (string $agent) {
         $rules = "User-agent: *\nDisallow: /\n\nUser-agent: {$agent}\nAllow: /";
 
