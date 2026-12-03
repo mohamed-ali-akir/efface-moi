@@ -157,13 +157,17 @@ class SendErasureRequestJob implements ShouldBeUnique, ShouldQueue
     /**
      * Le brouillon reste modifiable tant que le worker n'est pas passé : on revérifie qu'il doit toujours
      * partir par Gmail (canal repassé en manuel, organisme changé pour un autre sans adresse fiable…).
+     * Même contrôle pour une relance : l'adresse de l'organisme a pu être retirée ou ne plus être fiable
+     * depuis la mise en file (sans adresse, l'envoi plantait sur une adresse vide).
      */
     private function stillRelevant(ErasureRequest $request): bool
     {
-        return $this->kind === self::REMINDER
+        $status = $this->kind === self::REMINDER
             ? $request->status === RequestStatus::Overdue
-            : $request->isDraft()
-                && $request->channel === Channel::Gmail
-                && $request->organization->acceptsGmailFrom($request->user);
+            : $request->isDraft();
+
+        return $status
+            && $request->channel === Channel::Gmail
+            && $request->organization->acceptsGmailFrom($request->user);
     }
 }

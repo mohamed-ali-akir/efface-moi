@@ -136,6 +136,29 @@ it('envoie par Gmail exactement la relance affichée sur la page de la demande',
         ->and(fakeSender()->sent[0]['body'])->toBe($shown['body']);
 });
 
+it('n\'envoie pas une relance Gmail si l\'adresse de l\'organisme a disparu ou n\'est plus fiable après la mise en file', function () {
+    Queue::fake();
+    $user = verifiedUserWithGmail();
+    $removed = ErasureRequest::factory()->for($user)->status(RequestStatus::Overdue, '-40 days', '-10 days')->create();
+    $untrusted = ErasureRequest::factory()->for($user)->status(RequestStatus::Overdue, '-40 days', '-10 days')->create();
+
+    $this->actingAs($user)->postJson("/api/requests/{$removed->id}/reminder")->assertAccepted();
+    $this->actingAs($user)->postJson("/api/requests/{$untrusted->id}/reminder")->assertAccepted();
+
+    // Avant le passage du worker : adresse retirée pour l'un, organisme devenu une saisie non vérifiée d'un autre compte pour l'autre.
+    $removed->organization->forceFill(['privacy_email' => null])->save();
+    $untrusted->organization->forceFill(['user_created' => true, 'verified_at' => null, 'created_by' => User::factory()->create()->id])->save();
+
+    foreach ([$removed, $untrusted] as $request) {
+        (new SendErasureRequestJob($request, SendErasureRequestJob::REMINDER))
+            ->handle(fakeSender(), app(DeadlineCalculator::class), app(LetterGenerator::class));
+    }
+
+    expect(fakeSender()->sent)->toBe([])
+        ->and($removed->events()->count())->toBe(0)
+        ->and($untrusted->events()->count())->toBe(0);
+});
+
 it('enregistre une relance manuelle', function () {
     $request = ErasureRequest::factory()->manual()->status(RequestStatus::Overdue, '-40 days', '-10 days')->create();
 
