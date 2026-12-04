@@ -178,3 +178,12 @@ it('refuse proprement (422, pas 500) un e-mail envoyé sous forme de tableau', f
         ->assertUnprocessable()
         ->assertJsonValidationErrors('email');
 })->with(['/api/login', '/api/register', '/api/forgot-password', '/api/reset-password']);
+
+it('renvoie vers la page de connexion un lien ouvert par le navigateur sans session', function (string $uri) {
+    fromSpa()->get($uri)->assertRedirect('/login');
+})->with(['/api/auth/google/redirect', '/api/auth/google/callback', '/api/me/export', '/api/requests/1/complaint.pdf']);
+
+it('garde le 401 JSON pour les appels du front sans session', function () {
+    fromSpa()->getJson('/api/me/export')->assertUnauthorized();
+    fromSpa()->getJson('/api/user')->assertUnauthorized();
+});
