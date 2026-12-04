@@ -164,4 +164,10 @@ describe('RobotsTxt', function () {
 
         expect(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.test/'))->toBeFalse();
     });
+
+    it('lit un robots.txt enregistré avec une marque d\'ordre UTF-8 (BOM)', function () {
+        $rules = "\u{FEFF}User-agent: *\nDisallow: /annuaire/";
+
+        expect(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.test/annuaire/camille'))->toBeFalse();
+    });
 });
