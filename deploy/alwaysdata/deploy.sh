@@ -9,6 +9,10 @@ set -euo pipefail
 
 SSH_TARGET="${SSH_TARGET:-akir@ssh-akir.alwaysdata.net}"
 REMOTE_DIR="${REMOTE_DIR:-efface-moi}"   # relatif au dossier personnel (/home/akir/efface-moi)
+# Chemin cité pour le shell distant : un REMOTE_DIR avec une espace ou un ";" ne doit pas changer
+# la commande "rm -rf" lancée par ssh. Vide, il viserait /public/assets : on refuse.
+[ -n "$REMOTE_DIR" ] || { echo "REMOTE_DIR vide" >&2; exit 1; }
+REMOTE_DIR_Q=$(printf '%q' "$REMOTE_DIR")
 BASE_PATH="/efface-moi/"
 
 cd "$(dirname "$0")/../.."
@@ -36,7 +40,7 @@ cp deploy/alwaysdata/.htaccess "$BUILD/backend/public/.htaccess"
 echo "3/4 Envoi sur $SSH_TARGET:$REMOTE_DIR (.env, database.sqlite et storage/ sont conservés)"
 # Les anciens fichiers du build ont une empreinte dans leur nom : on les retire pour ne pas les accumuler.
 tar -C "$BUILD/backend" -czf - . \
-  | ssh "$SSH_TARGET" "mkdir -p $REMOTE_DIR && rm -rf $REMOTE_DIR/public/assets && tar -xzf - -C $REMOTE_DIR"
+  | ssh "$SSH_TARGET" "mkdir -p $REMOTE_DIR_Q && rm -rf $REMOTE_DIR_Q/public/assets && tar -xzf - -C $REMOTE_DIR_Q"
 
 echo "4/4 Dépendances, base et caches sur le serveur"
 ssh "$SSH_TARGET" bash -s <<EOF
