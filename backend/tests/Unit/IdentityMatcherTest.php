@@ -75,3 +75,15 @@ it('extrait le texte visible d\'une page sans scripts ni styles', function () {
         ->and($page['text'])->toBe('Camille Martín Tél : 06 39 98 01 02')
         ->and($page['text'])->not->toContain('secret');
 });
+
+it('lit une page HTML en Windows-1252 sans abîmer les accents', function (string $head) {
+    // libxml relisait la page en ISO-8859-1 : les accents passaient, mais pas ’ – Œ (propres à Windows-1252).
+    $html = mb_convert_encoding("<html><head>{$head}<title>Fiche</title></head><body><p>Hélène Lefèvre, d’Orléans – Œuvres</p></body></html>", 'Windows-1252', 'UTF-8');
+
+    $page = (new HtmlTextExtractor)->extract($html);
+
+    expect($page['text'])->toContain('Hélène Lefèvre, d’Orléans – Œuvres');
+})->with([
+    'sans meta charset' => [''],
+    'avec meta charset' => ['<meta charset="windows-1252">'],
+]);

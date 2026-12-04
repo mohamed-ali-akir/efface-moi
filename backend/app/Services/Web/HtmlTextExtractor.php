@@ -22,6 +22,15 @@ class HtmlTextExtractor
             return ['title' => '', 'text' => ''];
         }
 
+        // Page en Windows-1252 / ISO-8859-1 sans <meta charset> (jeu de caractères donné par l'en-tête HTTP
+        // seulement) : libxml, devant de l'UTF-8 invalide, la relisait en ISO-8859-1 et perdait les caractères
+        // propres à Windows-1252 (’ – Œ…) : « d’Orléans » devenait « dOrléans ».
+        // Conversion comme PageFetcher::plainText, puis accents en entités (&#233;) : le texte
+        // devient ASCII et se lit pareil, que libxml suive le préfixe UTF-8 ou un <meta charset> de la page.
+        if (! mb_check_encoding($html, 'UTF-8')) {
+            $html = mb_encode_numericentity(mb_convert_encoding($html, 'UTF-8', 'Windows-1252'), [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8');
+        }
+
         $dom = new DOMDocument;
         // Le HTML réel est rarement valide : on ignore les avertissements de libxml.
         $previous = libxml_use_internal_errors(true);
