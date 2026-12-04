@@ -49,3 +49,12 @@ describe('Envoi Gmail en attente du worker', () => {
     expect(vi.mocked(requestsApi.fetchRequest).mock.calls.length).toBe(calls)
   })
 })
+
+describe('Brouillon', () => {
+  it('propose de supprimer un brouillon, comme le permet le back', async () => {
+    vi.mocked(requestsApi.fetchRequest).mockResolvedValue(makeRequest({ status: 'draft', available_actions: ['edit', 'send', 'delete'] }))
+    renderAfterSend()
+
+    expect(await screen.findByRole('button', { name: 'Supprimer la demande' })).toBeInTheDocument()
+  })
+})
