@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { fetchUser, login, logout, register, resendVerificationEmail, type LoginInput, type RegisterInput } from '../../api/auth'
+import type { User } from '../../types/api'
 
 /*
  * TanStack Query en deux mots :
@@ -25,12 +26,21 @@ export function useUser() {
  * mutationFn est enveloppée dans une fonction fléchée : TanStack Query passe un 2e argument
  * (son contexte) qu'on ne veut pas transmettre aux fonctions d'API.
  */
+/**
+ * Nouvelle session : on vide d'abord TOUT le cache, puis on y place l'utilisateur renvoyé par l'API.
+ * Après une session expirée (sans déconnexion), le cache gardait les demandes, le profil et les
+ * recherches guidées (avec le nom) du compte précédent : un autre compte les voyait un instant.
+ */
+function startSession(queryClient: QueryClient, user: User) {
+  queryClient.clear()
+  queryClient.setQueryData(USER_KEY, user)
+}
+
 export function useLogin() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: LoginInput) => login(input),
-    // On place directement l'utilisateur renvoyé par l'API dans le cache.
-    onSuccess: (user) => queryClient.setQueryData(USER_KEY, user),
+    onSuccess: (user) => startSession(queryClient, user),
   })
 }
 
@@ -38,7 +48,7 @@ export function useRegister() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: RegisterInput) => register(input),
-    onSuccess: (user) => queryClient.setQueryData(USER_KEY, user),
+    onSuccess: (user) => startSession(queryClient, user),
   })
 }
 
