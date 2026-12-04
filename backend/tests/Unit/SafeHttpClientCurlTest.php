@@ -54,10 +54,14 @@ function localServer(): object
 
     $port = freeLocalPort();
     $process = new Process([PHP_BINARY, '-S', '127.0.0.1:'.$port, __DIR__.'/../Support/serveur-local.php']);
-    $process->setTimeout(null);
+    // Limite de 30 s pendant le démarrage seulement : sans elle (timeout null), un serveur muet
+    // bloquait toute la suite de tests au lieu d'échouer.
+    $process->setTimeout(30);
     $process->start();
     // "php -S" écrit "Development Server (...) started" quand il écoute (30 s au plus, Windows peut être lent).
     $process->waitUntil(fn (string $type, string $output) => str_contains($process->getErrorOutput().$process->getOutput(), 'started'));
+    // Démarré : il doit ensuite vivre jusqu'à la fin du fichier, quelle que soit sa durée.
+    $process->setTimeout(null);
     register_shutdown_function(fn () => $process->stop(0));
 
     return $server = (object) [

@@ -23,6 +23,7 @@ it('interdit chaque route sur la demande d\'un autre', function (string $method,
     'saisir une réponse' => ['POST', '/api/requests/{id}/responses'],
     'plainte' => ['POST', '/api/requests/{id}/complaint'],
     'clôturer' => ['POST', '/api/requests/{id}/close'],
+    'vérifier l\'effacement' => ['POST', '/api/requests/{id}/verify'],
     'PDF' => ['GET', '/api/requests/{id}/complaint.pdf'],
 ]);
 
