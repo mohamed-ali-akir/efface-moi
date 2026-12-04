@@ -12,9 +12,14 @@ export function formatDateTime(iso: string): string {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** Nombre de jours (arrondi au supérieur) avant l'échéance ; négatif si elle est dépassée. */
+/**
+ * Nombre de jours (arrondi au supérieur) avant l'échéance ; négatif si elle est dépassée.
+ * Dépassée depuis moins de 24 h, l'arrondi donnait 0 (« Échéance aujourd'hui ») : c'est au moins -1.
+ */
 export function daysUntil(iso: string, now: Date = new Date()): number {
-  return Math.ceil((new Date(iso).getTime() - now.getTime()) / DAY_MS)
+  const diff = new Date(iso).getTime() - now.getTime()
+  const days = Math.ceil(diff / DAY_MS)
+  return diff < 0 ? Math.min(days, -1) : days
 }
 
 export function deadlineText(iso: string | null, now: Date = new Date()): string | null {
