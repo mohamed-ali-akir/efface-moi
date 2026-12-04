@@ -2,6 +2,7 @@
 
 use App\Exceptions\InvalidTransitionException;
 use App\Http\Middleware\BlockInDemo;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -30,6 +31,17 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Liens ouverts par le navigateur (<a href>) vers une route "auth" de web.php : connexion Gmail,
+        // PDF de plainte, export. Session expirée : la règle ci-dessus (api/*) rendait un JSON 401 brut ;
+        // on renvoie vers la page de connexion. Les appels axios (Accept: JSON) gardent leur 401.
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            $middleware = $request->route()?->gatherMiddleware() ?? [];
+
+            return ! $request->expectsJson() && in_array('web', $middleware, true)
+                ? redirect()->guest('/login')
+                : null;
+        });
 
         // Une transition de statut interdite est une erreur de l'utilisateur (409), pas un bug serveur (500).
         $exceptions->render(fn (InvalidTransitionException $e) => response()->json([

@@ -19,7 +19,11 @@ function FieldWrapper({ id, label, error, hint, children }: WrapperProps) {
         {label}
       </label>
       {children}
-      {hint && !error && <p className="text-xs text-slate-500">{hint}</p>}
+      {hint && !error && (
+        <p id={`${id}-hint`} className="text-xs text-slate-500">
+          {hint}
+        </p>
+      )}
       {error && (
         <p id={`${id}-error`} className="text-sm text-red-600" role="alert">
           {error}
@@ -27,6 +31,12 @@ function FieldWrapper({ id, label, error, hint, children }: WrapperProps) {
       )}
     </div>
   )
+}
+
+/** Texte lu par le lecteur d'écran après le libellé : l'erreur s'il y en a une, sinon l'aide. */
+function describedBy(id: string, error?: string, hint?: ReactNode): string | undefined {
+  if (error) return `${id}-error`
+  return hint ? `${id}-hint` : undefined
 }
 
 /*
@@ -50,7 +60,7 @@ export function InputField({ label, error, hint, ref, ...rest }: InputFieldProps
         id={id}
         ref={ref}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={describedBy(id, error, hint)}
         className={inputClasses}
         {...rest}
       />
@@ -73,7 +83,7 @@ export function TextareaField({ label, error, hint, ref, ...rest }: TextareaFiel
         id={id}
         ref={ref}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={describedBy(id, error, hint)}
         className={`${inputClasses} font-mono leading-relaxed`}
         {...rest}
       />
@@ -92,7 +102,7 @@ export function SelectField({ label, error, ref, options, ...rest }: SelectField
   const id = useId()
   return (
     <FieldWrapper id={id} label={label} error={error}>
-      <select id={id} ref={ref} aria-invalid={error ? true : undefined} className={inputClasses} {...rest}>
+      <select id={id} ref={ref} aria-invalid={error ? true : undefined} aria-describedby={describedBy(id, error)} className={inputClasses} {...rest}>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}

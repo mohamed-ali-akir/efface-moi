@@ -18,6 +18,9 @@ describe('deadlineText', () => {
     ['2026-10-20T12:00:00Z', '10 jours restants'],
     ['2026-10-11T10:00:00Z', 'Dernier jour'],
     ['2026-10-09T12:00:00Z', 'Échéance dépassée de 1 jour'],
+    // Dépassée depuis quelques heures seulement : pas « aujourd'hui ».
+    ['2026-10-10T08:00:00Z', 'Échéance dépassée de 1 jour'],
+    ['2026-10-09T20:00:00Z', 'Échéance dépassée de 1 jour'],
     ['2026-10-05T12:00:00Z', 'Échéance dépassée de 5 jours'],
   ])('%s → %s', (due, expected) => {
     expect(deadlineText(due, now)).toBe(expected)

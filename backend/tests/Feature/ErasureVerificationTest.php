@@ -7,6 +7,7 @@ use App\Models\ErasureRequest;
 use App\Models\User;
 use App\Notifications\ErasureStillPresent;
 use App\Services\ErasureVerifier;
+use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
@@ -151,6 +152,58 @@ it('réessaie quand la page est injoignable, puis renonce', function () {
     $verifier->verify($request->fresh());
     $verifier->verify($request->fresh());
     expect($request->fresh()->verification)->toBe(VerificationStatus::Unverifiable);
+});
+
+it('ne valide pas l\'effacement de données que la relecture ne sait pas chercher', function (array $dataTypes, ?string $phone) {
+    // Photo, adresse… : absentes du texte par nature. « Absent » validait l'effacement à tort.
+    pageServes('<h1>MARTIN Camille</h1><img src="photo.jpg">');
+    $request = acceptedErasure(['data_types' => $dataTypes]);
+    $request->user->profile->update(['phone' => $phone]);
+
+    $check = app(ErasureVerifier::class)->verify($request->fresh());
+
+    expect($check->outcome->value)->toBe('blocked')
+        ->and($check->failure)->toBeNull()
+        ->and($request->fresh()->verification)->toBe(VerificationStatus::Unverifiable);
+})->with([
+    'photo et adresse' => [['photo', 'postal_address'], '06 39 98 01 02'],
+    'téléphone absent du profil' => [['phone'], null],
+]);
+
+it('valide quand même l\'effacement d\'une photo si la page a disparu', function () {
+    pageServes('', 404);
+    $request = acceptedErasure(['data_types' => ['photo']]);
+
+    app(ErasureVerifier::class)->verify($request);
+
+    expect($request->fresh()->verification)->toBe(VerificationStatus::Cleared);
+});
+
+it('compte les seuils par résultat : des pannes passées ne rapprochent pas l\'alerte « toujours en ligne »', function () {
+    Notification::fake();
+    $request = acceptedErasure();
+    $verifier = app(ErasureVerifier::class);
+
+    // Page en panne 2 fois, puis de nouveau en ligne avec le nom.
+    $online = false;
+    Http::fake(function (HttpRequest $r) use (&$online) {
+        return match (true) {
+            str_ends_with($r->url(), '/robots.txt') => Http::response('', 404),
+            $online => Http::response('<h1>MARTIN Camille</h1>', 200, ['Content-Type' => 'text/html']),
+            default => Http::response('', 503),
+        };
+    });
+    $verifier->verify($request);
+    $verifier->verify($request->fresh());
+
+    $online = true;
+    $verifier->verify($request->fresh());
+    $verifier->verify($request->fresh());
+
+    // 4 contrôles, dont 2 seulement où les données étaient présentes (seuil : 4).
+    expect($request->fresh()->check_count)->toBe(4)
+        ->and($request->fresh()->verification)->toBe(VerificationStatus::Pending);
+    Notification::assertNothingSent();
 });
 
 it('ne lit jamais une page interne, même si l\'URL de la demande y pointe', function () {

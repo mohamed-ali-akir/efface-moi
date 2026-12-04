@@ -115,48 +115,14 @@ En développement, les e-mails de l'application (vérification, alertes de déla
 ### Tests
 
 ```bash
-cd backend; vendor/bin/pest           # 383 tests
+cd backend; vendor/bin/pest           # 405 tests
 cd backend; vendor/bin/phpstan analyse --memory-limit=1G
-cd frontend; npm test                 # 77 tests
+cd frontend; npm test                 # 96 tests
 cd frontend; npm run typecheck; npm run lint; npm run build
 ```
 
-### Simuler un délai dépassé
-
-```bash
-cd backend; php artisan requests:check-deadlines
-```
-
-## Configurer Gmail (OAuth Google)
-
-1. [Google Cloud Console](https://console.cloud.google.com) → créer un projet.
-2. « API et services » → Bibliothèque → activer **Gmail API**.
-3. « Écran de consentement OAuth » → type **Externe** ; ajouter le seul scope
-   `https://www.googleapis.com/auth/gmail.send` (scope « sensible »).
-4. **Passer l'application en « En production »** sans demander la validation Google. En mode « Test », Google
-   invalide les refresh tokens au bout de 7 jours, ce qui casserait les relances (envoyées au bout d'un mois).
-   En production non validée, les utilisateurs voient un écran « application non validée » et l'application est
-   limitée à 100 utilisateurs, ce qui suffit pour un projet de portfolio.
-5. « Identifiants » → ID client OAuth de type **Application Web**, URI de redirection autorisée :
-   `http://localhost:5173/api/auth/google/callback` (et l'équivalent `https://` en production).
-6. Dans `backend/.env` : `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, puis `MAIL_SENDER=gmail`.
-
-Si un utilisateur retire l'accès, l'envoi échoue proprement : l'événement « Échec de l'envoi » s'affiche, la connexion
-Gmail est supprimée et l'utilisateur est invité à la refaire (ou à passer en envoi manuel).
-
-## Configurer la recherche web du scanner (SearXNG)
-
-Il n'existe plus d'API gratuite de recherche sur tout le web : Google Custom Search n'accepte plus de nouveaux clients,
-l'API Bing a fermé, et Brave exige une carte bancaire. Le scanner passe donc par **SearXNG**, un métamoteur libre qu'on
-héberge soi-même (gratuit). Il est derrière l'interface `SearchProvider`, ce qui permet de changer de moteur sans toucher au scanner.
-
-| `SEARCH_PROVIDER` | Effet |
-|---|---|
-| `none` (défaut) | Pas de recherche web : le scanner n'interroge que le registre des entreprises, et le rapport indique « non configurée » |
-| `searxng` | Requêtes vers `SEARXNG_URL` (format JSON à activer dans la configuration de SearXNG) |
-| `fake` | Résultats fictifs, pour le développement |
-
-L'installation par Docker est décrite dans [deploy/README.md](deploy/README.md#7-recherche-web-searxng-facultatif).
+Commande utile en développement, configuration de Gmail (OAuth) et de la recherche web (SearXNG) :
+[docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ## Mode démo
 
@@ -174,22 +140,9 @@ En local : `php artisan demo:reset --force` crée ces données sans activer le m
 
 ## Mise en production
 
-Le guide pas à pas (VPS Ubuntu, Nginx, PHP-FPM, MySQL, HTTPS, worker, cron, sauvegardes) est dans
-[deploy/README.md](deploy/README.md), avec le modèle [backend/.env.production.example](backend/.env.production.example).
-La démo publique, sur l'offre gratuite d'alwaysdata et dans un sous-dossier (`/efface-moi`), a son propre guide :
-[deploy/alwaysdata/README.md](deploy/alwaysdata/README.md).
-En résumé :
-
-- Nginx : voir [deploy/nginx.conf](deploy/nginx.conf) (SPA à la racine, `/api` et `/sanctum` vers PHP-FPM).
-- `.env` de production : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://votre-domaine`,
-  `SANCTUM_STATEFUL_DOMAINS=votre-domaine`, `SESSION_SECURE_COOKIE=true`, `DB_CONNECTION=mysql` (+ identifiants),
-  un vrai SMTP pour les e-mails de l'application, `MAIL_SENDER=gmail`.
-- `php artisan migrate --force` puis `php artisan db:seed --class=OrganizationSeeder --force`.
-- Worker permanent (systemd ou Supervisor) : `php artisan queue:work --tries=3 --timeout=650` (un scan peut durer
-  jusqu'à 10 minutes ; `DB_QUEUE_RETRY_AFTER=700` doit rester supérieur à ce délai, un test le vérifie).
-- Recherche web : `SEARCH_PROVIDER=searxng` et `SEARXNG_URL` (voir « Configurer la recherche web du scanner » plus haut). Sans cela, le scanner n'utilise que le registre des entreprises.
-- Cron : `* * * * * cd /var/www/rgpd-app/backend && php artisan schedule:run >> /dev/null 2>&1`.
-- Front : `cd frontend && npm ci && npm run build` (Nginx sert `frontend/dist`).
+Guide pas à pas (VPS Ubuntu, Nginx, PHP-FPM, MySQL, HTTPS, worker, cron, sauvegardes) : [deploy/README.md](deploy/README.md).
+Démo publique sur alwaysdata, dans un sous-dossier : [deploy/alwaysdata/README.md](deploy/alwaysdata/README.md).
+Résumé des réglages de production : [docs/CONFIGURATION.md](docs/CONFIGURATION.md#mise-en-production).
 
 ## Contacts des organismes : vérification manuelle obligatoire
 
@@ -230,24 +183,10 @@ L'application applique à ses propres utilisateurs les principes qu'elle les aid
   sont supprimés 6 mois après la décision.
 - Une page « Ce que nous faisons de vos données » est accessible dans l'application.
 
-## Choix techniques et écarts au cahier des charges
+## Choix techniques
 
-| Sujet | Décision | Raison |
-|---|---|---|
-| Version de Laravel | 13 au lieu de 12 | Laravel 12 ne reçoit plus que des correctifs de sécurité depuis août 2026 |
-| Lint du front | ESLint (le modèle Vite propose désormais oxlint) | Conforme au cahier des charges |
-| Routes OAuth et téléchargements | Déclarées dans `routes/web.php` sous `/api` | Au retour de Google, la requête vient d'un autre site : Sanctum n'activerait pas la session sur une route d'API |
-| Autorisations | Middleware `can:` sur les routes plutôt que `$this->authorize()` | La Policy s'exécute avant la validation : la demande d'un autre utilisateur renvoie toujours 403 |
-| Événement `send_failed` | Ajouté à `EventType` | L'utilisateur doit voir qu'un envoi Gmail a échoué |
-| Route `POST /requests/{id}/close` | Ajoutée | Permet d'atteindre le statut `closed` (et donc la purge à 12 mois) |
-| `mark-sent` | Accepte une date d'envoi passée | Un courrier peut avoir été posté avant la saisie |
-| Avertissement `unverified_contact` | Ajouté à LegalAdvisor | Les contacts du seeder doivent être vérifiés à la main |
-| Profil créé à l'inscription | Prénom et nom demandés à l'inscription | Les lettres en ont besoin dès la première demande |
-| Mot de passe oublié | Ajouté (`POST /api/forgot-password`, `POST /api/reset-password`) | Indispensable pour une vraie mise en ligne |
-| Nom de l'application | « Efface-moi » (provisoire) | À remplacer librement (`APP_NAME`, `index.html`) |
-| Recherche web (V2) | SearXNG auto-hébergé | Seule solution gratuite et durable (voir plus haut) |
-| Réseaux sociaux (V2) | Vérifications guidées plutôt que lecture automatique | Ces sites interdisent les robots (robots.txt, conditions d'utilisation) |
-| Pages front (V2) | Chargées à la demande (`React.lazy`) | Le premier chargement passe sous la barre des 500 kB |
+Les écarts au cahier des charges et leurs raisons (Laravel 13, routes OAuth dans `web.php`, SearXNG, vérifications
+guidées pour les réseaux sociaux…) sont dans [docs/CHOIX-TECHNIQUES.md](docs/CHOIX-TECHNIQUES.md).
 
 ## Limites connues
 
@@ -259,7 +198,8 @@ L'application applique à ses propres utilisateurs les principes qu'elle les aid
 - Le scanner ne voit que ce que le registre des entreprises et SearXNG indexent : un résultat absent ne prouve pas que
   les données ne sont publiées nulle part. Les homonymes restent possibles, d'où la confirmation manuelle.
 - La vérification de l'effacement compare le texte de la page : une donnée affichée en image ou chargée en JavaScript
-  n'est pas détectée (le résultat est alors « absent » ; l'utilisateur garde la main).
+  n'est pas détectée (le résultat est alors « absent » ; l'utilisateur garde la main). Une demande qui ne vise
+  que des données introuvables dans un texte (photo, adresse…) est marquée « vérification impossible » au lieu d'être validée.
 - La connexion est limitée à 6 essais par minute par adresse IP **et** par adresse e-mail, contre la force brute
   répartie sur plusieurs IP. Revers : quelqu'un qui connaît l'adresse d'un compte peut, en enchaînant les mauvais mots
   de passe, en bloquer la connexion tant qu'il continue (le blocage cesse au plus une minute après son dernier essai). Le

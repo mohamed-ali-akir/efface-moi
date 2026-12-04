@@ -19,14 +19,25 @@ const CALLBACK_MESSAGES: Record<string, { tone: 'success' | 'error' | 'warning';
 export function GmailConnection() {
   const { data: user } = useUser()
   const queryClient = useQueryClient()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const callback = CALLBACK_MESSAGES[searchParams.get('google') ?? '']
   const isDemo = useIsDemo()
 
   const disconnect = useMutation({
     mutationFn: () => disconnectGoogle(),
-    // L'utilisateur contient google_email : on le relit pour mettre l'écran à jour.
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: USER_KEY }),
+    onSuccess: () => {
+      // Le message du retour de Google (?google=connected) ne vaut plus : sans cela,
+      // « Gmail est connecté » restait affiché au-dessus du bouton « Connecter Gmail ».
+      setSearchParams(
+        (params) => {
+          params.delete('google')
+          return params
+        },
+        { replace: true },
+      )
+      // L'utilisateur contient google_email : on le relit pour mettre l'écran à jour.
+      return queryClient.invalidateQueries({ queryKey: USER_KEY })
+    },
   })
 
   return (

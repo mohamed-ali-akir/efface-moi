@@ -11,6 +11,7 @@ use App\Services\Search\SearchResult;
 use App\Services\Search\SearchUnavailableException;
 use App\Services\Search\SearxngSearchProvider;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 
 function scanIdentity(): Identity
 {
@@ -186,5 +187,26 @@ describe('SearxngSearchProvider', function () {
         $results = (new SearxngSearchProvider('https://searx.test'))->search('"Camille Martin"', 10);
 
         expect(array_map(fn (SearchResult $r) => $r->title, $results))->toBe(['À la limite']);
+    });
+
+    it('réessaie après une erreur serveur passagère (5xx), pas après une erreur 4xx', function () {
+        Sleep::fake();
+        Http::fakeSequence('searx.test/search*')
+            ->push('', 502)
+            ->push(['results' => [['url' => 'https://annuaire.exemple.test/camille', 'title' => 'Annuaire', 'content' => 'Camille Martin']]]);
+
+        $results = (new SearxngSearchProvider('https://searx.test'))->search('"Camille Martin"', 10);
+
+        expect($results)->toHaveCount(1);
+        Http::assertSentCount(2);
+    });
+
+    it('n\'insiste pas sur une erreur 4xx', function () {
+        Sleep::fake();
+        Http::fake(['searx.test/search*' => Http::response('', 429)]);
+
+        expect(fn () => (new SearxngSearchProvider('https://searx.test'))->search('"Camille Martin"', 10))
+            ->toThrow(SearchUnavailableException::class);
+        Http::assertSentCount(1);
     });
 });

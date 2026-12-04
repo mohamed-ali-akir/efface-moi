@@ -27,8 +27,13 @@ export function LoginPage() {
     register,
     handleSubmit,
     setError,
+    clearErrors,
     formState: { errors },
   } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) })
+
+  // Message d'ensemble seulement quand aucune erreur n'est sous un champ, comme à l'inscription :
+  // sinon « Identifiants incorrects » restait en haut, en plus de la nouvelle erreur du champ.
+  const serverError = loginMutation.isError && Object.keys(errors).length === 0
 
   const onSubmit = (values: LoginValues) =>
     loginMutation.mutate(values, {
@@ -47,14 +52,22 @@ export function LoginPage() {
       {demo && (
         <div className="mb-4 rounded-md bg-indigo-50 p-3 text-sm text-indigo-900">
           <p>Compte de démonstration : {demo.email} / {demo.password}</p>
-          <Button className="mt-2 w-full" loading={loginMutation.isPending} onClick={() => onSubmit(demo)}>
+          {/* Les erreurs d'une saisie précédente sont effacées : elles masqueraient l'échec de la démo. */}
+          <Button
+            className="mt-2 w-full"
+            loading={loginMutation.isPending}
+            onClick={() => {
+              clearErrors()
+              onSubmit(demo)
+            }}
+          >
             Essayer la démo
           </Button>
         </div>
       )}
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         {state?.message && !loginMutation.isError && <Alert tone="success">{state.message}</Alert>}
-        {loginMutation.isError && !errors.email && <Alert tone="error">{errorMessage(loginMutation.error)}</Alert>}
+        {serverError && <Alert tone="error">{errorMessage(loginMutation.error)}</Alert>}
         <InputField label="Adresse e-mail" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
         <InputField label="Mot de passe" type="password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />
         {!demo && (

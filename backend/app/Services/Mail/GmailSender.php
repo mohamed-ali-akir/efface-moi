@@ -39,13 +39,13 @@ class GmailSender implements MailSender
             ->subject($subject)
             ->text($body);
 
-        try {
-            $response = Http::withToken($accessToken)->timeout(20)->post(self::SEND_URL, [
-                'raw' => $this->base64UrlEncode($email->toString()),
-            ]);
-        } catch (ConnectionException) {
-            throw new MailSendingFailedException('Gmail injoignable.');
-        }
+        // Pas de conversion de ConnectionException ici (contrairement au jeton) : après un délai dépassé,
+        // Gmail a peut-être reçu et envoyé la lettre. En MailSendingFailedException, le job la croyait
+        // non partie et la renvoyait ; l'exception brute laisse le marqueur « envoi commencé » en place,
+        // et l'essai suivant signale un envoi incertain au lieu de doubler la lettre.
+        $response = Http::withToken($accessToken)->timeout(20)->post(self::SEND_URL, [
+            'raw' => $this->base64UrlEncode($email->toString()),
+        ]);
 
         if ($response->status() === 401 || $response->status() === 403) {
             throw new GoogleAccountDisconnectedException('Gmail a refusé l\'envoi (accès révoqué ou scope manquant).');

@@ -31,6 +31,12 @@ final class RobotsTxt
         $agents = [];
         $lastWasAgent = false;
 
+        // Marque d'ordre UTF-8 (BOM) en tête de fichier : la 1re ligne devenait « \u{FEFF}User-agent »,
+        // ignorée, et les règles du groupe ne s'appliquaient plus.
+        if (str_starts_with($content, "\u{FEFF}")) {
+            $content = substr($content, 3);
+        }
+
         foreach (preg_split('/\R/', $content) ?: [] as $line) {
             $line = trim((string) preg_replace('/#.*/', '', $line));
             if ($line === '' || ! str_contains($line, ':')) {

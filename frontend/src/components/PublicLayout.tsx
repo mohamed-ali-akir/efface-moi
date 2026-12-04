@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { Link, Outlet } from 'react-router'
 import { useUser } from '../features/auth/useAuth'
+import { useIsDemo } from '../features/meta/useMeta'
 import { DemoBanner } from './DemoBanner'
 import { Layout } from './Layout'
 import { LegalDisclaimer } from './LegalDisclaimer'
@@ -13,6 +14,7 @@ import { Spinner } from './ui/Spinner'
  */
 export function PublicLayout() {
   const { data: user, isPending } = useUser()
+  const isDemo = useIsDemo()
 
   if (isPending) return <Spinner />
   if (user) return <Layout />
@@ -25,7 +27,8 @@ export function PublicLayout() {
           <span className="font-bold text-indigo-700">Efface-moi</span>
           <nav className="flex gap-4 text-sm font-medium" aria-label="Navigation principale">
             <Link to="/login" className="text-indigo-600 hover:underline">Se connecter</Link>
-            <Link to="/register" className="text-indigo-600 hover:underline">Créer un compte</Link>
+            {/* Inscription fermée en démo (403) : le lien menait à une page qui le dit seulement. */}
+            {!isDemo && <Link to="/register" className="text-indigo-600 hover:underline">Créer un compte</Link>}
           </nav>
         </div>
       </header>
