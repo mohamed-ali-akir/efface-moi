@@ -3,6 +3,7 @@
 namespace App\Services\Search;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -33,7 +34,8 @@ class SearxngSearchProvider implements SearchProvider
             $response = Http::acceptJson()
                 ->timeout((float) config('scanner.search.timeout'))
                 // Deux nouveaux essais espacés en cas d'erreur réseau ou serveur, pas en cas d'erreur 4xx.
-                ->retry([500, 1500], when: fn ($e) => $e instanceof ConnectionException, throw: false)
+                ->retry([500, 1500], when: fn ($e) => $e instanceof ConnectionException
+                    || ($e instanceof RequestException && $e->response->serverError()), throw: false)
                 ->get(rtrim((string) $this->baseUrl, '/').'/search', [
                     'q' => $query,
                     'format' => 'json',
