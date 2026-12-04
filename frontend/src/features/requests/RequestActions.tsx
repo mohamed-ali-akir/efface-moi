@@ -7,6 +7,7 @@ import { buttonClasses } from '../../components/ui/buttonClasses'
 import { Card } from '../../components/ui/Card'
 import { TextareaField } from '../../components/ui/Field'
 import { copyText } from '../../lib/clipboard'
+import { formatDate } from '../../lib/dates'
 import { errorMessage } from '../../lib/errors'
 import type { ErasureRequestDetail } from '../../types/api'
 import { ResponseForm } from './ResponseForm'
@@ -27,6 +28,10 @@ export function RequestActions({ request }: { request: ErasureRequestDetail }) {
 
   const can = (action: ErasureRequestDetail['available_actions'][number]) => request.available_actions.includes(action)
   const error = reminder.error ?? complaint.error ?? close.error ?? remove.error
+  // Dernière relance déjà partie : affichée pour ne pas en renvoyer une sans le savoir.
+  const lastReminderAt = request.events
+    .filter((e) => e.type === 'reminder_sent')
+    .reduce<string | null>((latest, e) => (latest === null || e.occurred_at > latest ? e.occurred_at : latest), null)
 
   const confirmDelete = () => {
     if (window.confirm('Supprimer définitivement cette demande et son historique ?')) {
@@ -43,7 +48,15 @@ export function RequestActions({ request }: { request: ErasureRequestDetail }) {
           <p className="mb-3 text-sm text-slate-700">
             Le délai légal est dépassé. Une relance rappelle ses obligations à l'organisme avant de saisir la CNIL.
           </p>
-          {request.channel === 'gmail' ? (
+          {lastReminderAt && <p className="mb-3 text-sm text-slate-700">Dernière relance le {formatDate(lastReminderAt)}.</p>}
+          {/* Après le clic, le bouton laisse place à un message : un second clic enverrait une seconde relance. */}
+          {reminder.isSuccess ? (
+            <Alert tone="success">
+              {request.channel === 'gmail'
+                ? 'Relance confiée à Gmail : elle part dans quelques instants et apparaîtra dans l\'historique.'
+                : 'Relance notée dans l\'historique.'}
+            </Alert>
+          ) : request.channel === 'gmail' ? (
             <Button loading={reminder.isPending} onClick={() => reminder.mutate()}>
               Envoyer la relance depuis Gmail
             </Button>
