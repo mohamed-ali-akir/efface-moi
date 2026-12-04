@@ -140,3 +140,14 @@ describe('Page « Mes données en ligne »', () => {
     expect(screen.queryByRole('button', { name: /préparer/i })).not.toBeInTheDocument()
   })
 })
+
+describe('Page « Mes données en ligne » : chargement', () => {
+  it('historique illisible : message d\'erreur, pas « Lancer ma première recherche »', async () => {
+    vi.mocked(scannerApi.fetchScans).mockRejectedValue(new Error('refus'))
+    vi.mocked(scannerApi.fetchFindings).mockResolvedValue([])
+    renderWithProviders(<ScannerPage />)
+
+    expect(await screen.findByText('Une erreur inattendue est survenue.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Lancer ma première recherche' })).not.toBeInTheDocument()
+  })
+})

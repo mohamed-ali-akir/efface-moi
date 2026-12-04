@@ -36,8 +36,10 @@ export function ScanPanel() {
 
         {!user?.email_verified && <Alert tone="warning">Vérifiez votre adresse e-mail pour pouvoir lancer une recherche.</Alert>}
         {start.isError && <Alert tone="error">{errorMessage(start.error)}</Alert>}
+        {/* Historique illisible : on le dit, au lieu de proposer une « première » recherche. */}
+        {scans.isError && <Alert tone="error">{errorMessage(scans.error)}</Alert>}
 
-        {active ? (
+        {scans.isError ? null : active ? (
           <div className="flex items-center gap-2 text-indigo-700" role="status">
             <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />
             Recherche en cours… cela peut prendre quelques minutes. Vous pouvez quitter la page.

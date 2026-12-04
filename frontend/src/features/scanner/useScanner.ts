@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createRequestsFromFindings, decideFinding, fetchFindings, fetchGuidedChecks, fetchScans, startScan } from '../../api/scanner'
-import type { Finding, FindingStatus } from '../../types/api'
+import type { Finding, FindingStatus, Scan } from '../../types/api'
 import { requestKeys } from '../requests/useRequests'
 
 export const scannerKeys = {
@@ -9,17 +9,25 @@ export const scannerKeys = {
   guided: ['scanner', 'guided'] as const,
 }
 
+const isActive = (scan: Scan | undefined) => scan?.status === 'queued' || scan?.status === 'running'
+
 /**
  * Historique des recherches. Tant que la plus récente est en cours, on la relit toutes les 3 s ;
- * à la fin, on recharge aussi les résultats.
+ * quand elle se termine, on recharge aussi les résultats. Seulement quand une recherche déjà connue
+ * se termine (ou qu'une nouvelle apparaît déjà terminée) : au premier chargement de la page, les
+ * résultats ont leur propre requête, et ils étaient sinon demandés deux fois.
  */
 export function useScans() {
   const queryClient = useQueryClient()
   return useQuery({
     queryKey: scannerKeys.scans,
     queryFn: async () => {
+      // undefined : premier chargement (rien en cache), à distinguer d'un historique vide.
+      const cached = queryClient.getQueryData<Scan[]>(scannerKeys.scans)
+      const before = cached?.[0]
       const scans = await fetchScans()
-      if (scans[0] && !['queued', 'running'].includes(scans[0].status)) {
+      const latest = scans[0]
+      if (cached !== undefined && latest !== undefined && !isActive(latest) && (before === undefined || isActive(before) || before.id !== latest.id)) {
         void queryClient.invalidateQueries({ queryKey: scannerKeys.findings })
       }
       return scans
