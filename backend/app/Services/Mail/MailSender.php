@@ -3,6 +3,7 @@
 namespace App\Services\Mail;
 
 use App\Models\User;
+use Illuminate\Http\Client\ConnectionException;
 
 /**
  * Envoie une lettre AU NOM de l'utilisateur, depuis sa propre adresse.
@@ -15,7 +16,8 @@ interface MailSender
      * @return string identifiant du message envoyé (conservé dans l'historique)
      *
      * @throws GoogleAccountDisconnectedException si l'utilisateur a révoqué l'accès
-     * @throws MailSendingFailedException pour toute autre erreur d'envoi
+     * @throws MailSendingFailedException erreur certaine : la lettre n'est pas partie (nouvel essai sans risque)
+     * @throws ConnectionException pendant l'envoi : la lettre est peut-être partie (ne pas la renvoyer)
      */
     public function send(User $from, string $to, string $subject, string $body): string;
 }

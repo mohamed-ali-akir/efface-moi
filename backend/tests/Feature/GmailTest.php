@@ -2,12 +2,14 @@
 
 use App\Enums\RequestStatus;
 use App\Http\Controllers\Api\GoogleAccountController;
+use App\Jobs\SendErasureRequestJob;
 use App\Models\ErasureRequest;
 use App\Models\User;
 use App\Services\Mail\GmailSender;
 use App\Services\Mail\GoogleAccountDisconnectedException;
 use App\Services\Mail\MailSender;
 use App\Services\Mail\MailSendingFailedException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 use Laravel\Socialite\Facades\Socialite;
@@ -95,6 +97,22 @@ describe('GmailSender', function () {
 
         (new GmailSender)->send(verifiedUserWithGmail(), 'dpo@exemple.test', 'Objet', 'Texte');
     })->throws(MailSendingFailedException::class);
+
+    it('Google injoignable pour le jeton : erreur temporaire, rien n\'est parti', function () {
+        Http::fake([TOKEN_URL => fn () => throw new ConnectionException('délai dépassé')]);
+
+        (new GmailSender)->send(verifiedUserWithGmail(), 'dpo@exemple.test', 'Objet', 'Texte');
+    })->throws(MailSendingFailedException::class);
+
+    it('coupure pendant l\'envoi : pas une erreur « certaine », la lettre est peut-être partie', function () {
+        Http::fake([
+            TOKEN_URL => Http::response(['access_token' => 'jeton-acces']),
+            SEND_URL => fn () => throw new ConnectionException('délai dépassé'),
+        ]);
+
+        expect(fn () => (new GmailSender)->send(verifiedUserWithGmail(), 'dpo@exemple.test', 'Objet', 'Texte'))
+            ->toThrow(ConnectionException::class);
+    });
 
     it('ne met aucune donnée personnelle dans les messages d\'erreur', function () {
         fakeGoogle(sendStatus: 500);
@@ -232,4 +250,24 @@ describe('Connexion OAuth (GoogleAccountController)', function () {
         Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://oauth2.googleapis.com/revoke' && $r['token'] === 'fake-refresh-token');
         expect($user->fresh()->googleAccount)->toBeNull();
     });
+});
+
+it('coupure pendant l\'envoi : l\'essai suivant du worker ne renvoie pas la lettre', function () {
+    $envois = 0;
+    Http::fake([
+        TOKEN_URL => Http::response(['access_token' => 'jeton-acces']),
+        SEND_URL => function () use (&$envois) {
+            $envois++;
+            throw new ConnectionException('délai dépassé');
+        },
+    ]);
+    $this->app->instance(MailSender::class, new GmailSender);
+    $request = ErasureRequest::factory()->for(verifiedUserWithGmail())->create();
+    $essai = fn () => app()->call([new SendErasureRequestJob($request), 'handle']);
+
+    expect($essai)->toThrow(ConnectionException::class);
+    $essai();
+
+    expect($envois)->toBe(1)
+        ->and($request->fresh()->events->last()->payload)->toBe(['kind' => 'initial', 'reason' => 'uncertain']);
 });
