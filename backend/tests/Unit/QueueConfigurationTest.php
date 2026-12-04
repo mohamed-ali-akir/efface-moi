@@ -14,3 +14,12 @@ it('laisse à chaque job le temps de finir avant d\'être considéré comme perd
 
     expect(config('queue.connections.database.retry_after'))->toBeGreaterThan($timeout);
 })->with([RunScanJob::class, VerifyErasureJob::class, SendErasureRequestJob::class]);
+
+/*
+ * Comme MAIL_SENDER et GOOGLE_*, le moteur de recherche est forcé par phpunit.xml : un .env local
+ * (ou une variable du shell) réglé sur SearXNG ne doit pas faire appeler un vrai moteur par les tests.
+ */
+it('n\'utilise jamais de vrai moteur de recherche pendant les tests', function () {
+    expect(config('scanner.search.provider'))->toBe('none')
+        ->and(config('scanner.search.searxng_url'))->toBeEmpty();
+});
