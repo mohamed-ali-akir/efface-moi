@@ -40,6 +40,13 @@ describe('Actions de la page de détail selon le statut', () => {
     expect(options).toEqual(['accepted', 'refused'])
   })
 
+  it('demande d\'accès : la réponse acceptée ne parle pas de données supprimées', () => {
+    renderActions(['respond', 'delete'], { kind: 'access', response_outcomes: ['accepted', 'refused'] })
+
+    expect(screen.getByRole('option', { name: /a fait droit à ma demande/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /supprimées/ })).not.toBeInTheDocument()
+  })
+
   it('après une prolongation, ne renvoie pas une réponse qui n\'est plus permise', async () => {
     vi.mocked(requestsApi.recordResponse).mockResolvedValue(makeRequest({ status: 'extended' }))
     const user = userEvent.setup()
@@ -79,6 +86,43 @@ describe('Actions de la page de détail selon le statut', () => {
     await user.click(screen.getByRole('button', { name: 'Envoyer la relance depuis Gmail' }))
 
     expect(requestsApi.sendReminder).toHaveBeenCalledWith(42)
+  })
+
+  it('relance Gmail lancée : un message remplace le bouton, pas de seconde relance par un second clic', async () => {
+    vi.mocked(requestsApi.sendReminder).mockResolvedValue(makeRequest({ status: 'overdue', channel: 'gmail' }))
+    const user = userEvent.setup()
+    renderActions(['reminder', 'delete'], { status: 'overdue', channel: 'gmail' })
+
+    await user.click(screen.getByRole('button', { name: 'Envoyer la relance depuis Gmail' }))
+
+    expect(await screen.findByText(/Relance confiée à Gmail/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Envoyer la relance depuis Gmail' })).not.toBeInTheDocument()
+    expect(requestsApi.sendReminder).toHaveBeenCalledTimes(1)
+  })
+
+  it('relance manuelle notée : message de confirmation à la place du bouton', async () => {
+    vi.mocked(requestsApi.sendReminder).mockResolvedValue(makeRequest({ status: 'overdue', channel: 'manual' }))
+    const user = userEvent.setup()
+    renderActions(['reminder', 'delete'], { status: 'overdue', channel: 'manual', reminder: { subject: 'Relance', body: 'Texte' } })
+
+    await user.click(screen.getByRole('button', { name: 'J\'ai envoyé la relance' }))
+
+    expect(await screen.findByText('Relance notée dans l\'historique.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'J\'ai envoyé la relance' })).not.toBeInTheDocument()
+  })
+
+  it('affiche la date de la dernière relance déjà envoyée', () => {
+    // Midi UTC : le même jour dans tous les fuseaux d'Europe (la CI tourne en UTC).
+    renderActions(['reminder', 'delete'], {
+      status: 'overdue',
+      channel: 'gmail',
+      events: [
+        { id: 1, type: 'reminder_sent', label: 'Relance envoyée', payload: {}, occurred_at: '2026-11-02T12:00:00Z' },
+        { id: 2, type: 'reminder_sent', label: 'Relance envoyée', payload: {}, occurred_at: '2026-11-20T12:00:00Z' },
+      ],
+    })
+
+    expect(screen.getByText(/Dernière relance le 20/)).toBeInTheDocument()
   })
 
   it('plainte préparée : lien de téléchargement du PDF et clôture', () => {

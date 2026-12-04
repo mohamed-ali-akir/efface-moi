@@ -1,7 +1,8 @@
-import { screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AxiosError, AxiosHeaders } from 'axios'
-import { Route, Routes, useLocation } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import * as authApi from '../api/auth'
 import { renderWithProviders } from '../test/utils'
@@ -55,6 +56,28 @@ describe('Réinitialisation du mot de passe', () => {
       password_confirmation: 'nouveau-mot-de-passe',
     })
     expect(await screen.findByText('Connexion : Votre mot de passe a été modifié.')).toBeInTheDocument()
+  })
+
+  it('vide tout le cache après la réinitialisation, comme la déconnexion', async () => {
+    // Page ouverte dans un onglet où un compte était connecté : ses demandes sont en cache.
+    vi.mocked(authApi.resetPassword).mockResolvedValue('Votre mot de passe a été modifié.')
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    queryClient.setQueryData(['requests', 'list', 'all'], [{ id: 1 }])
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/reset-password/jeton-123?email=camille%40exemple.test']}>
+          <Routes>
+            <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+            <Route path="/login" element={<LoginStub />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    await fillAndSubmit('nouveau-mot-de-passe', 'nouveau-mot-de-passe')
+
+    expect(await screen.findByText('Connexion : Votre mot de passe a été modifié.')).toBeInTheDocument()
+    expect(queryClient.getQueryData(['requests', 'list', 'all'])).toBeUndefined()
   })
 
   it('affiche l\'erreur d\'un lien expiré', async () => {

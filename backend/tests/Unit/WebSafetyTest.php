@@ -30,7 +30,13 @@ describe('UrlGuard (protection SSRF)', function () {
         'NAT64 vers le réseau privé, via le DNS' => ['https://nat.exemple.test/', ['nat.exemple.test' => ['64:ff9b::a00:5']]],
         'NAT64 d\'usage local' => ['http://[64:ff9b:1::808:808]/'],
         'IPv4 « compatible » (::/96)' => ['http://[::a00:1]/'],
+        'IPv4 en forme SIIT vers localhost' => ['http://[::ffff:0:7f00:1]/'],
+        'IPv4 en forme SIIT vers le réseau privé, via le DNS' => ['https://siit.exemple.test/', ['siit.exemple.test' => ['::ffff:0:a00:5']]],
     ]);
+
+    it('accepte une forme SIIT vers une IPv4 publique', function () {
+        expect((new UrlGuard(new FakeHostResolver))->isPublic('::ffff:0:808:808'))->toBeTrue();
+    });
 
     it('accepte une passerelle NAT64 vers une IPv4 publique', function () {
         expect((new UrlGuard(new FakeHostResolver))->isPublic('64:ff9b::808:808'))->toBeTrue();

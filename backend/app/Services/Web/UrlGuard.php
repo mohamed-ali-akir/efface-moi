@@ -66,7 +66,8 @@ class UrlGuard
         }
 
         // IPv6 qui transportent une IPv4 et que PHP laisse passer : passerelle NAT64 (64:ff9b::/96, qui joint
-        // l'IPv4 écrite dans les 4 derniers octets) et ancienne forme « compatible » (::/96). On teste l'IPv4.
+        // l'IPv4 écrite dans les 4 derniers octets), ancienne forme « compatible » (::/96) et forme SIIT
+        // (::ffff:0:0/96, par exemple ::ffff:0:7f00:1 pour 127.0.0.1). On teste l'IPv4.
         // Le préfixe NAT64 d'usage local (64:ff9b:1::/48) mène au réseau interne : refusé.
         $bytes = str_contains($ip, ':') ? @inet_pton($ip) : false;
         if (is_string($bytes) && strlen($bytes) === 16) {
@@ -74,7 +75,12 @@ class UrlGuard
                 return false;
             }
             $prefix = substr($bytes, 0, 12);
-            if ($prefix === "\x00\x64\xff\x9b".str_repeat("\x00", 8) || $prefix === str_repeat("\x00", 12)) {
+            $carriesIpv4 = [
+                "\x00\x64\xff\x9b".str_repeat("\x00", 8),
+                str_repeat("\x00", 12),
+                str_repeat("\x00", 8)."\xff\xff\x00\x00",
+            ];
+            if (in_array($prefix, $carriesIpv4, true)) {
                 $ip = (string) inet_ntop(substr($bytes, 12));
             }
         }

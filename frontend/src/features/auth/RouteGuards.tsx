@@ -11,7 +11,8 @@ export function RequireAuth() {
   const location = useLocation()
 
   if (isPending) return <Spinner />
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  // Page demandée avec ses paramètres (?verified=1, ?url=…) : sans eux, ils étaient perdus après la connexion.
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
 
   return <Outlet />
 }

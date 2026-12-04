@@ -32,7 +32,9 @@ export function ResetPasswordPage() {
       { ...values, token, email },
       {
         onSuccess: (message) => {
-          // Le serveur a fermé toutes les sessions : on oublie l'utilisateur côté front aussi.
+          // Le serveur a fermé toutes les sessions : on oublie l'utilisateur côté front aussi, avec
+          // tout le cache (demandes, profil, recherches), comme à la déconnexion.
+          queryClient.clear()
           queryClient.setQueryData(USER_KEY, null)
           navigate('/login', { replace: true, state: { message } })
         },
