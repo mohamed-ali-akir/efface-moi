@@ -18,7 +18,7 @@ const EXPLANATIONS: Record<VerificationStatus, string> = {
   pending: 'L\'application relit la page régulièrement pour vérifier que vos données ont bien disparu.',
   cleared: 'La page a été supprimée ou ne contient plus vos données.',
   still_present: 'Malgré l\'acceptation, vos données sont toujours publiées : vous pouvez relancer l\'organisme ou saisir la CNIL.',
-  unverifiable: 'Le site n\'autorise pas la lecture automatique de cette page (ou elle est restée injoignable) : vérifiez-la vous-même.',
+  unverifiable: 'Le site n\'autorise pas la lecture automatique de cette page, elle est restée injoignable, ou les données visées (photo, adresse…) ne peuvent pas y être recherchées automatiquement : vérifiez-la vous-même.',
 }
 
 interface VerificationPanelProps {

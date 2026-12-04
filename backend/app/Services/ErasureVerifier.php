@@ -74,10 +74,24 @@ class ErasureVerifier
             return [$outcome, $e->failure, $e->status, []];
         }
 
-        $match = $this->matcher->match(Identity::forUser($request->user), $page->title.' '.$page->text);
+        $identity = Identity::forUser($request->user);
+        $requested = $request->data_types->values()->all();
+
+        // La relecture ne sait retrouver que le nom, l'e-mail et le téléphone (s'il est dans le profil).
+        // Demande ne visant qu'une photo, une adresse, une date de naissance… : rien à chercher, et
+        // « absent » aurait déclaré l'effacement vérifié à tort. Page disparue (404) : vérifiée plus haut.
+        $detectable = array_filter($requested, fn (DataType $type) => match ($type) {
+            DataType::Name, DataType::Email => true,
+            DataType::Phone => $identity->phone !== null,
+            default => false,
+        });
+        if ($requested !== [] && $detectable === []) {
+            return [CheckOutcome::Blocked, null, $page->status, []];
+        }
+
+        $match = $this->matcher->match($identity, $page->title.' '.$page->text);
 
         // On ne s'intéresse qu'aux données visées par la demande (sinon : toutes celles retrouvées).
-        $requested = $request->data_types->values()->all();
         $stillThere = $requested === []
             ? $match->dataTypes
             : array_values(array_filter($match->dataTypes, fn (DataType $t) => in_array($t, $requested, true)));
@@ -90,14 +104,17 @@ class ErasureVerifier
         $config = config('scanner.verification');
         $count = $request->check_count + 1;
         $next = now()->addDays((int) $config['interval_days']);
+        // Seuils comptés par résultat (le contrôle courant est déjà enregistré par verify()) : avec le
+        // compteur global, une page injoignable une fois puis présente une fois comptait pour 2 « présente ».
+        $sameOutcome = $request->checks()->where('outcome', $outcome)->count();
 
         [$verification, $nextCheck, $event] = match ($outcome) {
             CheckOutcome::Gone, CheckOutcome::Absent => [VerificationStatus::Cleared, null, EventType::ErasureVerified],
             CheckOutcome::Blocked => [VerificationStatus::Unverifiable, null, EventType::VerificationImpossible],
-            CheckOutcome::Present => $count >= (int) $config['max_present_checks']
+            CheckOutcome::Present => $sameOutcome >= (int) $config['max_present_checks']
                 ? [VerificationStatus::StillPresent, null, EventType::ErasureStillPresent]
                 : [VerificationStatus::Pending, $next, null],
-            CheckOutcome::Unreachable => $count >= (int) $config['max_unreachable_checks']
+            CheckOutcome::Unreachable => $sameOutcome >= (int) $config['max_unreachable_checks']
                 ? [VerificationStatus::Unverifiable, null, EventType::VerificationImpossible]
                 : [VerificationStatus::Pending, $next, null],
         };
