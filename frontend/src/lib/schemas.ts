@@ -109,7 +109,9 @@ export const dataStepSchema = z
   .object({
     kind: z.enum(KINDS),
     data_types: z.array(z.enum(DATA_TYPES)),
-    details: z.string().trim().max(2000, '2000 caractères maximum.'),
+    // Limite vérifiée plus bas, seulement si le champ est affiché : un texte trop long, saisi puis
+    // masqué en changeant de droit, bloquait l'envoi sans message visible.
+    details: z.string().trim(),
     self_published: z.boolean(),
     has_account: z.boolean(),
     channel: z.enum(['gmail', 'manual']),
@@ -120,7 +122,11 @@ export const dataStepSchema = z
     if (values.kind !== 'access' && values.data_types.length === 0) {
       ctx.addIssue({ code: 'custom', path: ['data_types'], message: 'Cochez au moins un type de donnée.' })
     }
-    if ((values.kind === 'rectification' || values.kind === 'restriction') && values.details === '') {
+    const needsDetails = values.kind === 'rectification' || values.kind === 'restriction'
+    if (needsDetails && values.details.length > 2000) {
+      ctx.addIssue({ code: 'custom', path: ['details'], message: '2000 caractères maximum.' })
+    }
+    if (needsDetails && values.details === '') {
       ctx.addIssue({
         code: 'custom',
         path: ['details'],
