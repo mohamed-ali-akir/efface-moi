@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { buttonClasses } from '../../components/ui/buttonClasses'
 import { Card } from '../../components/ui/Card'
 import { TextareaField } from '../../components/ui/Field'
+import { copyText } from '../../lib/clipboard'
 import { errorMessage } from '../../lib/errors'
 import type { ErasureRequestDetail } from '../../types/api'
 import { ResponseForm } from './ResponseForm'
@@ -21,7 +22,8 @@ export function RequestActions({ request }: { request: ErasureRequestDetail }) {
   const complaint = usePrepareComplaint(request.id)
   const close = useCloseRequest(request.id)
   const remove = useDeleteRequest(request.id)
-  const [reminderCopied, setReminderCopied] = useState(false)
+  // null : pas encore copiée ; false : le navigateur a refusé la copie.
+  const [reminderCopied, setReminderCopied] = useState<boolean | null>(null)
 
   const can = (action: ErasureRequestDetail['available_actions'][number]) => request.available_actions.includes(action)
   const error = reminder.error ?? complaint.error ?? close.error ?? remove.error
@@ -52,10 +54,7 @@ export function RequestActions({ request }: { request: ErasureRequestDetail }) {
                 <div className="flex flex-wrap gap-2">
                   <Button
                     variant="secondary"
-                    onClick={async () => {
-                      await navigator.clipboard.writeText(`${request.reminder!.subject}\n\n${request.reminder!.body}`)
-                      setReminderCopied(true)
-                    }}
+                    onClick={async () => setReminderCopied(await copyText(`${request.reminder!.subject}\n\n${request.reminder!.body}`))}
                   >
                     {reminderCopied ? 'Relance copiée' : 'Copier la relance'}
                   </Button>
@@ -63,6 +62,9 @@ export function RequestActions({ request }: { request: ErasureRequestDetail }) {
                     J'ai envoyé la relance
                   </Button>
                 </div>
+                {reminderCopied === false && (
+                  <p className="text-sm text-amber-800">Copie impossible dans ce navigateur : sélectionnez le texte ci-dessus.</p>
+                )}
               </div>
             )
           )}
@@ -78,7 +80,8 @@ export function RequestActions({ request }: { request: ErasureRequestDetail }) {
       {can('complaint') && (
         <Card title="Saisir la CNIL">
           <p className="mb-3 text-sm text-slate-700">
-            En cas de refus ou d'absence de réponse, vous pouvez déposer une réclamation auprès de la CNIL (art. 77 du RGPD).
+            En cas de refus, d'absence de réponse, ou si vos données restent en ligne malgré l'acceptation, vous pouvez déposer
+            une réclamation auprès de la CNIL (art. 77 du RGPD).
             L'application prépare un dossier PDF récapitulant votre demande et son historique.
           </p>
           <Button loading={complaint.isPending} onClick={() => complaint.mutate()}>

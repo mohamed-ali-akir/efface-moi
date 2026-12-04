@@ -165,6 +165,26 @@ describe('Connexion OAuth (GoogleAccountController)', function () {
         expect($user->fresh()->googleAccount)->toBeNull();
     });
 
+    it('refuse une adresse Google absente ou non vérifiée, sans révoquer l\'ancien jeton', function (array $attributes) {
+        config(['services.mail_sender' => 'gmail']);
+        Http::fake();
+        Socialite::fake('google', SocialiteUser::fake([
+            ...$attributes,
+            'refreshToken' => 'nouveau-jeton',
+            'approvedScopes' => [GoogleAccountController::GMAIL_SEND_SCOPE],
+        ]));
+        $user = verifiedUserWithGmail();
+
+        $this->actingAs($user)->get('/api/auth/google/callback?code=abc')->assertRedirect('/settings?google=error');
+
+        Http::assertNothingSent();
+        expect($user->fresh()->googleAccount->refresh_token)->toBe('fake-refresh-token');
+    })->with([
+        'sans adresse' => [['email' => null]],
+        'adresse vide' => [['email' => '']],
+        'adresse non vérifiée' => [['email' => 'autre@gmail.test', 'email_verified' => false]],
+    ]);
+
     it('gère l\'annulation sur l\'écran de Google', function () {
         $this->actingAs(User::factory()->create())->get('/api/auth/google/callback?error=access_denied')
             ->assertRedirect('/settings?google=denied');

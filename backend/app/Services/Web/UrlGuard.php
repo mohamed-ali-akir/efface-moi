@@ -65,6 +65,20 @@ class UrlGuard
             $ip = $m[1];
         }
 
+        // IPv6 qui transportent une IPv4 et que PHP laisse passer : passerelle NAT64 (64:ff9b::/96, qui joint
+        // l'IPv4 écrite dans les 4 derniers octets) et ancienne forme « compatible » (::/96). On teste l'IPv4.
+        // Le préfixe NAT64 d'usage local (64:ff9b:1::/48) mène au réseau interne : refusé.
+        $bytes = str_contains($ip, ':') ? @inet_pton($ip) : false;
+        if (is_string($bytes) && strlen($bytes) === 16) {
+            if (str_starts_with($bytes, "\x00\x64\xff\x9b\x00\x01")) {
+                return false;
+            }
+            $prefix = substr($bytes, 0, 12);
+            if ($prefix === "\x00\x64\xff\x9b".str_repeat("\x00", 8) || $prefix === str_repeat("\x00", 12)) {
+                $ip = (string) inet_ntop(substr($bytes, 12));
+            }
+        }
+
         // GLOBAL_RANGE (PHP 8.2+) couvre aussi des plages que les deux autres options laissent passer,
         // par exemple 100.64.0.0/10 (réseaux d'opérateurs) ou 192.0.0.0/24.
         $flags = FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE | FILTER_FLAG_GLOBAL_RANGE;

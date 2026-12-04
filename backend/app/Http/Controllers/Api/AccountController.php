@@ -9,6 +9,7 @@ use App\Http\Resources\FindingResource;
 use App\Http\Resources\OrganizationResource;
 use App\Http\Resources\ProfileResource;
 use App\Http\Resources\ScanResource;
+use App\Models\ErasureRequest;
 use App\Models\Organization;
 use App\Services\Mail\GoogleTokenRevoker;
 use Illuminate\Http\JsonResponse;
@@ -29,7 +30,11 @@ class AccountController extends Controller
     public function export(Request $request): JsonResponse
     {
         $user = $request->user()->load('profile', 'googleAccount');
-        $requests = $user->erasureRequests()->with('organization', 'events')->get();
+        // Mêmes relations que la page de détail : organisme, historique et vérifications d'effacement.
+        $requests = $user->erasureRequests()->with(ErasureRequest::DETAIL_RELATIONS)->get();
+        // Toutes ces demandes sont à $user, déjà chargé avec son profil : sans cela, chaque texte de relance
+        // (demande en délai dépassé) rechargeait l'utilisateur, son profil et son compte Google (N+1).
+        $requests->each(fn (ErasureRequest $erasureRequest) => $erasureRequest->setRelation('user', $user));
 
         $data = [
             'exported_at' => now()->toIso8601String(),

@@ -2,9 +2,7 @@
 
 namespace App\Models;
 
-use Database\Factories\ProfileFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -24,8 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['first_name', 'last_name', 'postal_address', 'phone', 'auto_scan'])]
 class Profile extends Model
 {
-    /** @use HasFactory<ProfileFactory> */
-    use HasFactory;
+    // Pas de factory : UserFactory crée déjà le profil (comme l'inscription), et user_id est unique.
 
     protected function casts(): array
     {

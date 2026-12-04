@@ -11,6 +11,7 @@ use App\Models\ErasureRequest;
 use App\Models\Finding;
 use App\Models\Scan;
 use App\Models\User;
+use App\Services\Scanner\Scanner;
 use App\Services\Web\UrlNormalizer;
 use Illuminate\Support\Facades\Queue;
 
@@ -63,6 +64,18 @@ describe('POST /api/scans', function () {
         $this->actingAs($user)->postJson('/api/scans')->assertConflict();
     });
 
+    it('ne bloque plus les recherches après un scan abandonné (worker arrêté)', function () {
+        Queue::fake();
+        $user = User::factory()->create();
+        $stuck = $user->scans()->create(['trigger' => ScanTrigger::Manual, 'status' => ScanStatus::Queued]);
+        Scan::whereKey($stuck->id)->toBase()->update(['created_at' => now()->subMinutes(31)]);
+
+        $this->actingAs($user)->postJson('/api/scans')->assertAccepted();
+
+        expect($stuck->fresh()->status)->toBe(ScanStatus::Failed)
+            ->and($stuck->fresh()->finished_at)->not->toBeNull();
+    });
+
     it('limite à 4 scans manuels par 30 jours', function () {
         Queue::fake();
         $user = User::factory()->create();
@@ -74,6 +87,37 @@ describe('POST /api/scans', function () {
             ->assertTooManyRequests()
             ->assertJsonPath('message', 'Limite de 4 recherches par mois atteinte.');
     });
+});
+
+it('marque en échec un scan abandonné quand la page relit la liste, et pas un scan récent', function () {
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    $stuck = $user->scans()->create(['trigger' => ScanTrigger::Manual, 'status' => ScanStatus::Running]);
+    $othersStuck = $other->scans()->create(['trigger' => ScanTrigger::Manual, 'status' => ScanStatus::Running]);
+    Scan::whereKey([$stuck->id, $othersStuck->id])->toBase()->update(['created_at' => now()->subMinutes(31)]);
+    $recent = $user->scans()->create(['trigger' => ScanTrigger::Manual, 'status' => ScanStatus::Queued]);
+    Scan::whereKey($recent->id)->toBase()->update(['created_at' => now()->subMinutes(29)]);
+
+    $this->actingAs($user)->getJson('/api/scans')
+        ->assertOk()
+        ->assertJsonPath('0.id', $recent->id)
+        ->assertJsonPath('0.status', 'queued')
+        ->assertJsonPath('1.status', 'failed');
+
+    // Seuls mes scans sont touchés par ma page.
+    expect($othersStuck->fresh()->status)->toBe(ScanStatus::Running);
+});
+
+it('ne relance pas un scan abandonné si le worker reprend son job plus tard', function () {
+    $user = User::factory()->create();
+    $stuck = $user->scans()->create(['trigger' => ScanTrigger::Manual, 'status' => ScanStatus::Queued]);
+    Scan::whereKey($stuck->id)->toBase()->update(['created_at' => now()->subHour()]);
+    Scan::failAbandoned();
+
+    (new RunScanJob($stuck))->handle(app(Scanner::class));
+
+    expect($stuck->fresh()->status)->toBe(ScanStatus::Failed)
+        ->and($stuck->fresh()->started_at)->toBeNull();
 });
 
 it('ne montre que mes scans et mes résultats', function () {
@@ -181,7 +225,11 @@ it('propose des vérifications guidées sans contacter les sites', function () {
     $user = User::factory()->create();
     $user->profile->update(['first_name' => 'Camille', 'last_name' => 'Martin']);
     // Ajouté par un utilisateur : pas dans la liste de référence, donc jamais proposé aux autres.
-    organization(['name' => 'Annuaire ajouté', 'domain' => 'ajoute.fr', 'category' => OrganizationCategory::Directory, 'created_by' => User::factory()->create()->id]);
+    organization(['name' => 'Annuaire ajouté', 'domain' => 'ajoute.fr', 'category' => OrganizationCategory::Directory, 'created_by' => User::factory()->create()->id, 'user_created' => true]);
+    // Même chose quand son auteur a supprimé son compte (created_by repasse alors à null).
+    $author = User::factory()->create();
+    organization(['name' => 'Forum ajouté', 'domain' => 'forum-ajoute.fr', 'category' => OrganizationCategory::Forum, 'created_by' => $author->id, 'user_created' => true]);
+    $author->delete();
 
     $this->actingAs($user)->getJson('/api/guided-checks')
         ->assertOk()
@@ -220,7 +268,7 @@ it('fige le nom et le téléphone recherchés pendant 30 jours après une recher
     $user->scans()->create(['trigger' => ScanTrigger::Manual]);
 
     // Changer de nom ou ajouter un téléphone : refusé, et rien n'est enregistré.
-    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Jean', 'last_name' => 'Dupont', 'phone' => '06 99 99 99 99'])
+    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Jean', 'last_name' => 'Dupont', 'phone' => '06 39 98 99 99'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['first_name', 'last_name', 'phone']);
     expect($user->profile->fresh()->fullName())->toBe('Camille Martin');
@@ -242,7 +290,7 @@ it('laisse corriger son identité tant qu\'aucune recherche n\'a été lancée �
     // Un scan mensuel automatique ne fige rien (sinon l'option bloquerait le profil en permanence).
     $user->scans()->create(['trigger' => ScanTrigger::Scheduled]);
 
-    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Camille', 'last_name' => 'Martin', 'phone' => '06 00 00 00 00'])
+    $this->actingAs($user)->putJson('/api/profile', ['first_name' => 'Camille', 'last_name' => 'Martin', 'phone' => '06 39 98 00 00'])
         ->assertOk()
-        ->assertJson(['first_name' => 'Camille', 'phone' => '06 00 00 00 00']);
+        ->assertJson(['first_name' => 'Camille', 'phone' => '06 39 98 00 00']);
 });

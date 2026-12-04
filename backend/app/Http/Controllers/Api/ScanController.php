@@ -16,6 +16,10 @@ class ScanController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
+        // La page relit cette liste toutes les 3 s tant que le dernier scan est actif : un scan abandonné
+        // passe en échec ici, ce qui arrête la relecture.
+        Scan::failAbandoned($request->user());
+
         return ScanResource::collection($request->user()->scans()->latest()->latest('id')->limit(10)->get());
     }
 
@@ -40,6 +44,7 @@ class ScanController extends Controller
         abort_unless($lock->get(), 409, 'Une recherche est déjà en cours de lancement.');
 
         try {
+            Scan::failAbandoned($user);
             abort_if($user->scans()->active()->exists(), 409, 'Une recherche est déjà en cours.');
 
             $limit = (int) config(config('app.demo') ? 'scanner.scan.demo_monthly_limit' : 'scanner.scan.monthly_limit');

@@ -23,6 +23,16 @@ describe('Page « Ce que nous faisons de vos données »', () => {
     expect(screen.queryByRole('link', { name: 'Tableau de bord' })).not.toBeInTheDocument()
   })
 
+  it('décrit le scanner, ses destinataires et les vraies durées de conservation', async () => {
+    vi.mocked(authApi.fetchUser).mockResolvedValue(null)
+    renderWithProviders(<App />, { route: '/privacy' })
+
+    expect(await screen.findByRole('heading', { name: 'La recherche de vos données en ligne' })).toBeInTheDocument()
+    expect(screen.getByText(/API Recherche d'entreprises/)).toBeInTheDocument()
+    expect(screen.getByText(/supprimés 6 mois après votre décision/)).toBeInTheDocument()
+    expect(screen.getByText(/Historique des recherches : supprimé 12 mois/)).toBeInTheDocument()
+  })
+
   it('garde le menu habituel pour un utilisateur connecté', async () => {
     vi.mocked(authApi.fetchUser).mockResolvedValue({ id: 1, name: 'Camille Martin', email: 'camille@exemple.test', email_verified: true, google_email: null })
     renderWithProviders(<App />, { route: '/privacy' })

@@ -40,8 +40,11 @@ final class RobotsTxt
             $field = strtolower($field);
 
             if ($field === 'user-agent') {
+                // Seul le nom du robot compte ("EffaceMoiBot/2.0" -> "effacemoibot"). Une valeur vide ne désigne personne.
+                $agent = strtolower((string) strtok($value, '/ '));
+                $named = $agent === '' ? [] : [$agent];
                 // Plusieurs lignes User-agent consécutives partagent le même groupe de règles.
-                $agents = $lastWasAgent ? [...$agents, strtolower($value)] : [strtolower($value)];
+                $agents = $lastWasAgent ? [...$agents, ...$named] : $named;
                 $lastWasAgent = true;
 
                 continue;
@@ -49,6 +52,11 @@ final class RobotsTxt
             $lastWasAgent = false;
 
             if (($field === 'allow' || $field === 'disallow') && $agents !== []) {
+                // Le groupe existe dès sa première règle, même vide : « User-agent: EffaceMoiBot » suivi de
+                // « Disallow: » nous autorise tout, sans retomber sur les interdictions du groupe "*".
+                foreach ($agents as $agent) {
+                    $groups[$agent] ??= [];
+                }
                 // "Disallow:" vide signifie "tout est autorisé" : on ne l'enregistre pas.
                 if ($value === '') {
                     continue;
@@ -59,12 +67,11 @@ final class RobotsTxt
             }
         }
 
-        // Le groupe qui nous nomme explicitement prime sur le groupe générique "*".
+        // Le groupe qui nous nomme explicitement prime sur le groupe générique "*". La comparaison est exacte
+        // (RFC 9309) : "User-agent: bot" ou un agent vide ne visent pas EffaceMoiBot.
         $token = strtolower($robotsToken);
-        foreach ($groups as $agent => $rules) {
-            if ($agent !== '*' && str_contains($token, $agent)) {
-                return new self($rules);
-            }
+        if (isset($groups[$token])) {
+            return new self($groups[$token]);
         }
 
         return new self($groups['*'] ?? []);
@@ -91,12 +98,43 @@ final class RobotsTxt
         return $allowed;
     }
 
+    /**
+     * Comparaison sans expression régulière : une règle écrite par le site ("/*a*a*a…b") pouvait épuiser
+     * la limite de retour arrière de PCRE ; preg_match renvoyait alors false et la règle Disallow était
+     * ignorée. Ici, on ne revient qu'au dernier "*" vu : au pire longueur de la règle × longueur de l'URL.
+     */
     private function matches(string $pattern, string $target): bool
     {
         $anchored = str_ends_with($pattern, '$');
-        $pattern = $anchored ? substr($pattern, 0, -1) : $pattern;
-        $regex = '#^'.str_replace('\*', '.*', preg_quote($pattern, '#')).($anchored ? '$' : '').'#';
+        // Sans "$" final, la règle est un préfixe : comme si elle finissait par "*".
+        $pattern = $anchored ? substr($pattern, 0, -1) : $pattern.'*';
 
-        return preg_match($regex, $target) === 1;
+        $p = 0;
+        $t = 0;
+        $star = -1;
+        $resume = 0;
+        $patternLength = strlen($pattern);
+        $targetLength = strlen($target);
+
+        while ($t < $targetLength) {
+            if ($p < $patternLength && $pattern[$p] === '*') {
+                $star = $p++;
+                $resume = $t;
+            } elseif ($p < $patternLength && $pattern[$p] === $target[$t]) {
+                $p++;
+                $t++;
+            } elseif ($star !== -1) {
+                // Échec après un "*" : il avale un caractère de plus, et on reprend juste après lui.
+                $p = $star + 1;
+                $t = ++$resume;
+            } else {
+                return false;
+            }
+        }
+        while ($p < $patternLength && $pattern[$p] === '*') {
+            $p++;
+        }
+
+        return $p === $patternLength;
     }
 }

@@ -1,10 +1,13 @@
-import { screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import * as requestsApi from '../../api/requests'
 import { makeRequest, renderWithProviders } from '../../test/utils'
 import type { RequestAction } from '../../types/api'
 import { RequestActions } from './RequestActions'
+import { ResponseForm } from './ResponseForm'
 
 vi.mock('../../api/requests', async (importOriginal) => ({
   // On garde complaintPdfUrl (simple fonction) et on remplace les appels HTTP.
@@ -35,6 +38,24 @@ describe('Actions de la page de détail selon le statut', () => {
 
     const options = screen.getAllByRole('option').map((o) => o.getAttribute('value'))
     expect(options).toEqual(['accepted', 'refused'])
+  })
+
+  it('après une prolongation, ne renvoie pas une réponse qui n\'est plus permise', async () => {
+    vi.mocked(requestsApi.recordResponse).mockResolvedValue(makeRequest({ status: 'extended' }))
+    const user = userEvent.setup()
+    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    const { rerender } = render(
+      <ResponseForm request={makeRequest({ status: 'sent', response_outcomes: ['accepted', 'refused', 'extended'] })} />,
+      { wrapper },
+    )
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Réponse reçue' }), 'extended')
+    // Le back a enregistré la prolongation : "extended" ne fait plus partie des réponses possibles.
+    rerender(<ResponseForm request={makeRequest({ status: 'extended', response_outcomes: ['accepted', 'refused'] })} />)
+    await user.click(screen.getByRole('button', { name: 'Enregistrer la réponse' }))
+
+    expect(requestsApi.recordResponse).toHaveBeenLastCalledWith(42, 'accepted', '')
   })
 
   it('délai dépassé (canal manuel) : affiche le texte de relance à copier', () => {
@@ -88,5 +109,16 @@ describe('Actions de la page de détail selon le statut', () => {
 
     expect(confirm).toHaveBeenCalled()
     expect(requestsApi.deleteRequest).not.toHaveBeenCalled()
+  })
+
+  it('relance manuelle : dit quand le navigateur refuse la copie, au lieu de ne rien faire', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('Permission refusée'))
+    renderActions(['reminder', 'delete'], { status: 'overdue', channel: 'manual', reminder: { subject: 'Relance', body: 'Texte' } })
+
+    await user.click(screen.getByRole('button', { name: 'Copier la relance' }))
+
+    expect(await screen.findByText(/Copie impossible dans ce navigateur/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copier la relance' })).toBeInTheDocument()
   })
 })

@@ -2,12 +2,12 @@
 
 namespace App\Jobs;
 
+use App\Enums\Channel;
 use App\Enums\EventType;
 use App\Enums\RequestStatus;
 use App\Models\ErasureRequest;
 use App\Services\DeadlineCalculator;
 use App\Services\LetterGenerator;
-use App\Services\Letters\LetterData;
 use App\Services\Mail\GoogleAccountDisconnectedException;
 use App\Services\Mail\MailSender;
 use App\Services\Mail\MailSendingFailedException;
@@ -81,9 +81,12 @@ class SendErasureRequestJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        [$subject, $body] = $this->kind === self::REMINDER
-            ? $this->reminderLetter($request, $letters)
-            : [$request->subject, $request->body];
+        if ($this->kind === self::REMINDER) {
+            $reminder = $letters->reminderFor($request);
+            [$subject, $body] = [$reminder->subject, $reminder->body];
+        } else {
+            [$subject, $body] = [$request->subject, $request->body];
+        }
 
         try {
             $messageId = $sender->send($request->user, $request->organization->privacy_email, $subject, $body);
@@ -151,20 +154,20 @@ class SendErasureRequestJob implements ShouldBeUnique, ShouldQueue
         ErasureRequest::query()->whereKey($request->id)->update(['sending_started_at' => null]);
     }
 
+    /**
+     * Le brouillon reste modifiable tant que le worker n'est pas passé : on revérifie qu'il doit toujours
+     * partir par Gmail (canal repassé en manuel, organisme changé pour un autre sans adresse fiable…).
+     * Même contrôle pour une relance : l'adresse de l'organisme a pu être retirée ou ne plus être fiable
+     * depuis la mise en file (sans adresse, l'envoi plantait sur une adresse vide).
+     */
     private function stillRelevant(ErasureRequest $request): bool
     {
-        return $this->kind === self::REMINDER
+        $status = $this->kind === self::REMINDER
             ? $request->status === RequestStatus::Overdue
             : $request->isDraft();
-    }
 
-    /**
-     * @return array{0: string, 1: string}
-     */
-    private function reminderLetter(ErasureRequest $request, LetterGenerator $letters): array
-    {
-        $letter = $letters->reminder(LetterData::fromRequest($request), $request->sent_at, $request->due_at);
-
-        return [$letter->subject, $letter->body];
+        return $status
+            && $request->channel === Channel::Gmail
+            && $request->organization->acceptsGmailFrom($request->user);
     }
 }

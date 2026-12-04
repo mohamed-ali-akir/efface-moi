@@ -51,7 +51,7 @@ Le cahier des charges complet est dans [docs/V2.md](docs/V2.md).
 | Back | Laravel 13 (API REST), Sanctum (SPA : cookies + CSRF), Socialite (OAuth Google), dompdf |
 | Données | MySQL en production, SQLite en développement et en mémoire pour les tests |
 | Asynchrone | File d'attente Laravel (driver `database`), planificateur Laravel (cron) |
-| Tests | Pest (back, 318 tests), Vitest + React Testing Library (front, 59 tests) ; aucun test n'accède au réseau |
+| Tests | Pest (back, 378 tests), Vitest + React Testing Library (front, 69 tests) ; aucun test ne sort de la machine (seul le client HTTP du scanner est essayé en vraie requête, vers un petit serveur local) |
 | Qualité | Larastan (PHPStan niveau 6), Pint, ESLint, TypeScript strict |
 | CI | GitHub Actions : Pint, Larastan, Pest (SQLite et MySQL 8.4), tsc, ESLint, Vitest, build Vite, failles connues des dépendances (`composer audit`, `npm audit`) |
 
@@ -115,9 +115,9 @@ En développement, les e-mails de l'application (vérification, alertes de déla
 ### Tests
 
 ```bash
-cd backend; vendor/bin/pest           # 318 tests
+cd backend; vendor/bin/pest           # 378 tests
 cd backend; vendor/bin/phpstan analyse --memory-limit=1G
-cd frontend; npm test                 # 59 tests
+cd frontend; npm test                 # 69 tests
 cd frontend; npm run typecheck; npm run lint; npm run build
 ```
 
@@ -185,7 +185,7 @@ En résumé :
 - `php artisan migrate --force` puis `php artisan db:seed --class=OrganizationSeeder --force`.
 - Worker permanent (systemd ou Supervisor) : `php artisan queue:work --tries=3 --timeout=650` (un scan peut durer
   jusqu'à 10 minutes ; `DB_QUEUE_RETRY_AFTER=700` doit rester supérieur à ce délai, un test le vérifie).
-- Recherche web : `SEARCH_PROVIDER=searxng` et `SEARXNG_URL` (voir ci-dessous). Sans cela, le scanner n'utilise que le registre des entreprises.
+- Recherche web : `SEARCH_PROVIDER=searxng` et `SEARXNG_URL` (voir « Configurer la recherche web du scanner » plus haut). Sans cela, le scanner n'utilise que le registre des entreprises.
 - Cron : `* * * * * cd /var/www/rgpd-app/backend && php artisan schedule:run >> /dev/null 2>&1`.
 - Front : `cd frontend && npm ci && npm run build` (Nginx sert `frontend/dist`).
 
@@ -215,14 +215,16 @@ L'application applique à ses propres utilisateurs les principes qu'elle les aid
 - **Effacement** : la suppression du compte supprime en cascade profil, demandes, historique et compte Google, et révoque
   le jeton chez Google.
 - **Accès et portabilité** : export JSON de toutes ses données (art. 15 et 20).
-- **Conservation limitée** : demandes clôturées supprimées automatiquement 12 mois après leur clôture ; jetons de
+- **Conservation limitée** : demandes clôturées supprimées automatiquement 12 mois après leur clôture, historique des
+  recherches du scanner 12 mois après chaque recherche, résultats écartés 6 mois après la décision ; jetons de
   réinitialisation du mot de passe expirés purgés chaque jour (`auth:clear-resets`).
 - **Pas de données personnelles dans les journaux** : les messages d'erreur et les sorties de commandes n'en contiennent
   pas, et la file d'attente ne stocke que l'identifiant de la demande.
 - **Scanner limité au titulaire du compte** : le scanner ne cherche que l'identité du profil (pas de champ de recherche
   libre), avec un e-mail vérifié et 4 recherches par mois au maximum. Le nom du profil est déclaratif (l'application ne
   contrôle pas de pièce d'identité) : pour qu'il ne serve pas à chercher quelqu'un d'autre, le nom et le téléphone sont
-  figés pendant 30 jours après une recherche. Titres et extraits des résultats sont chiffrés, et les résultats écartés
+  figés pendant 30 jours après une recherche lancée à la main (pas après le scan mensuel automatique, sinon un
+  utilisateur qui l'a activé ne pourrait plus jamais les corriger). Titres et extraits des résultats sont chiffrés, et les résultats écartés
   sont supprimés 6 mois après la décision.
 - Une page « Ce que nous faisons de vos données » est accessible dans l'application.
 
@@ -256,3 +258,7 @@ L'application applique à ses propres utilisateurs les principes qu'elle les aid
   les données ne sont publiées nulle part. Les homonymes restent possibles, d'où la confirmation manuelle.
 - La vérification de l'effacement compare le texte de la page : une donnée affichée en image ou chargée en JavaScript
   n'est pas détectée (le résultat est alors « absent » ; l'utilisateur garde la main).
+- La connexion est limitée à 6 essais par minute par adresse IP **et** par adresse e-mail, contre la force brute
+  répartie sur plusieurs IP. Revers : quelqu'un qui connaît l'adresse d'un compte peut, en enchaînant les mauvais mots
+  de passe, en bloquer la connexion tant qu'il continue (le blocage cesse au plus une minute après son dernier essai). Le
+  compte n'est ni verrouillé ni modifié, et le mot de passe n'est pas exposé.

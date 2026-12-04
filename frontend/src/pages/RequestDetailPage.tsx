@@ -14,6 +14,7 @@ import { deadlineText, formatDate } from '../lib/dates'
 import { errorMessage } from '../lib/errors'
 import { DATA_TYPE_LABELS, KIND_LABELS, LEGAL_GROUND_LABELS } from '../lib/labels'
 import { countSendFailures, type SendNavigationState } from '../features/requests/sending'
+import { useWaitTimedOut, WAIT_TIMEOUT_MS, type SendStart, type VerifyStart } from '../features/requests/verifyWait'
 
 export function RequestDetailPage() {
   // useParams lit les paramètres de l'URL : /requests/:id → { id: "12" }
@@ -23,21 +24,25 @@ export function RequestDetailPage() {
   /*
    * Envoi Gmail en cours : le worker envoie en arrière-plan. On mémorise le nombre d'échecs
    * présents au moment de l'envoi (null = pas d'envoi en cours). Tant que la demande est en
-   * brouillon et qu'aucun nouvel échec n'apparaît, on relit la demande toutes les 2 secondes.
+   * brouillon et qu'aucun nouvel échec n'apparaît, on relit la demande toutes les 2 secondes,
+   * pendant 2 minutes au plus : si le worker est arrêté, la page n'interroge pas le serveur sans fin.
    * Valeur initiale : transmise par l'assistant via l'état de navigation.
    */
-  const [failuresAtSend, setFailuresAtSend] = useState<number | null>(
-    (location.state as SendNavigationState | null)?.failuresAtSend ?? null,
-  )
+  const [sendStarted, setSendStarted] = useState<SendStart | null>(() => {
+    const failuresAtSend = (location.state as SendNavigationState | null)?.failuresAtSend
+    return failuresAtSend === undefined ? null : { failuresBefore: failuresAtSend, at: Date.now() }
+  })
+  const sendTimedOut = useWaitTimedOut(sendStarted)
   /*
    * Vérification d'effacement lancée à la main : même principe, on attend qu'une nouvelle vérification
-   * apparaisse. Limite de 2 minutes : si le worker est arrêté, la page n'interroge pas le serveur sans fin.
+   * apparaisse, 2 minutes au plus.
    */
-  const [verifyStarted, setVerifyStarted] = useState<{ checksBefore: number; at: number } | null>(null)
+  const [verifyStarted, setVerifyStarted] = useState<VerifyStart | null>(null)
+  const verifyTimedOut = useWaitTimedOut(verifyStarted)
 
   const query = useRequest(id, (r) => {
-    const sending = failuresAtSend !== null && r.status === 'draft' && countSendFailures(r) <= failuresAtSend
-    const verifying = verifyStarted !== null && r.checks.length <= verifyStarted.checksBefore && Date.now() - verifyStarted.at < 120_000
+    const sending = sendStarted !== null && r.status === 'draft' && countSendFailures(r) <= sendStarted.failuresBefore && Date.now() - sendStarted.at < WAIT_TIMEOUT_MS
+    const verifying = verifyStarted !== null && r.checks.length <= verifyStarted.checksBefore && Date.now() - verifyStarted.at < WAIT_TIMEOUT_MS
     return sending || verifying
   })
   const request = query.data
@@ -45,11 +50,17 @@ export function RequestDetailPage() {
   if (query.isPending) return <Spinner />
   if (query.isError || !request) return <Alert tone="error">{errorMessage(query.error)}</Alert>
 
-  const sendFailed = failuresAtSend !== null && countSendFailures(request) > failuresAtSend
-  const sending = failuresAtSend !== null && request.status === 'draft' && !sendFailed
+  const sendFailed = sendStarted !== null && countSendFailures(request) > sendStarted.failuresBefore
+  // Ni envoyée ni en échec depuis le lancement : en cours, puis « sans réponse » après le délai.
+  const sendPending = sendStarted !== null && request.status === 'draft' && !sendFailed
+  const sending = sendPending && !sendTimedOut
+  const sendStalled = sendPending && sendTimedOut
 
   const waiting = request.status === 'sent' || request.status === 'extended'
-  const verifying = verifyStarted !== null && request.checks.length <= verifyStarted.checksBefore
+  // Aucune nouvelle vérification depuis le lancement : en cours, puis « sans réponse » après le délai.
+  const noNewCheck = verifyStarted !== null && request.checks.length <= verifyStarted.checksBefore
+  const verifying = noNewCheck && !verifyTimedOut
+  const verifyStalled = noNewCheck && verifyTimedOut
 
   return (
     <>
@@ -72,6 +83,12 @@ export function RequestDetailPage() {
 
       <div className="space-y-6">
         {sending && <Alert tone="info">Envoi en cours depuis Gmail…</Alert>}
+        {sendStalled && (
+          <Alert tone="warning">
+            L'envoi n'est pas encore confirmé au bout de 2 minutes : il attend peut-être son tour ou un nouvel essai. Rechargez la
+            page plus tard avant de renvoyer.
+          </Alert>
+        )}
         {sendFailed && request.status === 'draft' && (
           <Alert tone="error" title="L'envoi a échoué">
             Consultez l'historique ci-dessous. Si Gmail a été déconnecté, reconnectez-le dans les{' '}
@@ -116,12 +133,13 @@ export function RequestDetailPage() {
         </Card>
 
         {request.status === 'draft' ? (
-          <DraftEditor request={request} onSent={(sent) => setFailuresAtSend(countSendFailures(sent))} />
+          <DraftEditor request={request} onSent={(sent) => setSendStarted({ failuresBefore: countSendFailures(sent), at: Date.now() })} />
         ) : (
           <>
             <VerificationPanel
               request={request}
               waiting={verifying}
+              stalled={verifyStalled}
               onStarted={(checksBefore) => setVerifyStarted({ checksBefore, at: Date.now() })}
             />
             <RequestActions request={request} />

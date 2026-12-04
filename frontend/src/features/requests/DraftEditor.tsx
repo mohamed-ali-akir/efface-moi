@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Checkbox, InputField, TextareaField } from '../../components/ui/Field'
 import { gmailPossible } from '../../lib/channels'
+import { copyText } from '../../lib/clipboard'
 import { todayIsoDate } from '../../lib/dates'
 import { errorMessage } from '../../lib/errors'
 import { LEGAL_GROUNDS, LEGAL_GROUND_LABELS } from '../../lib/labels'
@@ -37,7 +38,8 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
   const isErasure = request.kind === 'erasure'
   const hasDetails = request.kind === 'rectification' || request.kind === 'restriction'
   const [sentAt, setSentAt] = useState(todayIsoDate())
-  const [copied, setCopied] = useState(false)
+  // null : pas encore copié ; false : le navigateur a refusé la copie.
+  const [copied, setCopied] = useState<boolean | null>(null)
 
   const {
     register,
@@ -67,8 +69,7 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
 
   const copyLetter = async () => {
     const { subject, body } = getValues()
-    await navigator.clipboard.writeText(`${subject}\n\n${body}`)
-    setCopied(true)
+    setCopied(await copyText(`${subject}\n\n${body}`))
   }
 
   const organization = request.organization
@@ -134,6 +135,7 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
               {copied ? 'Lettre copiée' : 'Copier la lettre'}
             </Button>
           </div>
+          {copied === false && <p className="text-sm text-amber-800">Copie impossible dans ce navigateur : sélectionnez le texte ci-dessus.</p>}
         </form>
       </Card>
 

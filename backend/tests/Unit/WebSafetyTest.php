@@ -26,7 +26,15 @@ describe('UrlGuard (protection SSRF)', function () {
         'nom qui pointe vers le réseau interne' => ['https://piege.exemple.test/', ['piege.exemple.test' => ['10.0.0.5']]],
         'une seule IP interne suffit' => ['https://mixte.exemple.test/', ['mixte.exemple.test' => ['93.184.215.14', '10.0.0.5']]],
         'plage opérateur (100.64/10)' => ['http://100.64.0.1/'],
+        'NAT64 vers localhost' => ['http://[64:ff9b::7f00:1]/'],
+        'NAT64 vers le réseau privé, via le DNS' => ['https://nat.exemple.test/', ['nat.exemple.test' => ['64:ff9b::a00:5']]],
+        'NAT64 d\'usage local' => ['http://[64:ff9b:1::808:808]/'],
+        'IPv4 « compatible » (::/96)' => ['http://[::a00:1]/'],
     ]);
+
+    it('accepte une passerelle NAT64 vers une IPv4 publique', function () {
+        expect((new UrlGuard(new FakeHostResolver))->isPublic('64:ff9b::808:808'))->toBeTrue();
+    });
 
     it('refuse les schémas, ports et identifiants non autorisés', function (string $url) {
         (new UrlGuard(new FakeHostResolver))->check($url);
@@ -93,11 +101,56 @@ describe('RobotsTxt', function () {
         'pdf suivi d\'un paramètre' => ['/docs/cv.pdf?v=2', true],
     ]);
 
+    it('compare les jokers comme la norme', function (string $rule, string $path, bool $matches) {
+        expect(RobotsTxt::parse("User-agent: *\nDisallow: {$rule}", 'EffaceMoiBot')->allows('https://exemple.test'.$path))
+            ->toBe(! $matches);
+    })->with([
+        'préfixe' => ['/fish', '/fish.html', true],
+        'préfixe, casse différente' => ['/fish', '/Fish.asp', false],
+        'joker au milieu' => ['/*.php', '/dossier/index.php?x=1', true],
+        'joker sans correspondance' => ['/*.php', '/dossier/', false],
+        'ancre de fin' => ['/*.php$', '/index.php', true],
+        'ancre de fin, suite en trop' => ['/*.php$', '/index.php5', false],
+        'jokers répétés' => ['/a**b', '/axxb', true],
+        '$ au milieu, pris à la lettre' => ['/a$b', '/a$b', true],
+    ]);
+
+    it('applique une règle à jokers multiples sans l\'ignorer sur une longue URL', function () {
+        // Avec l'ancienne expression régulière, preg_match échouait (retour arrière épuisé) et la page était lue.
+        $rule = '/'.str_repeat('*a', 30).'*b';
+        $robots = RobotsTxt::parse("User-agent: *\nDisallow: {$rule}", 'EffaceMoiBot');
+
+        expect($robots->allows('https://exemple.test/b'.str_repeat('a', 2000).'b'))->toBeFalse()
+            ->and($robots->allows('https://exemple.test/b'.str_repeat('a', 2000)))->toBeTrue();
+    });
+
     it('applique le groupe qui nous nomme plutôt que le groupe générique', function () {
         $rules = "User-agent: *\nDisallow:\n\nUser-agent: EffaceMoiBot\nDisallow: /annuaire/";
 
         expect(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.test/annuaire/x'))->toBeFalse()
             ->and(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.test/autre'))->toBeTrue();
+    });
+
+    it('suit un groupe qui nous nomme avec un « Disallow: » vide, sans retomber sur le groupe générique', function () {
+        $rules = "User-agent: *\nDisallow: /\n\nUser-agent: EffaceMoiBot\nDisallow:";
+
+        expect(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.test/page'))->toBeTrue()
+            ->and(RobotsTxt::parse($rules, 'AutreBot')->allows('https://exemple.test/page'))->toBeFalse();
+    });
+
+    it('ne prend pas pour lui un groupe à l\'agent vide ou qui ne le nomme qu\'en partie', function (string $agent) {
+        $rules = "User-agent: *\nDisallow: /\n\nUser-agent: {$agent}\nAllow: /";
+
+        expect(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.test/page'))->toBeFalse();
+    })->with([
+        'agent vide' => [''],
+        'morceau du nom' => ['bot'],
+    ]);
+
+    it('reconnaît son nom suivi d\'une version', function () {
+        $rules = "User-agent: *\nDisallow: /\n\nUser-agent: EffaceMoiBot/2.0\nAllow: /";
+
+        expect(RobotsTxt::parse($rules, 'EffaceMoiBot')->allows('https://exemple.test/page'))->toBeTrue();
     });
 
     it('gère plusieurs User-agent pour un même groupe', function () {

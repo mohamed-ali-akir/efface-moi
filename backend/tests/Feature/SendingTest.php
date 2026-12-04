@@ -5,6 +5,8 @@ use App\Http\Controllers\Api\ErasureRequestActionController;
 use App\Jobs\SendErasureRequestJob;
 use App\Models\ErasureRequest;
 use App\Models\User;
+use App\Services\DeadlineCalculator;
+use App\Services\LetterGenerator;
 use Illuminate\Support\Facades\Queue;
 
 /*
@@ -123,6 +125,40 @@ it('envoie une relance Gmail sans changer le statut', function () {
         ->and(fakeSender()->sent[0]['subject'])->toStartWith('Relance');
 });
 
+it('envoie par Gmail exactement la relance affichée sur la page de la demande', function () {
+    $user = verifiedUserWithGmail();
+    $request = ErasureRequest::factory()->for($user)->status(RequestStatus::Overdue, '-40 days', '-10 days')->create();
+    $shown = $this->actingAs($user)->getJson("/api/requests/{$request->id}")->assertOk()->json('reminder');
+
+    $this->actingAs($user)->postJson("/api/requests/{$request->id}/reminder")->assertAccepted();
+
+    expect(fakeSender()->sent[0]['subject'])->toBe($shown['subject'])
+        ->and(fakeSender()->sent[0]['body'])->toBe($shown['body']);
+});
+
+it('n\'envoie pas une relance Gmail si l\'adresse de l\'organisme a disparu ou n\'est plus fiable après la mise en file', function () {
+    Queue::fake();
+    $user = verifiedUserWithGmail();
+    $removed = ErasureRequest::factory()->for($user)->status(RequestStatus::Overdue, '-40 days', '-10 days')->create();
+    $untrusted = ErasureRequest::factory()->for($user)->status(RequestStatus::Overdue, '-40 days', '-10 days')->create();
+
+    $this->actingAs($user)->postJson("/api/requests/{$removed->id}/reminder")->assertAccepted();
+    $this->actingAs($user)->postJson("/api/requests/{$untrusted->id}/reminder")->assertAccepted();
+
+    // Avant le passage du worker : adresse retirée pour l'un, organisme devenu une saisie non vérifiée d'un autre compte pour l'autre.
+    $removed->organization->forceFill(['privacy_email' => null])->save();
+    $untrusted->organization->forceFill(['user_created' => true, 'verified_at' => null, 'created_by' => User::factory()->create()->id])->save();
+
+    foreach ([$removed, $untrusted] as $request) {
+        (new SendErasureRequestJob($request, SendErasureRequestJob::REMINDER))
+            ->handle(fakeSender(), app(DeadlineCalculator::class), app(LetterGenerator::class));
+    }
+
+    expect(fakeSender()->sent)->toBe([])
+        ->and($removed->events()->count())->toBe(0)
+        ->and($untrusted->events()->count())->toBe(0);
+});
+
 it('enregistre une relance manuelle', function () {
     $request = ErasureRequest::factory()->manual()->status(RequestStatus::Overdue, '-40 days', '-10 days')->create();
 
@@ -135,4 +171,19 @@ it('refuse une relance avant l\'échéance', function () {
     $request = ErasureRequest::factory()->manual()->status(RequestStatus::Sent)->create();
 
     $this->actingAs($request->user)->postJson("/api/requests/{$request->id}/reminder")->assertConflict();
+});
+
+it('n\'envoie pas par Gmail un brouillon repassé au canal manuel après la mise en file', function () {
+    Queue::fake();
+    $user = verifiedUserWithGmail();
+    $request = ErasureRequest::factory()->for($user)->create();
+
+    $this->actingAs($user)->postJson("/api/requests/{$request->id}/send")->assertAccepted();
+    $this->actingAs($user)->patchJson("/api/requests/{$request->id}", ['channel' => 'manual'])->assertOk();
+
+    // Le worker passe ensuite : la demande est restée un brouillon à envoyer soi-même.
+    (new SendErasureRequestJob($request))->handle(fakeSender(), app(DeadlineCalculator::class), app(LetterGenerator::class));
+
+    expect(fakeSender()->sent)->toBe([])
+        ->and($request->fresh()->status)->toBe(RequestStatus::Draft);
 });

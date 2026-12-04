@@ -17,7 +17,7 @@ function makeFinding(overrides: Partial<Finding> = {}): Finding {
     url: 'https://annuaire.test/camille',
     domain: 'annuaire.test',
     title: 'Camille Martin — Annuaire',
-    snippet: 'Camille Martin, 06 12 34 56 78',
+    snippet: 'Camille Martin, 06 39 98 12 34',
     meta: { verified: true },
     matched: ['name', 'phone'],
     confidence: 92,
