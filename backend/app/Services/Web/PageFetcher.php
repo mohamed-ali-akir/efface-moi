@@ -4,6 +4,7 @@ namespace App\Services\Web;
 
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
+use InvalidArgumentException;
 
 /**
  * Lit une page web pour le compte de l'utilisateur, en respectant :
@@ -47,7 +48,12 @@ class PageFetcher
 
             if (in_array($status, self::REDIRECT_STATUSES, true) && $response['location'] !== null) {
                 // Location peut être relative ("/nouvelle-page") : on la résout par rapport à l'URL courante.
-                $current = (string) UriResolver::resolve(new Uri($current), new Uri($response['location']));
+                // Une adresse malformée (crochet non fermé, port impossible) est refusée comme une URL dangereuse.
+                try {
+                    $current = (string) UriResolver::resolve(new Uri($current), new Uri($response['location']));
+                } catch (InvalidArgumentException) {
+                    throw new FetchException(FetchFailure::UnsafeUrl);
+                }
 
                 continue;
             }
@@ -65,12 +71,26 @@ class PageFetcher
             }
 
             $content = str_contains($type, 'text/plain')
-                ? ['title' => '', 'text' => trim((string) preg_replace('/\s+/u', ' ', $response['body']))]
+                ? ['title' => '', 'text' => $this->plainText($response['body'])]
                 : $this->extractor->extract($response['body']);
 
             return new FetchedPage($current, $status, $content['title'], $content['text']);
         }
 
         throw new FetchException(FetchFailure::TooManyRedirects);
+    }
+
+    /**
+     * Texte brut, espaces regroupés. Un fichier qui n'est pas en UTF-8 (Latin-1, Windows-1252) est
+     * converti d'abord : sinon preg_replace(/u) renvoyait null, le texte devenait vide, et une page
+     * qui contient encore les données passait pour « effacée ».
+     */
+    private function plainText(string $body): string
+    {
+        if (! mb_check_encoding($body, 'UTF-8')) {
+            $body = mb_convert_encoding($body, 'UTF-8', 'Windows-1252');
+        }
+
+        return trim((string) preg_replace('/\s+/u', ' ', $body));
     }
 }

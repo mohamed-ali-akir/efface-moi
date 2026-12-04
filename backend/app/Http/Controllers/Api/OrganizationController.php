@@ -32,10 +32,12 @@ class OrganizationController extends Controller
      */
     public function resolve(Request $request, OrganizationResolver $resolver): JsonResponse
     {
-        $request->validate(['url' => ['required', 'string', 'max:2048']]);
+        // On lit la valeur validée : un GET avec un corps JSON passait la validation, puis
+        // query('url') valait null (TypeError, erreur 500).
+        $url = $request->validate(['url' => ['required', 'string', 'max:2048']])['url'];
 
         try {
-            $result = $resolver->resolve($request->query('url'));
+            $result = $resolver->resolve($url);
         } catch (InvalidArgumentException) {
             return response()->json(['message' => 'URL invalide.', 'errors' => ['url' => ['URL invalide.']]], 422);
         }
@@ -51,6 +53,7 @@ class OrganizationController extends Controller
         $organization = new Organization($request->validated());
         // created_by n'est pas "fillable" : on le renseigne explicitement, jamais depuis la requête.
         $organization->created_by = $request->user()->id;
+        $organization->user_created = true;
         $organization->save();
 
         return (new OrganizationResource($organization))->response()->setStatusCode(201);

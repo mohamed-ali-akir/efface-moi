@@ -9,6 +9,8 @@ import { Spinner } from '../../components/ui/Spinner'
 import { applyServerErrors, errorMessage } from '../../lib/errors'
 import { profileSchema, type ProfileFormOutput, type ProfileFormValues } from '../../lib/schemas'
 import type { Profile } from '../../types/api'
+import { USER_KEY } from '../auth/useAuth'
+import { useIsDemo } from '../meta/useMeta'
 
 export function ProfileForm() {
   const profile = useQuery({ queryKey: ['profile'], queryFn: fetchProfile })
@@ -22,9 +24,14 @@ export function ProfileForm() {
 
 function ProfileFormFields({ profile }: { profile: Profile }) {
   const queryClient = useQueryClient()
+  const isDemo = useIsDemo()
   const save = useMutation({
     mutationFn: (input: ProfileFormOutput) => updateProfile(input),
-    onSuccess: (saved) => queryClient.setQueryData(['profile'], saved),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(['profile'], saved)
+      // Le nom affiché dans l'en-tête vient de /api/user : il suit le profil côté serveur, on le recharge.
+      return queryClient.invalidateQueries({ queryKey: USER_KEY })
+    },
   })
   const {
     register,
@@ -67,9 +74,13 @@ function ProfileFormFields({ profile }: { profile: Profile }) {
       </div>
       {save.isSuccess && <Alert tone="success">Profil enregistré.</Alert>}
       {save.isError && Object.keys(errors).length === 0 && <Alert tone="error">{errorMessage(save.error)}</Alert>}
-      <Button type="submit" loading={save.isPending}>
-        Enregistrer
-      </Button>
+      {isDemo ? (
+        <p className="text-sm text-slate-600">Le profil ne se modifie pas dans la démo (le compte est partagé par tous les visiteurs).</p>
+      ) : (
+        <Button type="submit" loading={save.isPending}>
+          Enregistrer
+        </Button>
+      )}
     </form>
   )
 }

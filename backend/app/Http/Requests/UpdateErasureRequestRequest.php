@@ -43,8 +43,12 @@ class UpdateErasureRequestRequest extends FormRequest
     {
         return [
             function (Validator $validator) {
-                if ($this->input('channel') === Channel::Gmail->value && $this->erasureRequest()->organization->privacy_email === null) {
-                    $validator->errors()->add('channel', 'Cet organisme n\'a pas d\'adresse e-mail de contact : envoyez la demande vous-même.');
+                if ($this->input('channel') !== Channel::Gmail->value) {
+                    return;
+                }
+                $refusal = $this->erasureRequest()->organization->gmailRefusalFor($this->user());
+                if ($refusal !== null) {
+                    $validator->errors()->add('channel', $refusal);
                 }
             },
         ];

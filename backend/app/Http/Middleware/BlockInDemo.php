@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Mode démo : bloque ce qui ferait sortir de la démo (créer de vrais comptes, connecter un vrai Gmail,
- * supprimer le compte de démo partagé par tous les visiteurs).
+ * supprimer ou modifier le profil du compte de démo partagé par tous les visiteurs).
  */
 class BlockInDemo
 {

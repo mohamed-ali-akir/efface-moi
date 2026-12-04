@@ -19,7 +19,10 @@ const OUTCOME_LABELS: Record<ResponseOutcome, string> = {
 export function ResponseForm({ request }: { request: ErasureRequestDetail }) {
   const record = useRecordResponse(request.id)
   // Seules les réponses autorisées dans le statut actuel sont proposées (calculées par le back).
-  const [outcome, setOutcome] = useState<ResponseOutcome>(request.response_outcomes[0])
+  const [chosen, setOutcome] = useState<ResponseOutcome>(request.response_outcomes[0])
+  // Après une réponse enregistrée (une prolongation par exemple), la liste change : un choix qui n'y est
+  // plus reviendrait au back en erreur 422, on repart alors sur la première réponse permise.
+  const outcome = request.response_outcomes.includes(chosen) ? chosen : request.response_outcomes[0]
   const [note, setNote] = useState('')
 
   const submit = (event: FormEvent) => {

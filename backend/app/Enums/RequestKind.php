@@ -13,11 +13,12 @@ enum RequestKind: string
     case Rectification = 'rectification'; // art. 16
     case Restriction = 'restriction';     // art. 18
 
+    /** Même libellé que KIND_LABELS du front (vérifié par tests/Unit/LabelsSyncTest.php). */
     public function label(): string
     {
         return match ($this) {
             self::Erasure => 'Effacement',
-            self::Access => 'Accès',
+            self::Access => 'Accès à mes données',
             self::Rectification => 'Rectification',
             self::Restriction => 'Limitation du traitement',
         };

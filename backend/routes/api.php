@@ -36,14 +36,16 @@ Route::get('/email/verify/{user}/{hash}', [EmailVerificationController::class, '
     ->name('verification.verify');
 
 // --- Utilisateurs connectés -------------------------------------------------
-Route::middleware('auth:sanctum')->group(function () {
+// Limiteur "authenticated" (AppServiceProvider) : 120 requêtes par minute et par compte.
+Route::middleware(['auth:sanctum', 'throttle:authenticated'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
         ->middleware('throttle:3,1');
 
     Route::get('/profile', [ProfileController::class, 'show']);
-    Route::put('/profile', [ProfileController::class, 'update']);
+    // Démo : le profil du compte partagé (l'identité qui signe toutes les lettres) ne se modifie pas.
+    Route::put('/profile', [ProfileController::class, 'update'])->middleware('not-in-demo');
 
     Route::get('/organizations/resolve', [OrganizationController::class, 'resolve']);
     Route::get('/organizations', [OrganizationController::class, 'index']);

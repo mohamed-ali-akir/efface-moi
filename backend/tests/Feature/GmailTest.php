@@ -165,9 +165,61 @@ describe('Connexion OAuth (GoogleAccountController)', function () {
         expect($user->fresh()->googleAccount)->toBeNull();
     });
 
+    it('refuse une adresse Google absente ou non vérifiée, sans révoquer l\'ancien jeton', function (array $attributes) {
+        config(['services.mail_sender' => 'gmail']);
+        Http::fake();
+        Socialite::fake('google', SocialiteUser::fake([
+            ...$attributes,
+            'refreshToken' => 'nouveau-jeton',
+            'approvedScopes' => [GoogleAccountController::GMAIL_SEND_SCOPE],
+        ]));
+        $user = verifiedUserWithGmail();
+
+        $this->actingAs($user)->get('/api/auth/google/callback?code=abc')->assertRedirect('/settings?google=error');
+
+        Http::assertNothingSent();
+        expect($user->fresh()->googleAccount->refresh_token)->toBe('fake-refresh-token');
+    })->with([
+        'sans adresse' => [['email' => null]],
+        'adresse vide' => [['email' => '']],
+        'adresse non vérifiée' => [['email' => 'autre@gmail.test', 'email_verified' => false]],
+    ]);
+
     it('gère l\'annulation sur l\'écran de Google', function () {
         $this->actingAs(User::factory()->create())->get('/api/auth/google/callback?error=access_denied')
             ->assertRedirect('/settings?google=denied');
+    });
+
+    it('révoque l\'ancien jeton quand on reconnecte une autre adresse Gmail', function () {
+        config(['services.mail_sender' => 'gmail']);
+        Http::fake(['https://oauth2.googleapis.com/revoke' => Http::response()]);
+        Socialite::fake('google', SocialiteUser::fake([
+            'email' => 'autre@gmail.test',
+            'refreshToken' => 'nouveau-jeton',
+            'approvedScopes' => [GoogleAccountController::GMAIL_SEND_SCOPE],
+        ]));
+        $user = verifiedUserWithGmail();
+
+        $this->actingAs($user)->get('/api/auth/google/callback?code=abc')->assertRedirect('/settings?google=connected');
+
+        Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://oauth2.googleapis.com/revoke' && $r['token'] === 'fake-refresh-token');
+        expect($user->fresh()->googleAccount->refresh_token)->toBe('nouveau-jeton');
+    });
+
+    it('ne révoque rien quand on reconnecte la même adresse Gmail', function () {
+        config(['services.mail_sender' => 'gmail']);
+        Http::fake();
+        Socialite::fake('google', SocialiteUser::fake([
+            'email' => 'Moi@gmail.test',
+            'refreshToken' => 'nouveau-jeton',
+            'approvedScopes' => [GoogleAccountController::GMAIL_SEND_SCOPE],
+        ]));
+        $user = verifiedUserWithGmail();
+
+        $this->actingAs($user)->get('/api/auth/google/callback?code=abc')->assertRedirect('/settings?google=connected');
+
+        Http::assertNothingSent();
+        expect($user->fresh()->googleAccount->refresh_token)->toBe('nouveau-jeton');
     });
 
     it('révoque le jeton chez Google à la déconnexion de Gmail', function () {

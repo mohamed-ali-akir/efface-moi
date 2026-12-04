@@ -2,6 +2,8 @@
 
 use App\Models\User;
 use App\Notifications\VerifyEmail;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 
 it('inscrit un utilisateur, crée son profil chiffré et envoie le lien de vérification', function () {
@@ -28,6 +30,24 @@ it('refuse une inscription invalide', function () {
     fromSpa()->postJson('/api/register', ['email' => 'pas-un-email', 'password' => 'court'])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['first_name', 'last_name', 'email', 'password']);
+});
+
+it('refuse à l\'inscription un mot de passe présent dans une fuite connue', function () {
+    $hash = strtoupper(sha1('motdepasse-solide'));
+    // Have I Been Pwned ne reçoit que le début de l'empreinte et renvoie les fins connues.
+    Http::fake(['api.pwnedpasswords.com/range/'.substr($hash, 0, 5) => Http::response(substr($hash, 5).':42')]);
+
+    fromSpa()->postJson('/api/register', [
+        'first_name' => 'Camille',
+        'last_name' => 'Martin',
+        'email' => 'camille@exemple.test',
+        'password' => 'motdepasse-solide',
+        'password_confirmation' => 'motdepasse-solide',
+    ])->assertUnprocessable()
+        ->assertJsonPath('errors.password.0', 'Ce mot de passe apparaît dans une fuite de données connue. Choisissez-en un autre.');
+
+    Http::assertSent(fn (HttpRequest $r) => ! str_contains($r->url(), 'motdepasse') && ! str_contains($r->url(), $hash));
+    expect(User::count())->toBe(0);
 });
 
 it('connecte un utilisateur avec les bons identifiants', function () {
@@ -112,3 +132,49 @@ it('compte les tentatives séparément pour chaque formulaire', function () {
     fromSpa()->postJson('/api/login', ['email' => 'x@exemple.test', 'password' => 'mauvais'])->assertTooManyRequests();
     fromSpa()->postJson('/api/forgot-password', ['email' => 'x@exemple.test'])->assertOk();
 });
+
+it('limite aussi les tentatives sur un même compte quand l\'adresse IP change à chaque essai', function () {
+    $user = User::factory()->create();
+
+    foreach (range(1, 6) as $attempt) {
+        fromSpa()->withServerVariables(['REMOTE_ADDR' => "203.0.113.{$attempt}"])
+            ->postJson('/api/login', ['email' => $user->email, 'password' => 'mauvais']);
+    }
+
+    // Septième essai depuis une IP jamais vue : bloqué quand même, même avec le bon mot de passe.
+    fromSpa()->withServerVariables(['REMOTE_ADDR' => '203.0.113.99'])
+        ->postJson('/api/login', ['email' => strtoupper($user->email), 'password' => 'password'])
+        ->assertTooManyRequests();
+    // Un autre compte depuis cette même IP reste accessible.
+    fromSpa()->withServerVariables(['REMOTE_ADDR' => '203.0.113.99'])
+        ->postJson('/api/login', ['email' => User::factory()->create()->email, 'password' => 'password'])
+        ->assertOk();
+});
+
+it('limite le nombre de requêtes d\'un utilisateur connecté', function () {
+    $user = User::factory()->create();
+
+    foreach (range(1, 120) as $request) {
+        $this->actingAs($user)->getJson('/api/user')->assertOk();
+    }
+
+    $this->actingAs($user)->getJson('/api/user')->assertTooManyRequests();
+    // Le compteur est propre à chaque compte.
+    $this->actingAs(User::factory()->create())->getJson('/api/user')->assertOk();
+});
+
+it('limite les téléchargements (export JSON et PDF de plainte)', function () {
+    $user = User::factory()->create();
+
+    foreach (range(1, 10) as $download) {
+        $this->actingAs($user)->get('/api/me/export')->assertOk();
+    }
+
+    $this->actingAs($user)->get('/api/me/export')->assertTooManyRequests();
+});
+
+it('refuse proprement (422, pas 500) un e-mail envoyé sous forme de tableau', function (string $uri) {
+    fromSpa()->postJson($uri, ['email' => ['camille@exemple.test'], 'password' => 'password'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('email');
+})->with(['/api/login', '/api/register', '/api/forgot-password', '/api/reset-password']);

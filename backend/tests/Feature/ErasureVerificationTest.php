@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Queue;
 function acceptedErasure(array $attributes = []): ErasureRequest
 {
     $user = User::factory()->create(['name' => 'Camille Martin']);
-    $user->profile->update(['first_name' => 'Camille', 'last_name' => 'Martin', 'phone' => '06 01 02 03 04']);
+    $user->profile->update(['first_name' => 'Camille', 'last_name' => 'Martin', 'phone' => '06 39 98 01 02']);
     $request = ErasureRequest::factory()->for($user)
         ->status(RequestStatus::Sent)
         ->create(['url' => 'https://annuaire.exemple.test/camille', 'data_types' => ['name', 'phone'], ...$attributes]);
@@ -69,10 +69,28 @@ it('valide l\'effacement quand la page ne contient plus les données', function 
     expect($request->fresh()->verification)->toBe(VerificationStatus::Cleared);
 });
 
+it('lit une page texte qui n\'est pas en UTF-8 au lieu de la croire vide', function () {
+    // Page texte en Windows-1252 : le texte devenait vide, et l'effacement était validé à tort.
+    Http::fake([
+        'annuaire.exemple.test/robots.txt' => Http::response('', 404),
+        'annuaire.exemple.test/camille' => Http::response(
+            mb_convert_encoding("MARTIN Camille, née à Orléans\nTél : 06.39.98.01.02", 'Windows-1252', 'UTF-8'),
+            200,
+            ['Content-Type' => 'text/plain; charset=windows-1252'],
+        ),
+    ]);
+    $request = acceptedErasure();
+
+    $check = app(ErasureVerifier::class)->verify($request);
+
+    expect($check->outcome->value)->toBe('present')
+        ->and($check->matched)->toBe(['name', 'phone']);
+});
+
 it('reprogramme puis alerte quand les données restent en ligne', function () {
     Notification::fake();
     $this->freezeTime();
-    pageServes('<h1>MARTIN Camille</h1><p>Tél : 06.01.02.03.04</p>');
+    pageServes('<h1>MARTIN Camille</h1><p>Tél : 06.39.98.01.02</p>');
     $request = acceptedErasure();
     $verifier = app(ErasureVerifier::class);
 
@@ -92,6 +110,8 @@ it('reprogramme puis alerte quand les données restent en ligne', function () {
         ->and($request->check_count)->toBe(4)
         ->and($request->availableActions())->toContain('complaint');
     Notification::assertSentToTimes($request->user, ErasureStillPresent::class, 1);
+    // Envoyée dans la transaction de verify() : elle ne doit partir qu'après le commit.
+    Notification::assertSentTo($request->user, ErasureStillPresent::class, fn (ErasureStillPresent $n) => $n->afterCommit === true);
 });
 
 it('ne permet la plainte après acceptation que si les données sont toujours en ligne', function () {
@@ -153,6 +173,22 @@ it('met en file les vérifications dues, et seulement elles', function () {
 
     Queue::assertPushed(VerifyErasureJob::class, 1);
     Queue::assertPushed(VerifyErasureJob::class, fn ($job) => $job->erasureRequest->is($due));
+});
+
+it('ne relit plus la page d\'une demande clôturée par l\'utilisateur', function () {
+    Queue::fake();
+    $closed = acceptedErasure();
+    $closed->transitionTo(RequestStatus::Closed);
+    $closed->forceFill(['next_check_at' => now()->subMinute()])->save();
+
+    $this->artisan('requests:verify-erasures')->assertSuccessful();
+    Queue::assertNothingPushed();
+
+    // Job déjà en file au moment de la clôture : il s'arrête sans lire la page.
+    Http::fake();
+    (new VerifyErasureJob($closed))->handle(app(ErasureVerifier::class));
+    Http::assertNothingSent();
+    expect($closed->checks()->count())->toBe(0);
 });
 
 it('lance une vérification manuelle, au plus une par heure', function () {

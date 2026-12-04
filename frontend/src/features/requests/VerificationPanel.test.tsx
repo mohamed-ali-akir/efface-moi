@@ -42,6 +42,15 @@ describe('Vérification de l\'effacement', () => {
     expect(onStarted).toHaveBeenCalledWith(0)
   })
 
+  it('vérification restée sans résultat : le dit et rend le bouton', () => {
+    const request = makeRequest({ ...accepted, verification: 'pending' })
+    renderWithProviders(<VerificationPanel request={request} onStarted={vi.fn()} waiting={false} stalled />)
+
+    expect(screen.queryByText('Vérification en cours…')).not.toBeInTheDocument()
+    expect(screen.getByText(/pas donné de résultat au bout de 2 minutes/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Vérifier maintenant' })).toBeEnabled()
+  })
+
   it('pas de bouton quand le serveur ne propose pas l\'action (délai entre deux vérifications)', () => {
     renderWithProviders(<VerificationPanel request={makeRequest({ status: 'accepted', available_actions: [], verification: 'cleared' })} onStarted={vi.fn()} waiting={false} />)
 

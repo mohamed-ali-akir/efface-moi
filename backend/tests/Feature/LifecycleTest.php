@@ -96,6 +96,26 @@ describe('plainte CNIL', function () {
             ->assertHeader('content-type', 'application/pdf');
     });
 
+    it('décrit la situation réelle dans le dossier : refus, délai dépassé ou données toujours en ligne', function (array $path, array $extraEvents, string $expected) {
+        $request = ErasureRequest::factory()->status(RequestStatus::Sent)->create();
+        foreach ($path as $status) {
+            $request->transitionTo($status);
+        }
+        foreach ($extraEvents as $event) {
+            $request->recordEvent($event);
+        }
+        $request->transitionTo(RequestStatus::Complaint);
+        $request->load('user.profile', 'organization', 'events');
+
+        $html = view('complaints.cnil', ['request' => $request, 'profile' => $request->user->profile, 'generatedAt' => now()])->render();
+
+        expect($html)->toContain('<td>'.e($expected).'</td>');
+    })->with([
+        'refus' => [[RequestStatus::Refused], [], 'Demande refusée par l\'organisme'],
+        'délai dépassé' => [[RequestStatus::Overdue], [], 'Aucune réponse dans le délai légal'],
+        'acceptée mais toujours en ligne' => [[RequestStatus::Accepted], [EventType::ErasureStillPresent], 'Effacement accepté par l\'organisme, mais les données sont toujours en ligne lors des vérifications'],
+    ]);
+
     it('refuse la plainte tant que la demande est en attente de réponse', function () {
         $request = ErasureRequest::factory()->status(RequestStatus::Sent)->create();
 

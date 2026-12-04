@@ -64,7 +64,16 @@
         @endif
         <tr><th>Envoyée le</th><td>{{ $request->sent_at?->timezone(config('app.display_timezone'))->locale('fr')->isoFormat('D MMMM YYYY') ?? '—' }} ({{ $request->channel->value === 'gmail' ? 'e-mail' : 'envoi par l\'utilisateur' }})</td></tr>
         <tr><th>Échéance de réponse</th><td>{{ $request->due_at?->timezone(config('app.display_timezone'))->locale('fr')->isoFormat('D MMMM YYYY') ?? '—' }} (art. 12.3)</td></tr>
-        <tr><th>Situation actuelle</th><td>{{ $request->events->contains('type', \App\Enums\EventType::ResponseRefused) ? 'Demande refusée par l\'organisme' : 'Aucune réponse dans le délai légal' }}</td></tr>
+        {{-- Trois cas de plainte (ErasureRequest::canFileComplaint) : refus, délai dépassé, ou effacement accepté
+             mais données toujours en ligne. Ce dernier cas était décrit à tort comme « aucune réponse ». --}}
+        @php
+            $situation = match (true) {
+                $request->events->contains('type', \App\Enums\EventType::ResponseRefused) => 'Demande refusée par l\'organisme',
+                $request->events->contains('type', \App\Enums\EventType::ErasureStillPresent) => 'Effacement accepté par l\'organisme, mais les données sont toujours en ligne lors des vérifications',
+                default => 'Aucune réponse dans le délai légal',
+            };
+        @endphp
+        <tr><th>Situation actuelle</th><td>{{ $situation }}</td></tr>
     </table>
 
     <h2>4. Chronologie</h2>

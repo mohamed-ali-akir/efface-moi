@@ -1,6 +1,7 @@
 import { lazy } from 'react'
 import { Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
+import { PublicLayout } from './components/PublicLayout'
 import { GuestOnly, RequireAuth } from './features/auth/RouteGuards'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { LoginPage } from './pages/LoginPage'
@@ -49,8 +50,12 @@ export function App() {
           <Route path="/organizations" element={<OrganizationsPage />} />
           <Route path="/scanner" element={<ScannerPage />} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/privacy" element={<PrivacyPage />} />
         </Route>
+      </Route>
+
+      {/* Accessible connecté ou non : le formulaire d'inscription y renvoie avant la création du compte. */}
+      <Route element={<PublicLayout />}>
+        <Route path="/privacy" element={<PrivacyPage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

@@ -17,7 +17,7 @@ function makeFinding(overrides: Partial<Finding> = {}): Finding {
     url: 'https://annuaire.test/camille',
     domain: 'annuaire.test',
     title: 'Camille Martin — Annuaire',
-    snippet: 'Camille Martin, 06 12 34 56 78',
+    snippet: 'Camille Martin, 06 39 98 12 34',
     meta: { verified: true },
     matched: ['name', 'phone'],
     confidence: 92,
@@ -116,6 +116,20 @@ describe('Page « Mes données en ligne »', () => {
     expect(scannerApi.createRequestsFromFindings).toHaveBeenCalledWith([1, 2])
     expect(await screen.findByText(/1 brouillon\(s\) créé\(s\)/)).toBeInTheDocument()
     expect(screen.getByText(/inconnu\.fr : organisme inconnu/)).toBeInTheDocument()
+  })
+
+  it('n\'affiche une adresse comme lien que si elle est en http(s)', async () => {
+    vi.mocked(scannerApi.fetchFindings).mockResolvedValue([
+      makeFinding({ id: 1, title: 'Page normale' }),
+      makeFinding({ id: 2, title: 'Page piégée', url: 'javascript:alert(1)' }),
+    ])
+    renderWithProviders(<ScannerPage />)
+
+    const normal = await screen.findByRole('article', { name: 'Page normale' })
+    expect(within(normal).getByRole('link', { name: 'https://annuaire.test/camille' })).toHaveAttribute('href', 'https://annuaire.test/camille')
+    const trap = screen.getByRole('article', { name: 'Page piégée' })
+    expect(within(trap).getByText('javascript:alert(1)')).toBeInTheDocument()
+    expect(within(trap).queryByRole('link', { name: 'javascript:alert(1)' })).not.toBeInTheDocument()
   })
 
   it('un résultat déjà transformé en demande renvoie vers celle-ci', async () => {

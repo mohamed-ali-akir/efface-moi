@@ -5,6 +5,13 @@ on:
     branches: [main]
   pull_request:
 
+# Droits du jeton GITHUB_TOKEN : lecture du code seulement. Aucun job n'écrit dans le dépôt,
+# et du code venu d'une pull request ne peut donc rien y modifier.
+permissions:
+  contents: read
+
+# Les actions sont épinglées par empreinte de commit (SHA) : une étiquette comme "v4" peut être
+# déplacée par son auteur, pas une empreinte. Dependabot propose les mises à jour (.github/dependabot.yml).
 jobs:
   backend:
     name: Backend (Pest)
@@ -13,21 +20,25 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, sqlite3, gd
           coverage: none
 
       - name: Cache Composer
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.composer/cache
           key: composer-${{ hashFiles('backend/composer.lock') }}
 
       - run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Failles connues dans les dépendances (composer audit)
+        run: composer audit --locked
       - run: cp .env.example .env && php artisan key:generate
       - name: Style (Pint)
         run: vendor/bin/pint --test
@@ -60,16 +71,18 @@ jobs:
       DB_USERNAME: root
       DB_PASSWORD: root
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
           extensions: mbstring, pdo_mysql, gd
           coverage: none
 
       - name: Cache Composer
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.composer/cache
           key: composer-${{ hashFiles('backend/composer.lock') }}
@@ -78,6 +91,10 @@ jobs:
       - run: cp .env.example .env && php artisan key:generate
       - name: Tests (MySQL 8.4)
         run: vendor/bin/pest
+      # Les tests tournent dans une transaction, qu'un ALTER TABLE validerait d'office sur MySQL :
+      # ce script annule puis rejoue les migrations de chiffrement sur la vraie base, avec des données.
+      - name: Migrations de chiffrement réversibles (MySQL, avec des données)
+        run: bash tests/migration-reversible.sh
 
   frontend:
     name: Frontend (tsc, eslint, vitest, build)
@@ -86,15 +103,19 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
       - run: npm ci
+      - name: Failles connues dans les dépendances (npm audit, gravité haute ou critique)
+        run: npm audit --audit-level=high
       - name: Types (tsc)
         run: npm run typecheck
       - name: Lint (eslint)

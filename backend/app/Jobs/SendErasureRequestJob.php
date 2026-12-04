@@ -2,17 +2,19 @@
 
 namespace App\Jobs;
 
+use App\Enums\Channel;
 use App\Enums\EventType;
 use App\Enums\RequestStatus;
 use App\Models\ErasureRequest;
 use App\Services\DeadlineCalculator;
 use App\Services\LetterGenerator;
-use App\Services\Letters\LetterData;
 use App\Services\Mail\GoogleAccountDisconnectedException;
 use App\Services\Mail\MailSender;
+use App\Services\Mail\MailSendingFailedException;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
@@ -35,6 +37,13 @@ class SendErasureRequestJob implements ShouldBeUnique, ShouldQueue
 
     /** @var list<int> */
     public array $backoff = [60, 300];
+
+    /**
+     * Demande (ou compte) supprimée avant que le worker ne traite le job : le modèle ne peut plus
+     * être relu depuis la file. Sans cette option, le job échouait sur une ModelNotFoundException
+     * et finissait dans failed_jobs ; avec, il est simplement abandonné.
+     */
+    public bool $deleteWhenMissingModels = true;
 
     /**
      * SerializesModels (inclus dans Queueable) ne stocke que l'id de la demande dans la file,
@@ -62,31 +71,54 @@ class SendErasureRequestJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        [$subject, $body] = $this->kind === self::REMINDER
-            ? $this->reminderLetter($request, $letters)
-            : [$request->subject, $request->body];
-
-        try {
-            $messageId = $sender->send($request->user, $request->organization->privacy_email, $subject, $body);
-        } catch (GoogleAccountDisconnectedException) {
-            // Inutile de réessayer : il faut que l'utilisateur reconnecte Gmail.
-            $request->user->googleAccount?->delete();
-            $request->recordEvent(EventType::SendFailed, ['kind' => $this->kind, 'reason' => 'google_disconnected']);
+        // Un essai précédent a commencé l'envoi sans pouvoir l'enregistrer (base indisponible juste après
+        // l'appel à Gmail, worker arrêté en plein envoi…) : Gmail a peut-être déjà envoyé la lettre.
+        // On ne la renvoie surtout pas : l'utilisateur vérifie ses messages envoyés et relance s'il le faut.
+        if (! $this->startSending($request)) {
+            $this->stopSending($request);
+            $request->recordEvent(EventType::SendFailed, ['kind' => $this->kind, 'reason' => 'uncertain']);
 
             return;
         }
 
         if ($this->kind === self::REMINDER) {
-            $request->recordEvent(EventType::ReminderSent, ['channel' => 'gmail', 'message_id' => $messageId]);
-
-            return;
+            $reminder = $letters->reminderFor($request);
+            [$subject, $body] = [$reminder->subject, $reminder->body];
+        } else {
+            [$subject, $body] = [$request->subject, $request->body];
         }
 
-        $sentAt = now();
-        $request->transitionTo(RequestStatus::Sent, [
-            'sent_at' => $sentAt,
-            'due_at' => $deadlines->initialDueAt($sentAt),
-        ], ['channel' => 'gmail', 'message_id' => $messageId]);
+        try {
+            $messageId = $sender->send($request->user, $request->organization->privacy_email, $subject, $body);
+        } catch (GoogleAccountDisconnectedException) {
+            // Inutile de réessayer : il faut que l'utilisateur reconnecte Gmail.
+            $this->stopSending($request);
+            $request->user->googleAccount?->delete();
+            $request->recordEvent(EventType::SendFailed, ['kind' => $this->kind, 'reason' => 'google_disconnected']);
+
+            return;
+        } catch (MailSendingFailedException $exception) {
+            // Gmail a répondu par une erreur : rien n'est parti, le prochain essai peut envoyer.
+            $this->stopSending($request);
+
+            throw $exception;
+        }
+
+        // Toute autre erreur à partir d'ici laisse le marqueur en place : le prochain essai saura
+        // que la lettre est peut-être partie.
+        DB::transaction(function () use ($request, $messageId, $deadlines) {
+            if ($this->kind === self::REMINDER) {
+                $request->recordEvent(EventType::ReminderSent, ['channel' => 'gmail', 'message_id' => $messageId]);
+            } else {
+                $sentAt = now();
+                $request->transitionTo(RequestStatus::Sent, [
+                    'sent_at' => $sentAt,
+                    'due_at' => $deadlines->initialDueAt($sentAt),
+                ], ['channel' => 'gmail', 'message_id' => $messageId]);
+            }
+
+            $this->stopSending($request);
+        });
     }
 
     /**
@@ -94,23 +126,48 @@ class SendErasureRequestJob implements ShouldBeUnique, ShouldQueue
      */
     public function failed(?Throwable $exception): void
     {
-        $this->erasureRequest->recordEvent(EventType::SendFailed, ['kind' => $this->kind, 'reason' => 'gmail_error']);
-    }
+        $request = $this->erasureRequest->fresh();
+        if ($request === null) {
+            return;
+        }
 
-    private function stillRelevant(ErasureRequest $request): bool
-    {
-        return $this->kind === self::REMINDER
-            ? $request->status === RequestStatus::Overdue
-            : $request->isDraft();
+        // Marqueur encore posé : le dernier essai a échoué APRÈS avoir lancé l'envoi.
+        $uncertain = $request->sending_started_at !== null;
+        $this->stopSending($request);
+        $request->recordEvent(EventType::SendFailed, ['kind' => $this->kind, 'reason' => $uncertain ? 'uncertain' : 'gmail_error']);
     }
 
     /**
-     * @return array{0: string, 1: string}
+     * Pose le marqueur « envoi commencé » juste avant l'appel à Gmail. Requête atomique : renvoie false
+     * si le marqueur était déjà posé par un essai précédent.
      */
-    private function reminderLetter(ErasureRequest $request, LetterGenerator $letters): array
+    private function startSending(ErasureRequest $request): bool
     {
-        $letter = $letters->reminder(LetterData::fromRequest($request), $request->sent_at, $request->due_at);
+        return ErasureRequest::query()
+            ->whereKey($request->id)
+            ->whereNull('sending_started_at')
+            ->update(['sending_started_at' => now()]) === 1;
+    }
 
-        return [$letter->subject, $letter->body];
+    private function stopSending(ErasureRequest $request): void
+    {
+        ErasureRequest::query()->whereKey($request->id)->update(['sending_started_at' => null]);
+    }
+
+    /**
+     * Le brouillon reste modifiable tant que le worker n'est pas passé : on revérifie qu'il doit toujours
+     * partir par Gmail (canal repassé en manuel, organisme changé pour un autre sans adresse fiable…).
+     * Même contrôle pour une relance : l'adresse de l'organisme a pu être retirée ou ne plus être fiable
+     * depuis la mise en file (sans adresse, l'envoi plantait sur une adresse vide).
+     */
+    private function stillRelevant(ErasureRequest $request): bool
+    {
+        $status = $this->kind === self::REMINDER
+            ? $request->status === RequestStatus::Overdue
+            : $request->isDraft();
+
+        return $status
+            && $request->channel === Channel::Gmail
+            && $request->organization->acceptsGmailFrom($request->user);
     }
 }

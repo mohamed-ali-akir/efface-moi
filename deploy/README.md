@@ -73,6 +73,13 @@ sudo systemctl daemon-reload && sudo systemctl enable --now rgpd-queue
 sudo crontab -u www-data /var/www/rgpd-app/deploy/crontab
 ```
 
+Les e-mails du compte (vérification de l'adresse, mot de passe oublié, alertes) passent eux aussi par la file
+d'attente : **sans worker actif, aucun n'arrive**. Leurs liens sont construits par le worker, hors de toute requête,
+donc à partir de `APP_URL` seul : il doit valoir exactement l'adresse publique du site (`https://efface-moi.example`,
+sans `/` final). Une autre valeur donne des liens qui mènent ailleurs, et des liens de vérification signés refusés
+(signature invalide). Après tout changement de `APP_URL` : `php artisan config:cache` puis
+`sudo systemctl restart rgpd-queue` (le worker garde l'ancienne configuration en mémoire).
+
 ## 6. Google OAuth en production
 
 Dans la Google Cloud Console, ajouter l'URI de redirection `https://efface-moi.example/api/auth/google/callback`
@@ -94,8 +101,11 @@ server:
 search:
   formats: [html, json]   # l'API JSON est désactivée par défaut
 EOF
+# Image épinglée (version + empreinte) : "searxng/searxng" seul prendrait la dernière version publiée,
+# sans relecture. Pour mettre à jour : choisir une version sur hub.docker.com/r/searxng/searxng/tags.
 sudo docker run -d --name searxng --restart unless-stopped \
-  -p 127.0.0.1:8888:8080 -v /etc/searxng:/etc/searxng searxng/searxng
+  -p 127.0.0.1:8888:8080 -v /etc/searxng:/etc/searxng \
+  searxng/searxng:2026.11.13-8a53a6aa5@sha256:82b222dd1854c43241874874fbc985006556230804dc819ef2a639eeb574d0e2
 curl -s 'http://127.0.0.1:8888/search?q=test&format=json' | head -c 200   # doit renvoyer du JSON
 ```
 
@@ -105,12 +115,12 @@ Puis dans `backend/.env` : `SEARCH_PROVIDER=searxng` et `SEARXNG_URL=http://127.
 ## 8. Mode démo (facultatif)
 
 Pour une mise en ligne publique sans risque (portfolio) : `APP_DEMO=true` dans `.env`, puis `php artisan config:cache`
-et `php artisan demo:reset`. Les envois et le scanner sont alors fictifs, et le compte de démo est réinitialisé chaque nuit.
+et `php artisan demo:reset`. Les envois, le scanner et la vérification des effacements sont alors fictifs, et le compte de démo est réinitialisé toutes les heures.
 
 ## 9. Vérifications
 
 - [ ] `https://efface-moi.example` affiche la page de connexion, `http://` redirige vers `https://`
-- [ ] Inscription → l'e-mail de vérification arrive (SMTP) et le lien fonctionne
+- [ ] Inscription → l'e-mail de vérification arrive (SMTP, via le worker) et son lien commence par `APP_URL` et fonctionne
 - [ ] Connexion Gmail → retour sur Paramètres avec « Gmail est connecté »
 - [ ] Envoi d'une demande de test vers votre propre adresse : statut « Envoyée » après quelques secondes
 - [ ] `systemctl status rgpd-queue` : actif
@@ -127,4 +137,4 @@ cd /var/www/rgpd-app && bash deploy/deploy.sh
 ## Sauvegardes
 
 Sauvegarder chaque jour la base (`mysqldump rgpd_app`) **et** la valeur de `APP_KEY` : les colonnes chiffrées
-(profil, jetons Google) sont illisibles sans elle. Conserver les sauvegardes sur un autre support que le serveur.
+(profil, nom du compte, lettres, historique, jetons Google) sont illisibles sans elle. Conserver les sauvegardes sur un autre support que le serveur.

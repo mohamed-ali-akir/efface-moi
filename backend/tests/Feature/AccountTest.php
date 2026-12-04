@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\CheckOutcome;
 use App\Enums\EventType;
 use App\Enums\RequestStatus;
 use App\Models\ErasureRequest;
@@ -8,6 +9,7 @@ use App\Models\Organization;
 use App\Models\Profile;
 use App\Models\RequestEvent;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 it('affiche et met à jour le profil', function () {
     $user = User::factory()->create();
@@ -20,11 +22,16 @@ it('affiche et met à jour le profil', function () {
     ])->assertOk()->assertJson(['first_name' => 'Camille', 'postal_address' => '12 rue des Lilas, 75011 Paris']);
 
     $this->actingAs($user)->getJson('/api/profile')->assertOk()->assertJson(['last_name' => 'Martin', 'phone' => null]);
+    // Le nom du compte (en-tête de l'appli, export) suit le profil.
+    $this->actingAs($user)->getJson('/api/user')->assertOk()->assertJson(['name' => 'Camille Martin']);
 });
 
 it('exporte toutes mes données en JSON, sans le jeton Google', function () {
     $user = verifiedUserWithGmail();
-    ErasureRequest::factory()->for($user)->create()->recordEvent(EventType::Created);
+    $request = ErasureRequest::factory()->for($user)->create();
+    $request->recordEvent(EventType::Created);
+    // Les vérifications d'effacement font partie des données de l'utilisateur (art. 15).
+    $request->checks()->create(['outcome' => CheckOutcome::Present, 'http_status' => 200, 'matched' => ['name'], 'manual' => true]);
 
     $response = $this->actingAs($user)->get('/api/me/export')
         ->assertOk()
@@ -34,7 +41,27 @@ it('exporte toutes mes données en JSON, sans le jeton Google', function () {
         ->and($response->json('profile.first_name'))->toBe($user->profile->first_name)
         ->and($response->json('gmail.email'))->toBe('moi@gmail.test')
         ->and($response->json('erasure_requests'))->toHaveCount(1)
+        ->and($response->json('erasure_requests.0.checks.0.outcome'))->toBe('present')
         ->and($response->getContent())->not->toContain('fake-refresh-token');
+});
+
+it('exporte les demandes en délai dépassé sans requête SQL par demande', function () {
+    $user = verifiedUserWithGmail();
+    $count = function () use ($user): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($user)->get('/api/me/export')->assertOk();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    ErasureRequest::factory()->for($user)->status(RequestStatus::Overdue, '-40 days', '-10 days')->create();
+    $withOne = $count();
+    ErasureRequest::factory()->for($user)->status(RequestStatus::Overdue, '-40 days', '-10 days')->count(3)->create();
+
+    // Le texte de relance de chaque demande ne recharge ni l'utilisateur, ni son profil, ni son compte Google.
+    expect($count())->toBe($withOne);
 });
 
 it('supprime le compte et tout son contenu en cascade', function () {

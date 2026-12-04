@@ -21,6 +21,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -68,11 +69,41 @@ class AppServiceProvider extends ServiceProvider
         }
 
         /*
+         * Règles d'un nouveau mot de passe (inscription et réinitialisation) : 10 caractères minimum,
+         * et absent des fuites connues. uncompromised() interroge Have I Been Pwned par k-anonymat :
+         * seuls les 5 premiers caractères de l'empreinte SHA-1 partent, jamais le mot de passe.
+         * Si le service ne répond pas, la règle laisse passer (une panne ne bloque pas l'inscription).
+         */
+        Password::defaults(fn () => Password::min(10)->uncompromised());
+
+        /*
          * Formulaires accessibles sans être connecté (inscription, connexion, mot de passe oublié) :
          * 6 essais par minute, comptés séparément pour CHAQUE formulaire et chaque adresse IP.
          * Avec "throttle:6,1", le compteur était commun aux trois routes : 6 échecs de connexion
          * bloquaient aussi le formulaire « mot de passe oublié ».
          */
-        RateLimiter::for('guest-forms', fn (Request $request) => Limit::perMinute(6)->by($request->path().'|'.$request->ip()));
+        RateLimiter::for('guest-forms', function (Request $request) {
+            $limits = [Limit::perMinute(6)->by($request->path().'|'.$request->ip())];
+
+            // Même limite par adresse e-mail visée : changer d'IP à chaque essai (réseau de machines,
+            // proxys) ne permet plus de tester des mots de passe sans fin sur un même compte.
+            // Revers assumé : quelqu'un qui connaît l'adresse peut, avec 6 essais par minute, bloquer la
+            // connexion de ce compte tant qu'il continue (au plus 1 minute après son dernier essai). Le compte n'est
+            // ni verrouillé ni modifié. Choix noté dans « Limites connues » du README.
+            // Lu avant la validation : un tableau ({"email": ["x"]}) est ignoré ici, la validation le refusera (422).
+            $input = $request->input('email');
+            $email = is_string($input) ? mb_strtolower(trim($input)) : '';
+            if ($email !== '') {
+                $limits[] = Limit::perMinute(6)->by($request->path().'|email|'.$email);
+            }
+
+            return $limits;
+        });
+
+        // Routes de l'utilisateur connecté : de quoi naviguer normalement, pas de quoi aspirer l'API en boucle.
+        RateLimiter::for('authenticated', fn (Request $request) => Limit::perMinute(120)->by('user|'.($request->user()->id ?? $request->ip())));
+
+        // PDF de plainte et export JSON : chaque appel construit un fichier entier, d'où une limite plus basse.
+        RateLimiter::for('downloads', fn (Request $request) => Limit::perMinute(10)->by('downloads|'.($request->user()->id ?? $request->ip())));
     }
 }

@@ -12,6 +12,7 @@ use App\Http\Resources\ErasureRequestResource;
 use App\Jobs\SendErasureRequestJob;
 use App\Jobs\VerifyErasureJob;
 use App\Models\ErasureRequest;
+use App\Models\Organization;
 use App\Models\User;
 use App\Services\DeadlineCalculator;
 use Illuminate\Http\JsonResponse;
@@ -142,6 +143,8 @@ class ErasureRequestActionController extends Controller
         abort_unless($user->hasVerifiedEmail(), 403, 'Vérifiez votre adresse e-mail avant d\'envoyer une demande.');
         abort_if($user->googleAccount === null, 422, 'Connectez votre compte Gmail dans les paramètres avant d\'envoyer.');
         abort_if($erasureRequest->organization->privacy_email === null, 422, 'Cet organisme n\'a pas d\'adresse e-mail de contact.');
+        // Dernier contrôle avant l'envoi : le brouillon a pu être créé avant que la règle n'existe.
+        abort_unless($erasureRequest->organization->acceptsGmailFrom($user), 422, Organization::UNTRUSTED_CONTACT_MESSAGE);
 
         $key = 'gmail-send:'.$user->id;
         abort_if(

@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Hash;
 
 /**
  * Remet le compte de démo dans un état de départ réaliste : des demandes à chaque étape,
- * des résultats de scan à examiner. Planifiée chaque nuit quand APP_DEMO=true.
+ * des résultats de scan à examiner. Planifiée toutes les heures quand APP_DEMO=true.
  */
 #[Signature('demo:reset {--force : Exécuter même hors mode démo (développement)}')]
 #[Description('Réinitialise le compte et les données de démonstration')]
@@ -86,7 +86,7 @@ class ResetDemoCommand extends Command
             'first_name' => 'Camille',
             'last_name' => 'Démo',
             'postal_address' => '12 rue des Exemples, 75000 Paris',
-            'phone' => '06 00 00 00 00',
+            'phone' => '06 39 98 00 00',
             'auto_scan' => false,
         ]);
         // Faux compte Gmail : en démo, MailSender est toujours simulé, rien ne part.

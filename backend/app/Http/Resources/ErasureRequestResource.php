@@ -6,7 +6,6 @@ use App\Enums\RequestStatus;
 use App\Models\ErasureRequest;
 use App\Services\LegalAdvisor;
 use App\Services\LetterGenerator;
-use App\Services\Letters\LetterData;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -53,7 +52,7 @@ class ErasureRequestResource extends JsonResource
      */
     private function reminderLetter(): array
     {
-        $letter = app(LetterGenerator::class)->reminder(LetterData::fromRequest($this->resource), $this->sent_at, $this->due_at);
+        $letter = app(LetterGenerator::class)->reminderFor($this->resource);
 
         return ['subject' => $letter->subject, 'body' => $letter->body];
     }

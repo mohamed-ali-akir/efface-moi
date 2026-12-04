@@ -9,11 +9,12 @@ use App\Services\Search\FakeSearchProvider;
 use App\Services\Search\SearchProvider;
 use App\Services\Search\SearchResult;
 use App\Services\Search\SearchUnavailableException;
+use App\Services\Search\SearxngSearchProvider;
 use Illuminate\Support\Facades\Http;
 
 function scanIdentity(): Identity
 {
-    return new Identity('Camille', 'Martin', ['camille.martin@exemple.test'], '06 01 02 03 04');
+    return new Identity('Camille', 'Martin', ['camille.martin@exemple.test'], '06 39 98 01 02');
 }
 
 function useSearch(array $results): FakeSearchProvider
@@ -56,6 +57,22 @@ describe('CompanyRegistrySource', function () {
 
         expect(app(CompanyRegistrySource::class)->scan(scanIdentity()))->toBe([]);
     });
+
+    it('n\'accepte qu\'un SIREN de 9 chiffres et borne les textes reçus', function () {
+        $director = ['nom' => 'MARTIN', 'prenoms' => 'CAMILLE', 'qualite' => str_repeat('Gérant ', 100)];
+        Http::fake(['recherche-entreprises.api.gouv.fr/*' => Http::response(['results' => [
+            ['siren' => '../../autre-site', 'nom_complet' => 'PIEGE', 'dirigeants' => [$director]],
+            ['siren' => "123456789\n", 'nom_complet' => 'PIEGE 2', 'dirigeants' => [$director]],
+            ['siren' => '123456789', 'nom_complet' => str_repeat('NOM ', 1000), 'dirigeants' => [$director]],
+        ]])]);
+
+        $candidates = app(CompanyRegistrySource::class)->scan(scanIdentity());
+
+        expect($candidates)->toHaveCount(1)
+            ->and($candidates[0]->url)->toBe('https://annuaire-entreprises.data.gouv.fr/entreprise/123456789')
+            ->and(mb_strlen($candidates[0]->title))->toBeLessThan(250)
+            ->and(mb_strlen($candidates[0]->snippet))->toBeLessThan(150);
+    });
 });
 
 describe('WebSearchSource', function () {
@@ -68,32 +85,32 @@ describe('WebSearchSource', function () {
 
         app(WebSearchSource::class)->scan(scanIdentity());
 
-        expect($search->queries)->toBe(['"Camille Martin"', '"camille.martin@exemple.test"', '"06 01 02 03 04"']);
+        expect($search->queries)->toBe(['"Camille Martin"', '"camille.martin@exemple.test"', '"06 39 98 01 02"']);
     });
 
     it('confirme en relisant la page, et écarte les pages qui ne parlent pas de l\'utilisateur', function () {
         useSearch(['"Camille Martin"' => [
-            new SearchResult('https://annuaire.exemple.fr/camille', 'Annuaire', 'extrait'),
-            new SearchResult('https://autre.exemple.fr/page', 'Camille Martin ?', 'extrait trompeur'),
+            new SearchResult('https://annuaire.exemple.test/camille', 'Annuaire', 'extrait'),
+            new SearchResult('https://autre.exemple.test/page', 'Camille Martin ?', 'extrait trompeur'),
         ]]);
         Http::fake([
             '*/robots.txt' => Http::response('', 404),
-            'annuaire.exemple.fr/camille' => Http::response('<h1>Camille Martin</h1><p>06 01 02 03 04</p>', 200, ['Content-Type' => 'text/html']),
-            'autre.exemple.fr/page' => Http::response('<p>Une autre personne</p>', 200, ['Content-Type' => 'text/html']),
+            'annuaire.exemple.test/camille' => Http::response('<h1>Camille Martin</h1><p>06 39 98 01 02</p>', 200, ['Content-Type' => 'text/html']),
+            'autre.exemple.test/page' => Http::response('<p>Une autre personne</p>', 200, ['Content-Type' => 'text/html']),
         ]);
 
         $candidates = app(WebSearchSource::class)->scan(scanIdentity());
 
         expect($candidates)->toHaveCount(1)
-            ->and($candidates[0]->url)->toBe('https://annuaire.exemple.fr/camille')
+            ->and($candidates[0]->url)->toBe('https://annuaire.exemple.test/camille')
             ->and($candidates[0]->dataTypes)->toBe([DataType::Name, DataType::Phone])
             ->and($candidates[0]->confidence)->toBe(90)
             ->and($candidates[0]->meta['verified'])->toBeTrue();
     });
 
     it('se rabat sur l\'extrait, avec moins de confiance, quand la page est interdite aux robots', function () {
-        useSearch(['"Camille Martin"' => [new SearchResult('https://reseau.exemple.fr/u/1', 'Camille Martin — profil', 'Camille Martin, Lyon')]]);
-        Http::fake(['reseau.exemple.fr/robots.txt' => Http::response("User-agent: *\nDisallow: /", 200)]);
+        useSearch(['"Camille Martin"' => [new SearchResult('https://reseau.exemple.test/u/1', 'Camille Martin — profil', 'Camille Martin, Lyon')]]);
+        Http::fake(['reseau.exemple.test/robots.txt' => Http::response("User-agent: *\nDisallow: /", 200)]);
 
         $candidates = app(WebSearchSource::class)->scan(scanIdentity());
 
@@ -105,12 +122,12 @@ describe('WebSearchSource', function () {
     it('dédoublonne les résultats et ignore les pages de l\'application', function () {
         config(['app.url' => 'https://efface-moi.exemple']);
         useSearch(['*' => [
-            new SearchResult('https://annuaire.exemple.fr/camille?utm_source=x', 'Camille Martin', 'Camille Martin'),
+            new SearchResult('https://annuaire.exemple.test/camille?utm_source=x', 'Camille Martin', 'Camille Martin'),
             new SearchResult('https://efface-moi.exemple/privacy', 'Camille Martin', 'Camille Martin'),
         ]]);
         Http::fake([
             '*/robots.txt' => Http::response('', 404),
-            'annuaire.exemple.fr/*' => Http::response('<p>Camille Martin</p>', 200, ['Content-Type' => 'text/html']),
+            'annuaire.exemple.test/*' => Http::response('<p>Camille Martin</p>', 200, ['Content-Type' => 'text/html']),
         ]);
 
         $candidates = app(WebSearchSource::class)->scan(scanIdentity());
@@ -122,8 +139,8 @@ describe('WebSearchSource', function () {
     it('respecte le budget de pages relues', function () {
         config(['scanner.scan.max_pages_fetched' => 1]);
         useSearch(['"Camille Martin"' => [
-            new SearchResult('https://a.exemple.fr/1', 'Camille Martin', 'Camille Martin'),
-            new SearchResult('https://b.exemple.fr/2', 'Camille Martin', 'Camille Martin'),
+            new SearchResult('https://a.exemple.test/1', 'Camille Martin', 'Camille Martin'),
+            new SearchResult('https://b.exemple.test/2', 'Camille Martin', 'Camille Martin'),
         ]]);
         Http::fake([
             '*/robots.txt' => Http::response('', 404),
@@ -133,7 +150,7 @@ describe('WebSearchSource', function () {
         $candidates = app(WebSearchSource::class)->scan(scanIdentity());
 
         expect(collect($candidates)->pluck('meta.verified')->all())->toBe([true, false]);
-        Http::assertNotSent(fn ($r) => str_contains($r->url(), 'b.exemple.fr'));
+        Http::assertNotSent(fn ($r) => str_contains($r->url(), 'b.exemple.test'));
     });
 
     it('est en échec seulement si toutes les requêtes échouent', function () {
@@ -141,4 +158,33 @@ describe('WebSearchSource', function () {
 
         app(WebSearchSource::class)->scan(scanIdentity());
     })->throws(SearchUnavailableException::class);
+});
+
+describe('SearxngSearchProvider', function () {
+    it('ne garde que les résultats en http ou https (pas de lien javascript: ou data: dans le front)', function () {
+        Http::fake(['searx.test/search*' => Http::response(['results' => [
+            ['url' => 'javascript:alert(document.cookie)', 'title' => 'Piège', 'content' => 'Camille Martin'],
+            ['url' => 'data:text/html;base64,PHNjcmlwdD4=', 'title' => 'Piège', 'content' => 'Camille Martin'],
+            ['url' => 'HTTPS://annuaire.exemple.test/camille', 'title' => 'Annuaire', 'content' => 'Camille Martin'],
+            ['url' => 'http://forum.exemple.test/u/1', 'title' => 'Forum', 'content' => 'Camille Martin'],
+        ]])]);
+
+        $results = (new SearxngSearchProvider('https://searx.test'))->search('"Camille Martin"', 10);
+
+        expect(array_map(fn (SearchResult $r) => $r->url, $results))
+            ->toBe(['HTTPS://annuaire.exemple.test/camille', 'http://forum.exemple.test/u/1']);
+    });
+
+    it('écarte une adresse trop longue pour devenir une demande (2048 caractères au plus)', function () {
+        $base = 'https://annuaire.exemple.test/?q=';
+        $limit = $base.str_repeat('a', 2048 - strlen($base));
+        Http::fake(['searx.test/search*' => Http::response(['results' => [
+            ['url' => $limit.'a', 'title' => 'Trop longue', 'content' => 'Camille Martin'],
+            ['url' => $limit, 'title' => 'À la limite', 'content' => 'Camille Martin'],
+        ]])]);
+
+        $results = (new SearxngSearchProvider('https://searx.test'))->search('"Camille Martin"', 10);
+
+        expect(array_map(fn (SearchResult $r) => $r->title, $results))->toBe(['À la limite']);
+    });
 });

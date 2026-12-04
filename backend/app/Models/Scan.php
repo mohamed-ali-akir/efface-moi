@@ -68,6 +68,23 @@ class Scan extends Model
     }
 
     /**
+     * Scans restés « en file » ou « en cours » bien au-delà de la durée maximale d'un scan (worker arrêté,
+     * job perdu) : marqués en échec. Sans cela, un tel scan bloquait pour toujours les nouveaux scans (409),
+     * le scan mensuel automatique, et la page relisait la liste toutes les 3 s sans fin.
+     * Si le worker reprend le job plus tard, Scanner::run() l'ignore (le scan n'est plus actif).
+     *
+     * @return int nombre de scans marqués en échec
+     */
+    public static function failAbandoned(?User $user = null): int
+    {
+        return static::query()
+            ->active()
+            ->when($user !== null, fn (Builder $q) => $q->where('user_id', $user?->id))
+            ->where('created_at', '<', now()->subMinutes((int) config('scanner.scan.abandoned_after_minutes')))
+            ->update(['status' => ScanStatus::Failed->value, 'finished_at' => now()]);
+    }
+
+    /**
      * Les scans ne servent qu'à l'historique : purgés après 12 mois (les résultats restent).
      *
      * @return Builder<Scan>

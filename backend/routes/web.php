@@ -20,6 +20,9 @@ Route::prefix('api')->middleware('auth')->group(function () {
     Route::get('/auth/google/redirect', [GoogleAccountController::class, 'redirect'])->middleware('not-in-demo');
     Route::get('/auth/google/callback', [GoogleAccountController::class, 'callback'])->middleware('not-in-demo');
 
-    Route::get('/requests/{erasureRequest}/complaint.pdf', ComplaintController::class)->can('view', 'erasureRequest');
-    Route::get('/me/export', [AccountController::class, 'export']);
+    // Limiteur "downloads" (AppServiceProvider) : 10 fichiers par minute et par compte.
+    Route::get('/requests/{erasureRequest}/complaint.pdf', ComplaintController::class)
+        ->can('view', 'erasureRequest')
+        ->middleware('throttle:downloads');
+    Route::get('/me/export', [AccountController::class, 'export'])->middleware('throttle:downloads');
 });

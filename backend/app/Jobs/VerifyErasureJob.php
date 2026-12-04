@@ -21,6 +21,9 @@ class VerifyErasureJob implements ShouldBeUnique, ShouldQueue
 
     public int $timeout = 90;
 
+    /** Demande ou compte supprimé avant le passage du worker : le job est abandonné sans erreur. */
+    public bool $deleteWhenMissingModels = true;
+
     public function __construct(
         public ErasureRequest $erasureRequest,
         public bool $manual = false,
@@ -35,8 +38,8 @@ class VerifyErasureJob implements ShouldBeUnique, ShouldQueue
     {
         $request = $this->erasureRequest->fresh(['user.profile', 'user.googleAccount']);
 
-        // Demande supprimée entre-temps, ou vérification terminée (sauf revérification demandée à la main).
-        if ($request === null || $request->verification === null) {
+        // Demande supprimée ou clôturée entre-temps, ou vérification terminée (sauf revérification demandée à la main).
+        if ($request === null || ! $request->canBeVerified()) {
             return;
         }
         if (! $this->manual && $request->verification !== VerificationStatus::Pending) {

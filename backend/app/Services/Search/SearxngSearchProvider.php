@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\Http;
  */
 class SearxngSearchProvider implements SearchProvider
 {
+    /** Même limite que l'URL d'une demande (erasure_requests.url, StoreErasureRequestRequest). */
+    public const MAX_URL_LENGTH = 2048;
+
     public function __construct(private readonly ?string $baseUrl) {}
 
     public function isAvailable(): bool
@@ -53,6 +56,17 @@ class SearxngSearchProvider implements SearchProvider
         $results = [];
         foreach ($items as $item) {
             if (! is_array($item) || ! isset($item['url']) || ! is_string($item['url'])) {
+                continue;
+            }
+            // Les résultats viennent de pages web quelconques : un lien "javascript:" ou "data:" finirait
+            // dans un href du front. Seules les adresses http(s) sont gardées.
+            $scheme = strtolower((string) parse_url($item['url'], PHP_URL_SCHEME));
+            if (! in_array($scheme, ['http', 'https'], true)) {
+                continue;
+            }
+            // Un résultat confirmé devient une demande, dont l'URL est limitée à 2048 caractères (colonne et
+            // formulaire) : une adresse plus longue ferait échouer sa création sous MySQL.
+            if (strlen($item['url']) > self::MAX_URL_LENGTH) {
                 continue;
             }
             $results[] = new SearchResult(
