@@ -6,7 +6,7 @@ export function NewRequestPage() {
     <>
       <PageHeader
         title="Nouvelle demande"
-        description="Demandez l'effacement de données personnelles publiées sur un site (RGPD, art. 17 et 21)."
+        description="Exercez vos droits sur des données personnelles publiées sur un site : effacement, accès, rectification ou limitation (RGPD, art. 15 à 21)."
       />
       <NewRequestWizard />
     </>

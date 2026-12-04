@@ -40,6 +40,13 @@ describe('Actions de la page de détail selon le statut', () => {
     expect(options).toEqual(['accepted', 'refused'])
   })
 
+  it('demande d\'accès : la réponse acceptée ne parle pas de données supprimées', () => {
+    renderActions(['respond', 'delete'], { kind: 'access', response_outcomes: ['accepted', 'refused'] })
+
+    expect(screen.getByRole('option', { name: /a fait droit à ma demande/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /supprimées/ })).not.toBeInTheDocument()
+  })
+
   it('après une prolongation, ne renvoie pas une réponse qui n\'est plus permise', async () => {
     vi.mocked(requestsApi.recordResponse).mockResolvedValue(makeRequest({ status: 'extended' }))
     const user = userEvent.setup()

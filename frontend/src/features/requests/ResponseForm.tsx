@@ -3,13 +3,19 @@ import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { SelectField, TextareaField } from '../../components/ui/Field'
 import { errorMessage } from '../../lib/errors'
-import type { ErasureRequestDetail, ResponseOutcome } from '../../types/api'
+import type { ErasureRequestDetail, RequestKind, ResponseOutcome } from '../../types/api'
 import { useRecordResponse } from './useRequests'
 
 const OUTCOME_LABELS: Record<ResponseOutcome, string> = {
   accepted: 'Mes données ont été supprimées (demande acceptée)',
   refused: 'L\'organisme refuse',
   extended: 'L\'organisme annonce une prolongation du délai (2 mois de plus)',
+}
+
+/** « Données supprimées » ne vaut que pour un effacement : accès, rectification et limitation ont leur propre libellé. */
+function outcomeLabel(outcome: ResponseOutcome, kind: RequestKind): string {
+  if (outcome === 'accepted' && kind !== 'erasure') return 'L\'organisme a fait droit à ma demande (demande acceptée)'
+  return OUTCOME_LABELS[outcome]
 }
 
 /**
@@ -36,7 +42,7 @@ export function ResponseForm({ request }: { request: ErasureRequestDetail }) {
         label="Réponse reçue"
         value={outcome}
         onChange={(e) => setOutcome(e.target.value as ResponseOutcome)}
-        options={request.response_outcomes.map((value) => ({ value, label: OUTCOME_LABELS[value] }))}
+        options={request.response_outcomes.map((value) => ({ value, label: outcomeLabel(value, request.kind) }))}
       />
       <TextareaField
         label="Note (facultatif)"
