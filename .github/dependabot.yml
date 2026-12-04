@@ -21,6 +21,11 @@ updates:
       frontend:
         patterns: ['*']
         update-types: [minor, patch]
+    # TypeScript 7 bloqué tant que typescript-eslint ne le supporte pas (peer typescript <6.1.0 en 8.74.0).
+    # Retirer cette règle quand une version de typescript-eslint accepte TypeScript 7.
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   # Les actions de la CI sont épinglées par SHA : Dependabot met l'empreinte et le commentaire de version à jour.
   - package-ecosystem: github-actions
