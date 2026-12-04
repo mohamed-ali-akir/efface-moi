@@ -46,7 +46,7 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
     handleSubmit,
     reset,
     getValues,
-    formState: { isDirty },
+    formState: { isDirty, errors },
   } = useForm<LetterValues>({ defaultValues: { subject: request.subject, body: request.body } })
 
   /*
@@ -125,8 +125,8 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
 
       <Card title="Votre lettre">
         <form onSubmit={handleSubmit((values) => update.mutate(values))} className="space-y-4">
-          <InputField label="Objet" {...register('subject', { required: true })} />
-          <TextareaField label="Texte" rows={22} {...register('body', { required: true })} />
+          <InputField label="Objet" error={errors.subject && "L'objet est obligatoire."} {...register('subject', { required: true })} />
+          <TextareaField label="Texte" rows={22} error={errors.body && 'Le texte est obligatoire.'} {...register('body', { required: true })} />
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="secondary" disabled={!isDirty} loading={update.isPending}>
               Enregistrer les modifications
