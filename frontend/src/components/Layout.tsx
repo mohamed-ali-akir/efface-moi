@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useLogout, useResendVerification, useUser } from '../features/auth/useAuth'
+import { errorMessage } from '../lib/errors'
 import { DemoBanner } from './DemoBanner'
 import { LegalDisclaimer } from './LegalDisclaimer'
 import { Alert } from './ui/Alert'
@@ -67,6 +68,12 @@ export function Layout() {
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-8">
+        {/* Déconnexion refusée (réseau, serveur) : on le dit, sinon le bouton semblait ne rien faire. */}
+        {logout.isError && (
+          <div className="mb-6">
+            <Alert tone="error">La déconnexion a échoué : {errorMessage(logout.error)}</Alert>
+          </div>
+        )}
         {user && !user.email_verified && (
           <div className="mb-6">
             <Alert tone="warning" title="Vérifiez votre adresse e-mail">
@@ -78,6 +85,8 @@ export function Layout() {
                   Renvoyer le lien
                 </button>
               )}
+              {/* Renvoi refusé (trop de demandes, réseau) : sans ce message, le clic ne donnait aucun retour. */}
+              {resend.isError && <span className="block pt-1">Le lien n'a pas pu être renvoyé : {errorMessage(resend.error)}</span>}
             </Alert>
           </div>
         )}

@@ -13,7 +13,8 @@ export function AuthLayout({ title, children, footer }: AuthLayoutProps) {
   return (
     <>
     <DemoBanner />
-    <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
+    {/* <main> : point de repère des lecteurs d'écran (« aller au contenu principal »). */}
+    <main className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
         <p className="text-center text-sm font-semibold tracking-wide text-indigo-600 uppercase">Efface-moi</p>
         <h1 className="mt-2 text-center text-2xl font-bold text-slate-900">{title}</h1>
@@ -26,7 +27,7 @@ export function AuthLayout({ title, children, footer }: AuthLayoutProps) {
           <LegalDisclaimer compact />
         </div>
       </div>
-    </div>
+    </main>
     </>
   )
 }

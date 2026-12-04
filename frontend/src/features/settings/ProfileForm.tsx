@@ -59,19 +59,22 @@ function ProfileFormFields({ profile }: { profile: Profile }) {
         Ces informations remplissent l'en-tête de vos lettres. L'adresse et le téléphone sont facultatifs : un organisme peut
         toutefois en avoir besoin pour vous identifier.
       </p>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <InputField label="Prénom" error={errors.first_name?.message} {...register('first_name')} />
-        <InputField label="Nom" error={errors.last_name?.message} {...register('last_name')} />
-      </div>
-      <TextareaField label="Adresse postale (facultatif)" rows={3} error={errors.postal_address?.message} {...register('postal_address')} />
-      <InputField label="Téléphone (facultatif)" type="tel" error={errors.phone?.message} {...register('phone')} />
-      <div className="space-y-1 rounded-md bg-slate-50 p-3">
-        <Checkbox label="Rechercher automatiquement mes données en ligne chaque mois" {...register('auto_scan')} />
-        <p className="pl-6 text-xs text-slate-500">
-          Le scanner cherche votre nom, votre e-mail et votre téléphone, puis vous prévient par e-mail s'il trouve de nouvelles
-          pages. Rien n'est envoyé aux organismes sans votre confirmation.
-        </p>
-      </div>
+      {/* En démo, le profil ne s'enregistre pas : les champs sont désactivés plutôt que modifiables pour rien. */}
+      <fieldset disabled={isDemo} className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <InputField label="Prénom" error={errors.first_name?.message} {...register('first_name')} />
+          <InputField label="Nom" error={errors.last_name?.message} {...register('last_name')} />
+        </div>
+        <TextareaField label="Adresse postale (facultatif)" rows={3} error={errors.postal_address?.message} {...register('postal_address')} />
+        <InputField label="Téléphone (facultatif)" type="tel" error={errors.phone?.message} {...register('phone')} />
+        <div className="space-y-1 rounded-md bg-slate-50 p-3">
+          <Checkbox label="Rechercher automatiquement mes données en ligne chaque mois" {...register('auto_scan')} />
+          <p className="pl-6 text-xs text-slate-500">
+            Le scanner cherche votre nom, votre e-mail et votre téléphone, puis vous prévient par e-mail s'il trouve de nouvelles
+            pages. Rien n'est envoyé aux organismes sans votre confirmation.
+          </p>
+        </div>
+      </fieldset>
       {save.isSuccess && <Alert tone="success">Profil enregistré.</Alert>}
       {save.isError && Object.keys(errors).length === 0 && <Alert tone="error">{errorMessage(save.error)}</Alert>}
       {isDemo ? (
