@@ -13,12 +13,17 @@ import { errorMessage } from '../../lib/errors'
 import { LEGAL_GROUNDS, LEGAL_GROUND_LABELS } from '../../lib/labels'
 import type { ErasureRequestDetail, LegalGround } from '../../types/api'
 import { useUser } from '../auth/useAuth'
+import { countSendFailures } from './sending'
 import { useMarkSent, useSendRequest, useUpdateRequest } from './useRequests'
 
 interface DraftEditorProps {
   request: ErasureRequestDetail
-  /** Appelé après l'envoi Gmail (mis en file) ou la confirmation d'un envoi manuel. */
-  onSent: (request: ErasureRequestDetail) => void
+  /**
+   * Appelé après l'envoi Gmail (mis en file) ou la confirmation d'un envoi manuel, avec le nombre
+   * d'échecs d'envoi présents AVANT le clic : la réponse du serveur peut déjà contenir l'échec du
+   * worker (file rapide), qui passait alors pour un échec ancien et laissait « Envoi en cours » 2 minutes.
+   */
+  onSent: (request: ErasureRequestDetail, failuresBefore: number) => void
 }
 
 interface LetterValues {
@@ -32,6 +37,15 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
   const update = useUpdateRequest(request.id)
   const send = useSendRequest(request.id)
   const markSent = useMarkSent(request.id)
+
+  // Échecs comptés au moment du clic, avant la réponse du serveur (voir onSent).
+  const sendWith = <V,>(
+    mutate: (variables: V, options: { onSuccess: (sent: ErasureRequestDetail) => void }) => void,
+    variables: V,
+  ) => {
+    const failuresBefore = countSendFailures(request)
+    mutate(variables, { onSuccess: (sent) => onSent(sent, failuresBefore) })
+  }
 
   const [grounds, setGrounds] = useState<LegalGround[]>(request.legal_grounds)
   const [details, setDetails] = useState(request.details ?? '')
@@ -160,7 +174,7 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
               </Alert>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button disabled={!gmailReady || isDirty} loading={send.isPending} onClick={() => send.mutate(undefined, { onSuccess: onSent })}>
+              <Button disabled={!gmailReady || isDirty} loading={send.isPending} onClick={() => sendWith(send.mutate, undefined)}>
                 Envoyer depuis Gmail
               </Button>
               <Button variant="ghost" loading={update.isPending} onClick={() => update.mutate({ channel: 'manual' })}>
@@ -190,7 +204,7 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
               <div className="w-48">
                 <InputField label="Date d'envoi" type="date" max={todayIsoDate()} value={sentAt} onChange={(e) => setSentAt(e.target.value)} />
               </div>
-              <Button disabled={isDirty || !sentAt} loading={markSent.isPending} onClick={() => markSent.mutate(sentAt, { onSuccess: onSent })}>
+              <Button disabled={isDirty || !sentAt} loading={markSent.isPending} onClick={() => sendWith(markSent.mutate, sentAt)}>
                 J'ai envoyé ma demande
               </Button>
               {gmailReady && gmailPossible(organization) && (

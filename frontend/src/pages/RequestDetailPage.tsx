@@ -134,7 +134,7 @@ export function RequestDetailPage() {
 
         {request.status === 'draft' ? (
           <>
-            <DraftEditor request={request} onSent={(sent) => setSendStarted({ failuresBefore: countSendFailures(sent), at: Date.now() })} />
+            <DraftEditor request={request} onSent={(_sent, failuresBefore) => setSendStarted({ failuresBefore, at: Date.now() })} />
             {/* Un brouillon abandonné se supprime aussi : RequestActions n'affiche que les actions permises par le back. */}
             <RequestActions request={request} />
           </>

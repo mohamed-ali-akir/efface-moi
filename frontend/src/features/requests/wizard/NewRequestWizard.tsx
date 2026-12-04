@@ -4,7 +4,7 @@ import { Card } from '../../../components/ui/Card'
 import { Spinner } from '../../../components/ui/Spinner'
 import type { ErasureRequestDetail, Organization, ResolveResult } from '../../../types/api'
 import { DraftEditor } from '../DraftEditor'
-import { countSendFailures, type SendNavigationState } from '../sending'
+import type { SendNavigationState } from '../sending'
 import { useRequest } from '../useRequests'
 import { DataStep } from './DataStep'
 import { OrganizationStep } from './OrganizationStep'
@@ -86,8 +86,8 @@ export function NewRequestWizard() {
           id={draftId}
           // Après l'envoi, on passe à la page de détail (frise du suivi). "state" lui indique
           // qu'un envoi vient d'être lancé, pour qu'elle surveille le résultat du worker.
-          onSent={(request) => {
-            const state: SendNavigationState = { failuresAtSend: countSendFailures(request) }
+          onSent={(request, failuresBefore) => {
+            const state: SendNavigationState = { failuresAtSend: failuresBefore }
             navigate(`/requests/${request.id}`, { state })
           }}
         />
@@ -101,7 +101,7 @@ export function NewRequestWizard() {
  * dans un useState : quand on régénère ou modifie la lettre, la mutation met le cache à jour
  * et l'écran suit automatiquement.
  */
-function WizardDraft({ id, onSent }: { id: number; onSent: (request: ErasureRequestDetail) => void }) {
+function WizardDraft({ id, onSent }: { id: number; onSent: (request: ErasureRequestDetail, failuresBefore: number) => void }) {
   const { data: request } = useRequest(id)
   if (!request) return <Spinner />
 
