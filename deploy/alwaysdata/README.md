@@ -69,6 +69,11 @@ données de démonstration. Les suivants conservent `.env`, `database/database.s
 
 Variables facultatives : `SSH_TARGET` (par défaut `akir@ssh-akir.alwaysdata.net`) et `REMOTE_DIR` (par défaut `efface-moi`).
 
+## Déploiement automatique
+
+Le workflow `.github/workflows/deploy.yml` lance ce même script après chaque `CI` verte sur `main`, une fois le secret
+`ALWAYSDATA_SSH_KEY` créé (inactif sans lui). Mise en place : [docs/DEPLOIEMENT_DEMO.md](../../docs/DEPLOIEMENT_DEMO.md).
+
 ## Vérifier
 
 - https://akir.alwaysdata.net/efface-moi : la page de connexion affiche le bandeau « Mode démo » et le bouton

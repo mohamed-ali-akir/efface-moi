@@ -1,0 +1,127 @@
+name: deploy
+
+# Publie la démo sur alwaysdata après chaque série de tests réussie sur main (mêmes étapes que deploy/alwaysdata/deploy.sh).
+# Inactif tant que le secret de dépôt ALWAYSDATA_SSH_KEY n'existe pas (voir docs/DEPLOIEMENT_DEMO.md).
+#
+# Trois jobs, chacun sur sa machine : « check » sait seulement si la clé existe, « build » exécute le code des
+# paquets npm (Vite et ses greffons) sans aucun secret, et « deploy » reçoit le front construit et la clé mais
+# n'exécute aucun code de paquet (git, tar et ssh seulement). Un paquet compromis ne peut donc jamais lire la clé.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Vérifier qu'une clé de déploiement existe
+    # Seul un push sur main de ce dépôt déploie. Une pull request (même d'un fork dont la branche
+    # s'appelle main) termine aussi une série « CI » : son code ne doit jamais tourner à côté de la clé.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      present: ${{ steps.key.outputs.present }}
+
+    steps:
+      # La clé n'est lue ici que pour savoir si elle existe : ce job ne récupère aucun code et n'exécute rien du dépôt.
+      - name: Vérifier la clé
+        id: key
+        env:
+          SSH_KEY: ${{ secrets.ALWAYSDATA_SSH_KEY }}
+        run: |
+          if [ -n "$SSH_KEY" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::ALWAYSDATA_SSH_KEY n'est pas définie : le déploiement automatique est désactivé."
+          fi
+
+  build:
+    name: Construire le front (sans secret)
+    needs: check
+    if: needs.check.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Récupérer le commit testé
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Installer Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      # Même base que deploy.sh : la démo est servie dans le sous-dossier /efface-moi/
+      - name: Construire le front pour /efface-moi/
+        run: npm ci && npm run build -- --base=/efface-moi/ --outDir "$RUNNER_TEMP/dist" --emptyOutDir
+
+      - name: Garder le build pour le job de déploiement
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build
+          path: ${{ runner.temp }}/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: Déployer sur alwaysdata
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HOST: ssh-akir.alwaysdata.net
+      SSH_USER: akir
+
+    steps:
+      - name: Récupérer le commit testé
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
+      - name: Récupérer le build
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build
+          path: ${{ runner.temp }}/dist
+
+      - name: Configurer SSH
+        env:
+          SSH_KEY: ${{ secrets.ALWAYSDATA_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # La clé du serveur est écrite ici, pas demandée à chaque exécution (ssh-keyscan ferait confiance à
+          # quiconque répond). C'est celle de ssh-akir.alwaysdata.net (voir docs/DEPLOIEMENT_DEMO.md).
+          echo "$HOST ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILFC808n0lKFAA1QsutTFWO+pNyuUo7I1FlCqLn60uO2" >> ~/.ssh/known_hosts
+          printf 'Host alwaysdata\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n' "$HOST" "$SSH_USER" > ~/.ssh/config
+
+      # deploy.sh envoie le dernier commit (git archive) et le front déjà construit : aucun code npm ou Composer ici.
+      - name: Envoyer le code et le build, installer
+        env:
+          SSH_TARGET: alwaysdata
+          DIST_DIR: ${{ runner.temp }}/dist
+        run: bash deploy/alwaysdata/deploy.sh
+
+      - name: Vérifier que le site répond
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 5 --output /dev/null https://akir.alwaysdata.net/efface-moi/up
