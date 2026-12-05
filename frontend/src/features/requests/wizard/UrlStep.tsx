@@ -29,7 +29,7 @@ export function UrlStep({ defaultUrl, onNext }: UrlStepProps) {
       <InputField
         label="Adresse de la page où apparaissent vos données"
         type="url"
-        placeholder="https://www.exemple.fr/profil/..."
+        placeholder="https://www.example.com/profil/..."
         hint="Copiez l'adresse complète depuis la barre d'adresse de votre navigateur."
         error={errors.url?.message}
         {...register('url')}
