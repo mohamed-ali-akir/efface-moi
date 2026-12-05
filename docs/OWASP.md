@@ -279,7 +279,7 @@ document, publie un seul commentaire de synthèse et fait échouer le job en cas
 étape shell ; rendre une réponse JSON conforme à un schéma strict (nombre de constats par gravité et texte de synthèse).
 
 **Ce qu'il ne peut pas faire** : lancer une commande (ni Bash, ni `git`, ni `gh`), écrire ou modifier un fichier,
-pousser, accéder au web, lancer un sous-agent, publier lui-même sur la PR, ni lire `/proc`. Cette dernière interdiction
+pousser, accéder au web, lancer un sous-agent, publier lui-même sur la PR, ni lire `/proc` ni `/sys` (règles `Read(//proc/**)` et `Read(//sys/**)` : un chemin absolu s'écrit avec deux barres). Cette dernière interdiction
 compte : le jeton OAuth et le jeton GitHub restent dans l'environnement du processus, lisible par
 `/proc/self/environ` ; sans elle, une injection de prompt dans le diff pourrait faire recopier un jeton dans la synthèse.
 
@@ -294,7 +294,10 @@ compte : le jeton OAuth et le jeton GitHub restent dans l'environnement du proce
   et `jq` (backticks, apostrophes et `$(` restent du texte), puis `gh api`. Un seul commentaire, repéré par le
   marqueur `<!-- audit-ia -->` et par son auteur `github-actions[bot]`, est créé puis mis à jour : un commentaire
   d'un autre workflow ou d'une personne n'est jamais écrasé.
-- Fail-closed : sortie absente ou hors schéma, le job échoue ; constat critique, le job échoue.
+- Mode `--permission-mode dontAsk` fixé explicitement (sinon l'action passe en mode auto) et variable
+  `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"` : les sous-processus de l'agent ne reçoivent pas les secrets.
+- Fail-closed : sortie absente ou hors schéma, le job échoue ; constat critique, le job échoue ; synthèse contenant
+  `sk-ant-`, `ghp_`, `ghs_`, `gho_` ou `github_pat_`, publication refusée (échec sans afficher le texte).
 - Vérifications locales du workflow : `yaml.safe_load`, `bash -n` sur chaque bloc `run:`, `actionlint`, programme
   `jq` testé sur une synthèse contenant backticks, apostrophes et `$(`.
 
@@ -304,3 +307,4 @@ compte : le jeton OAuth et le jeton GitHub restent dans l'environnement du proce
 |---|---|---|
 | 2026-12-05 | `0e71100` | Premier audit OWASP Top 10 2025 : 0 critique, 0 élevée, 4 moyennes, 7 faibles. Ajout de la revue IA des PR. |
 | 2026-12-05 | `bb784da` | Revue IA des PR durcie : agent en lecture seule (ni Bash, ni `gh`, ni `/proc`), diff préparé par le workflow, configuration d'agent de la PR retirée, synthèse JSON publiée par une étape shell sous un marqueur, fail-closed. Constats de l'application inchangés. |
+| 2026-12-05 | (ce commit) | Dernier durcissement de la revue IA : `/proc` et `/sys` interdits (double barre), mode `dontAsk` explicite, nettoyage de l'environnement des sous-processus, refus de publier une synthèse contenant un jeton. Constats de l'application inchangés. |

@@ -89,6 +89,9 @@ jobs:
       - id: revue
         name: Revue IA (lecture seule)
         uses: anthropics/claude-code-action@55f40d5a5f8e26ab89392273c9ba4aa91db07a19 # v1.0.295
+        env:
+          # Les sous-processus lancés par l'agent ne reçoivent pas les secrets de l'environnement.
+          CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Jeton du workflow, limité aux permissions du job et valable le temps du job.
@@ -146,13 +149,14 @@ jobs:
               « Croisement avec docs/OWASP.md ». S'il n'y a aucun constat, dis-le en une phrase. Aucun secret,
               aucune variable d'environnement dans ce texte. Ne publie rien toi-même : le workflow publie ce texte
               comme unique commentaire de la PR.
-          # Lecture seule : Read, Grep, Glob. Tout le reste est refusé (mode "default" sans autorisation), et
-          # /proc est interdit : les jetons vivent dans l'environnement du processus (/proc/self/environ).
+          # Lecture seule : Read, Grep, Glob. Mode "dontAsk" fixé explicitement (sinon l'action passe en mode auto) :
+          # tout ce qui n'est pas autorisé est refusé. /proc et /sys sont interdits (les jetons vivent dans
+          # l'environnement du processus, /proc/self/environ) ; un chemin absolu s'écrit avec DEUX barres.
           claude_args: >-
-            --permission-mode default
+            --permission-mode dontAsk
             --max-turns 30
             --allowedTools "Read,Grep,Glob"
-            --disallowedTools "Bash,Edit,MultiEdit,Write,NotebookEdit,WebFetch,WebSearch,Task,Read(/proc/**)"
+            --disallowedTools "Bash,Edit,MultiEdit,Write,NotebookEdit,WebFetch,WebSearch,Task,Read(//proc/**),Read(//sys/**)"
             --json-schema '{"type":"object","additionalProperties":false,"required":["critical","high","medium","low","summary_markdown"],"properties":{"critical":{"type":"integer","minimum":0},"high":{"type":"integer","minimum":0},"medium":{"type":"integer","minimum":0},"low":{"type":"integer","minimum":0},"summary_markdown":{"type":"string","minLength":1,"maxLength":60000}}}'
 
       - name: Valider la sortie de la revue
@@ -183,6 +187,11 @@ jobs:
           RESULTAT: ${{ steps.revue.outputs.structured_output }}
         run: |
           set -euo pipefail
+          # Fail-closed si la synthèse contient un jeton (sans afficher le texte).
+          if printf '%s' "$RESULTAT" | grep -qE 'sk-ant-|ghp_|ghs_|gho_|github_pat_'; then
+            echo "::error title=Audit IA::La synthèse contient ce qui ressemble à un jeton : publication refusée."
+            exit 1
+          fi
           # Le texte du modèle ne passe que par l'environnement et par jq : jamais interprété par le shell
           # (backticks, apostrophes et $( restent du texte).
           jq -n '
