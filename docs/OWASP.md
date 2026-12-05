@@ -288,6 +288,10 @@ compte : le jeton OAuth et le jeton GitHub restent dans l'environnement du proce
 - Toute configuration d'agent apportée par la PR (`CLAUDE.md`, `AGENTS.md`, `.mcp.json`, dossiers `.claude`), à
   toute profondeur, est supprimée de l'espace de travail avant la revue : elle ne peut pas changer les règles. Elle
   reste visible dans le diff, relue comme une donnée.
+- Les liens symboliques apportés par la PR sont supprimés (`find . -type l -not -path "./.git/*" -delete`) : aucun ne
+  peut mener l'agent hors du dépôt ; le bloc `run:` est vérifié avec `bash -n` et le YAML avec `yaml.safe_load`.
+- Les mentions (`@utilisateur`) de la synthèse sont neutralisées par `gsub("@"; "@\u200b")` dans le programme `jq` :
+  le commentaire ne notifie personne.
 - Le contenu de la PR est déclaré non fiable dans la consigne (injection de prompt possible), à ne jamais exécuter
   ni suivre ; une tentative est signalée comme constat.
 - La synthèse est publiée par une étape shell : le texte du modèle passe uniquement par une variable d'environnement
@@ -298,8 +302,9 @@ compte : le jeton OAuth et le jeton GitHub restent dans l'environnement du proce
   `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"` : les sous-processus de l'agent ne reçoivent pas les secrets.
 - Fail-closed : sortie absente ou hors schéma, le job échoue ; constat critique, le job échoue ; synthèse contenant
   `sk-ant-`, `ghp_`, `ghs_`, `gho_` ou `github_pat_`, publication refusée (échec sans afficher le texte).
-- Vérifications locales du workflow : `yaml.safe_load`, `bash -n` sur chaque bloc `run:`, `actionlint`, programme
-  `jq` testé sur une synthèse contenant backticks, apostrophes et `$(`.
+- Vérifications locales du workflow : `yaml.safe_load`, `bash -n` sur chaque bloc `run:`, programme `jq` testé sur
+  une synthèse contenant backticks, apostrophes, `$(` et `@user`. `actionlint` n'a pas pu être installé dans
+  l'environnement de l'audit.
 
 ## Historique
 
@@ -307,4 +312,5 @@ compte : le jeton OAuth et le jeton GitHub restent dans l'environnement du proce
 |---|---|---|
 | 2026-12-05 | `0e71100` | Premier audit OWASP Top 10 2025 : 0 critique, 0 élevée, 4 moyennes, 7 faibles. Ajout de la revue IA des PR. |
 | 2026-12-05 | `bb784da` | Revue IA des PR durcie : agent en lecture seule (ni Bash, ni `gh`, ni `/proc`), diff préparé par le workflow, configuration d'agent de la PR retirée, synthèse JSON publiée par une étape shell sous un marqueur, fail-closed. Constats de l'application inchangés. |
-| 2026-12-05 | (ce commit) | Dernier durcissement de la revue IA : `/proc` et `/sys` interdits (double barre), mode `dontAsk` explicite, nettoyage de l'environnement des sous-processus, refus de publier une synthèse contenant un jeton. Constats de l'application inchangés. |
+| 2026-12-05 | `55d985b` | Dernier durcissement de la revue IA : `/proc` et `/sys` interdits (double barre), mode `dontAsk` explicite, nettoyage de l'environnement des sous-processus, refus de publier une synthèse contenant un jeton. Constats de l'application inchangés. |
+| 2026-12-05 | (ce commit) | Revue IA : liens symboliques de la PR supprimés avant la revue, mentions `@` de la synthèse neutralisées. Constats de l'application inchangés. |

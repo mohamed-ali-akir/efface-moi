@@ -79,6 +79,9 @@ jobs:
           # visible dans le diff, où elle est relue comme une donnée.
           find . \( -name CLAUDE.md -o -name AGENTS.md -o -name .mcp.json \) -not -path './.git/*' -delete
           find . -type d -name .claude -not -path './.git/*' -prune -exec rm -rf {} +
+          # Les liens symboliques apportés par la PR sont supprimés : aucun ne doit mener l'agent hors du dépôt
+          # (par exemple vers /proc ou le répertoire personnel du runner).
+          find . -type l -not -path "./.git/*" -delete
           rm -rf .audit-ia
           mkdir .audit-ia
           git diff --no-ext-diff --no-color "$BASE_SHA...$HEAD_SHA" > .audit-ia/pr.diff
@@ -192,6 +195,8 @@ jobs:
             echo "::error title=Audit IA::La synthèse contient ce qui ressemble à un jeton : publication refusée."
             exit 1
           fi
+          # Les mentions (@utilisateur, @équipe) sont neutralisées par une espace de largeur nulle : la synthèse ne
+          # notifie personne.
           # Le texte du modèle ne passe que par l'environnement et par jq : jamais interprété par le shell
           # (backticks, apostrophes et $( restent du texte).
           jq -n '
@@ -202,7 +207,7 @@ jobs:
                 "",
                 "Critique : \($r.critical) · Élevée : \($r.high) · Moyenne : \($r.medium) · Faible : \($r.low)",
                 "",
-                $r.summary_markdown,
+                ($r.summary_markdown | gsub("@"; "@\u200b")),
                 "",
                 "_Revue automatique, à confirmer par un humain : elle ne remplace ni les tests ni la revue._"
               ] | join("\n")) }
