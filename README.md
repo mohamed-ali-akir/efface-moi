@@ -38,8 +38,9 @@ Le cahier des charges complet est dans [docs/V2.md](docs/V2.md).
 - **Vérification de l'effacement** : après une réponse positive, l'application relit la page (après 3 jours, puis toutes
   les semaines) et signale si les données sont toujours en ligne, avec relance ou plainte possible.
 - **Autres droits** : accès (art. 15), rectification (art. 16) et limitation (art. 18), avec leurs propres lettres.
-- **Mode démo** (`APP_DEMO=true`) : compte partagé et données fictives, aucun e-mail, aucune recherche ni lecture de page
-  réelle, inscription et Gmail désactivés, réinitialisation toutes les heures.
+- **Mode démo** (`APP_DEMO=true`) : entrée en un clic sur un compte fictif, envois simulés et visibles dans l'historique,
+  aucun e-mail, aucune recherche ni lecture de page réelle, inscription, Gmail et réglages du compte désactivés,
+  remise à zéro automatique (voir [Mode démo](#mode-démo)).
 - **Lecture web sécurisée** : protection SSRF (IP publiques uniquement, IP figée contre le DNS rebinding, redirections
   vérifiées une à une), respect de robots.txt, taille et durée limitées.
 
@@ -117,7 +118,7 @@ En développement, les e-mails de l'application (vérification, alertes de déla
 ```bash
 cd backend; vendor/bin/pest           # 405 tests
 cd backend; vendor/bin/phpstan analyse --memory-limit=1G
-cd frontend; npm test                 # 96 tests
+cd frontend; npm test                 # 98 tests
 cd frontend; npm run typecheck; npm run lint; npm run build
 ```
 
@@ -126,17 +127,50 @@ Commande utile en développement, configuration de Gmail (OAuth) et de la recher
 
 ## Mode démo
 
+Désactivé par défaut (`APP_DEMO=false`) : sans cette variable, l'application se comporte exactement comme avant.
 Avec `APP_DEMO=true` :
-- la page de connexion affiche les identifiants de démo (`demo@example.test` / `demo-efface-moi`) et un bouton « Essayer la démo » ;
-- un bandeau rappelle que tout est fictif ;
-- les envois passent par `FakeSender` : aucun e-mail ne part ;
-- le scanner n'utilise que des résultats fictifs, et la vérification d'un effacement est simulée : aucun accès réseau ;
-- l'inscription, le mot de passe oublié, la connexion Gmail, la modification du profil et la suppression du compte sont
-  désactivés (middleware `not-in-demo`) ;
-- `demo:reset` remet toutes les heures des demandes à chaque étape et des résultats à examiner : ce qu'un visiteur a
-  écrit dans le compte partagé (demandes, organismes ajoutés) disparaît.
 
-En local : `php artisan demo:reset --force` crée ces données sans activer le mode démo.
+- **entrée sans inscription** : la page de connexion n'affiche plus de formulaire mais un bouton « Essayer la démo »
+  (`POST /api/demo`) qui connecte au compte fictif partagé « Camille Démo ». Ce compte a un mot de passe aléatoire,
+  changé à chaque remise à zéro et connu de personne : aucun identifiant n'est écrit dans le dépôt ni affiché.
+  Entrée limitée à **10 par minute et par adresse IP** (limiteur `demo-entry`) ;
+- un bandeau « **Mode démo** » est visible sur toutes les pages ;
+- **aucun envoi réel** : l'envoi Gmail passe toujours par `FakeSender`, quelle que soit la configuration, et l'historique
+  de la demande indique « envoi simulé (démo) : aucun e-mail n'est parti ». Les e-mails de l'application (alerte de
+  délai, fin de scan…) sont annulés avant l'envoi (écouteurs `NotificationSending` et `MessageSending`) ;
+- le **dossier de plainte CNIL** (PDF) se génère normalement, avec les données fictives (demande « délai dépassé ») ;
+- le scanner n'utilise que des résultats fictifs, et la vérification d'un effacement est simulée : aucun accès réseau ;
+- l'inscription, le mot de passe oublié et sa réinitialisation, le renvoi du lien de vérification, la connexion Gmail,
+  la modification du profil et la suppression du compte sont désactivés (middleware `not-in-demo`) : le compte de démo
+  ne peut changer ni d'e-mail ni de mot de passe, et il n'existe aucun rôle à élever ;
+- **remise à zéro** : `php artisan demo:reset` rejoue `DemoSeeder` (demandes à chaque étape, résultats à examiner) et
+  efface ce qu'un visiteur a écrit (demandes, organismes ajoutés). Le planificateur de Laravel la lance toutes les
+  heures ; sur alwaysdata, une tâche cron la lance chaque nuit.
+
+### Lancer la démo en local
+
+```bash
+cd backend
+# Dans backend/.env : APP_DEMO=true
+php artisan config:clear
+php artisan migrate:fresh --seed   # en mode démo, le seeder crée le compte fictif (DemoSeeder)
+php artisan serve
+
+# Dans un 2e terminal
+cd frontend; npm run dev           # http://localhost:5173 → « Essayer la démo »
+```
+
+Remise à zéro à la main : `php artisan demo:reset` (ou `php artisan schedule:work` pour la remise à zéro horaire).
+Sans activer le mode démo, `php artisan demo:reset --force` crée seulement les données fictives.
+
+### Déployer la démo sur alwaysdata
+
+Comme StagePilot, sur l'offre gratuite d'alwaysdata, dans le sous-dossier `akir.alwaysdata.net/efface-moi` : guide
+complet dans [deploy/alwaysdata/README.md](deploy/alwaysdata/README.md). En résumé : créer le site PHP (racine
+`efface-moi/public`, HTTPS forcé, « Exclure le chemin » décoché), activer SSH, ajouter la tâche planifiée nocturne
+`cd ~/efface-moi && php artisan demo:reset`, puis lancer `bash deploy/alwaysdata/deploy.sh` depuis son PC. Aucun
+secret n'est dans le dépôt : le `.env` est créé sur le serveur à partir de `deploy/alwaysdata/.env.demo.example`, et
+`APP_KEY` y est générée au premier déploiement. Il n'y a pas encore de workflow de déploiement automatique.
 
 ## Mise en production
 

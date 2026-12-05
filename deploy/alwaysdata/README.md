@@ -1,8 +1,12 @@
 # Démo en ligne sur alwaysdata (offre gratuite)
 
 La démo publique tourne sur **https://akir.alwaysdata.net/efface-moi**, à côté de StagePilot, servi à la
-racine du même compte. Elle utilise le mode démo (`APP_DEMO=true`) : compte partagé, données fictives,
-aucun e-mail ni recherche réelle, réinitialisation chaque nuit.
+racine du même compte. Elle utilise le mode démo (`APP_DEMO=true`) : entrée sans inscription par le bouton
+« Essayer la démo » (10 par minute et par adresse IP), compte partagé, données fictives, aucun e-mail ni recherche
+réelle (les envois sont simulés et visibles dans l'historique), réinitialisation chaque nuit.
+
+Aucun secret n'est stocké dans le dépôt : `APP_KEY` est générée sur le serveur au premier déploiement, le compte de démo
+a un mot de passe aléatoire renouvelé à chaque remise à zéro, et la démo n'a besoin d'aucune clé Google ni SMTP.
 
 L'offre gratuite (1 Go de disque, 256 Mo de RAM, 0,25 CPU) impose trois choix :
 
@@ -67,7 +71,13 @@ Variables facultatives : `SSH_TARGET` (par défaut `akir@ssh-akir.alwaysdata.net
 
 ## Vérifier
 
-- https://akir.alwaysdata.net/efface-moi : la page de connexion affiche le bouton « Essayer la démo ».
+- https://akir.alwaysdata.net/efface-moi : la page de connexion affiche le bandeau « Mode démo » et le bouton
+  « Essayer la démo », qui ouvre le tableau de bord de Camille Démo.
+- Envoyer le brouillon : l'historique indique « envoi simulé (démo) ». `~/efface-moi/storage/logs/` ne contient
+  aucun e-mail.
+- Limitation de l'entrée : au 11ᵉ clic dans la minute, la réponse est « Trop de tentatives ». Si elle arrive dès le
+  premier clic d'un autre visiteur, Laravel voit l'adresse du proxy d'alwaysdata au lieu de celle du visiteur :
+  configurer alors les proxys de confiance (`trustProxies`) avec les seules adresses de ces proxys.
 - https://akir.alwaysdata.net/efface-moi/up : contrôle de santé de Laravel.
 - https://akir.alwaysdata.net (StagePilot) fonctionne toujours.
 - En cas d'erreur 500 : `~/efface-moi/storage/logs/` (en SSH).

@@ -225,7 +225,7 @@ Conseil : pour chaque fichier, essaie d'expliquer à voix haute ce que fait chaq
    `Console/Commands/RunScheduledScansCommand.php`.
 5. `backend/app/Actions/CreateRequestsFromFindings.php` (une transaction et un verrou par résultat, motifs d'exclusion).
 6. `backend/app/Providers/AppServiceProvider.php` : le conteneur choisit les implémentations (et les sources en démo).
-7. Mode démo : `Http/Middleware/BlockInDemo.php`, `Services/Demo/DemoScanSource.php`, `Console/Commands/ResetDemoCommand.php`.
+7. Mode démo : `Http/Middleware/BlockInDemo.php`, `Http/Controllers/Api/DemoController.php` (entrée sans mot de passe), `Services/Demo/DemoScanSource.php`, `database/seeders/DemoSeeder.php` et `Console/Commands/ResetDemoCommand.php`.
 8. `tests/Unit/QueueConfigurationTest.php` : l'invariant entre la durée d'un scan et `retry_after`.
 9. Front : `features/scanner/useScanner.ts`, `pages/ScannerPage.tsx`, `features/meta/useMeta.ts`, `components/DemoBanner.tsx`.
 
