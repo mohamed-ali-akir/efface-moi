@@ -14,35 +14,26 @@ Projet réalisé dans le cadre du BTS SIO option SLAM (épreuve E6).
 
 ![Démonstration : URL, organisme détecté, lettre générée, envoi, délai dépassé, relance et dossier de plainte CNIL](docs/demo.gif)
 
-## Fonctionnalités (V1)
+| Assistant de demande | Suivi des délais | Scanner « Mes données en ligne » |
+|:---:|:---:|:---:|
+| ![Assistant de demande, étape 2 : l'organisme détecté pour annuaire-demo.example, avec son e-mail RGPD et le bouton « Choisir cet organisme »](docs/captures/efface-moi-assistant.png) | ![Tableau de bord : une demande en « délai dépassé » à relancer ou à signaler à la CNIL, compteurs par statut et liste des demandes avec jours restants](docs/captures/efface-moi-suivi.png) | ![Page « Mes données en ligne » : dernière recherche et résultats à examiner avec score de confiance, boutons « C'est moi », « Ce n'est pas moi » et « Ignorer »](docs/captures/efface-moi-scanner.png) |
 
-- Inscription, connexion (Laravel Sanctum en mode SPA), vérification de l'adresse e-mail, mot de passe oublié
-- Assistant en 4 étapes : URL → organisme (détecté, recherché ou créé) → données concernées → lettre modifiable
-- Fondements juridiques suggérés et avertissements (registres légaux, presse, moteurs de recherche) par des **règles fixes, sans IA**
-- Envoi depuis le Gmail de l'utilisateur (scope `gmail.send` uniquement) **ou** envoi manuel puis confirmation
-- Suivi du délai légal : 1 mois, prolongeable de 2 mois ; passage automatique en « délai dépassé » chaque jour et notification
-- Relance, saisie de la réponse reçue, dossier de plainte CNIL en PDF
-- Historique horodaté de chaque demande (jamais modifié)
-- Export de ses données (JSON), suppression du compte en cascade, purge automatique après 12 mois
+*Captures du mode démo : compte, organismes et adresses fictifs.*
 
-## Fonctionnalités (V2)
+## Fonctionnalités
 
-Le cahier des charges complet est dans [docs/V2.md](docs/V2.md).
+- **Assistant en 4 étapes** : URL → organisme (détecté, recherché ou créé) → données concernées → lettre modifiable,
+  avec fondements juridiques et avertissements par des **règles fixes, sans IA**.
+- **Envoi depuis son Gmail** (scope `gmail.send` seul) ou envoi manuel, puis **suivi du délai légal** d'un mois
+  (« délai dépassé » automatique, notification), relance, réponse reçue et **dossier de plainte CNIL en PDF**.
+- **Scanner « Mes données en ligne »** : cherche le nom, l'e-mail et le téléphone du titulaire dans le registre des
+  entreprises et sur le web (SearXNG), avec score de confiance ; l'utilisateur confirme chaque résultat, rien n'est envoyé seul.
+- **Vérification de l'effacement** après une réponse positive, et **autres droits** : accès, rectification, limitation.
+- **Mode démo** (`APP_DEMO=true`) : compte fictif en un clic, envois simulés, aucun e-mail ni accès réseau réel
+  (voir [Mode démo](#mode-démo)).
+- Historique horodaté, export JSON, suppression du compte en cascade, purge après 12 mois, lecture web protégée contre le SSRF.
 
-- **Scanner « Mes données en ligne »** : recherche du nom, de l'e-mail et du téléphone du titulaire du compte dans le
-  registre des entreprises (API publique Recherche d'entreprises, gratuite, sans clé) et sur le web (via une instance
-  [SearXNG](https://docs.searxng.org)). Les pages trouvées sont relues pour confirmer la présence des données, avec un
-  score de confiance. L'utilisateur confirme chaque résultat (homonymes), et les résultats confirmés deviennent des brouillons
-  en un clic. Rien n'est envoyé automatiquement. Une recherche mensuelle automatique est disponible sur option.
-- **Vérifications guidées** pour les sites qui refusent la lecture automatique (réseaux sociaux…) : un lien de recherche par site.
-- **Vérification de l'effacement** : après une réponse positive, l'application relit la page (après 3 jours, puis toutes
-  les semaines) et signale si les données sont toujours en ligne, avec relance ou plainte possible.
-- **Autres droits** : accès (art. 15), rectification (art. 16) et limitation (art. 18), avec leurs propres lettres.
-- **Mode démo** (`APP_DEMO=true`) : entrée en un clic sur un compte fictif, envois simulés et visibles dans l'historique,
-  aucun e-mail, aucune recherche ni lecture de page réelle, inscription, Gmail et réglages du compte désactivés,
-  remise à zéro automatique (voir [Mode démo](#mode-démo)).
-- **Lecture web sécurisée** : protection SSRF (IP publiques uniquement, IP figée contre le DNS rebinding, redirections
-  vérifiées une à une), respect de robots.txt, taille et durée limitées.
+Liste complète : [docs/FONCTIONNALITES.md](docs/FONCTIONNALITES.md) ; cahier des charges V2 : [docs/V2.md](docs/V2.md).
 
 ## Stack
 
@@ -171,7 +162,9 @@ complet dans [deploy/alwaysdata/README.md](deploy/alwaysdata/README.md). En rés
 `efface-moi/public`, HTTPS forcé, « Exclure le chemin » décoché), activer SSH, ajouter la tâche planifiée nocturne
 `cd ~/efface-moi && php artisan demo:reset`, puis lancer `bash deploy/alwaysdata/deploy.sh` depuis son PC. Aucun
 secret n'est dans le dépôt : le `.env` est créé sur le serveur à partir de `deploy/alwaysdata/.env.demo.example`, et
-`APP_KEY` y est générée au premier déploiement. Il n'y a pas encore de workflow de déploiement automatique.
+`APP_KEY` y est générée au premier déploiement. Le workflow
+`deploy.yml` refait ces étapes après chaque `CI` verte sur `main`, mais reste inactif tant que le secret
+`ALWAYSDATA_SSH_KEY` n'existe pas : parcours complet dans [docs/DEPLOIEMENT_DEMO.md](docs/DEPLOIEMENT_DEMO.md).
 
 **Proxys de confiance (`TRUSTED_PROXIES`).** Sur alwaysdata, les requêtes passent par un proxy HTTP. Si Laravel voit
 l'adresse de ce proxy à la place de celle du visiteur, les limiteurs `demo-entry` (10 entrées par minute et par IP) et
