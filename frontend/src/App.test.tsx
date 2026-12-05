@@ -9,7 +9,7 @@ vi.mock('./api/auth')
 vi.mock('./api/meta')
 
 beforeEach(() => {
-  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false, demo_credentials: null })
+  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false })
 })
 
 describe('Page « Ce que nous faisons de vos données »', () => {

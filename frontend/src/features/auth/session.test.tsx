@@ -18,7 +18,7 @@ vi.mock('../../api/meta')
 const camille: User = { id: 2, name: 'Camille', email: 'camille@test', email_verified: true, google_email: null }
 
 beforeEach(() => {
-  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false, demo_credentials: null })
+  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false })
 })
 
 describe('Session', () => {
@@ -67,20 +67,5 @@ describe('Session', () => {
 
     expect(await screen.findByLabelText('Mot de passe')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.queryByText('Une erreur inattendue est survenue.')).not.toBeInTheDocument()
-  })
-
-  it('démo : l\'échec de la connexion s\'affiche même après une saisie incomplète', async () => {
-    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true, demo_credentials: { email: 'demo@example.test', password: 'demo' } })
-    vi.mocked(authApi.fetchUser).mockResolvedValue(null)
-    vi.mocked(authApi.login).mockRejectedValue(new Error('refus'))
-    const user = userEvent.setup()
-    renderWithProviders(<LoginPage />, { route: '/login' })
-
-    await user.click(screen.getByRole('button', { name: 'Se connecter' }))
-    expect(await screen.findByLabelText('Adresse e-mail')).toHaveAttribute('aria-invalid', 'true')
-
-    await user.click(await screen.findByRole('button', { name: 'Essayer la démo' }))
-
-    expect(await screen.findByText('Une erreur inattendue est survenue.')).toBeInTheDocument()
   })
 })

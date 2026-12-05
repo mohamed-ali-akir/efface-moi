@@ -34,6 +34,13 @@ export async function login(input: LoginInput): Promise<User> {
   return data
 }
 
+/** Mode démo : connexion au compte fictif partagé, sans mot de passe (POST /api/demo). */
+export async function enterDemo(): Promise<User> {
+  await ensureCsrfCookie()
+  const { data } = await api.post<User>('/demo')
+  return data
+}
+
 export async function register(input: RegisterInput): Promise<User> {
   await ensureCsrfCookie()
   const { data } = await api.post<User>('/register', input)
