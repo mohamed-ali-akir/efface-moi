@@ -264,18 +264,43 @@ détectée.
 
 ## Revue IA de chaque pull request
 
-`.github/workflows/audit-ia.yml` relit le diff de chaque PR selon ce référentiel (A01 à A10), classe chaque constat
-(catégorie, gravité, fichier:ligne, correctif), le compare à ce document, publie un seul commentaire de synthèse et
-fait échouer le job en cas de constat critique.
+`.github/workflows/audit-ia.yml` relit le diff de chaque PR selon ce référentiel (A01 à A10, et le Top 10 LLM si la
+PR fait appeler un modèle), classe chaque constat (catégorie, gravité, fichier:ligne, correctif), le compare à ce
+document, publie un seul commentaire de synthèse et fait échouer le job en cas de constat critique.
 
 - Déclencheur `pull_request` (jamais `pull_request_target`), ni brouillons ni PR venues d'un fork.
 - Sans le secret `CLAUDE_CODE_OAUTH_TOKEN`, le job de revue est sauté avec un message : le dépôt reste vert.
-- L'agent n'a que des outils de lecture (`Read`, `Grep`, `Glob`, `git diff`, `git log`) et `gh pr comment` ;
-  aucune écriture, aucun Bash libre, aucune poussée ; 30 tours et 15 minutes au plus.
-- Le contenu de la PR est traité comme une donnée non fiable (injection de prompt possible).
+- Permissions du job : `contents: read` et `pull-requests: write` seulement ; `actions/checkout` sans identifiants
+  persistés ; actions épinglées par SHA ; au plus 30 tours et 20 minutes.
+- Aucun texte choisi par l'auteur de la PR (titre, description, nom de branche) n'est inséré dans une commande shell.
+
+**Ce que l'agent peut faire** : lire des fichiers du dépôt avec `Read`, `Grep` et `Glob`, dont le diff
+(`.audit-ia/pr.diff`), la liste des fichiers modifiés et les commits (`pr.stat`, `pr.log`), préparés avant lui par une
+étape shell ; rendre une réponse JSON conforme à un schéma strict (nombre de constats par gravité et texte de synthèse).
+
+**Ce qu'il ne peut pas faire** : lancer une commande (ni Bash, ni `git`, ni `gh`), écrire ou modifier un fichier,
+pousser, accéder au web, lancer un sous-agent, publier lui-même sur la PR, ni lire `/proc`. Cette dernière interdiction
+compte : le jeton OAuth et le jeton GitHub restent dans l'environnement du processus, lisible par
+`/proc/self/environ` ; sans elle, une injection de prompt dans le diff pourrait faire recopier un jeton dans la synthèse.
+
+**Garde-fous autour de l'agent**
+
+- Toute configuration d'agent apportée par la PR (`CLAUDE.md`, `AGENTS.md`, `.mcp.json`, dossiers `.claude`), à
+  toute profondeur, est supprimée de l'espace de travail avant la revue : elle ne peut pas changer les règles. Elle
+  reste visible dans le diff, relue comme une donnée.
+- Le contenu de la PR est déclaré non fiable dans la consigne (injection de prompt possible), à ne jamais exécuter
+  ni suivre ; une tentative est signalée comme constat.
+- La synthèse est publiée par une étape shell : le texte du modèle passe uniquement par une variable d'environnement
+  et `jq` (backticks, apostrophes et `$(` restent du texte), puis `gh api`. Un seul commentaire, repéré par le
+  marqueur `<!-- audit-ia -->` et par son auteur `github-actions[bot]`, est créé puis mis à jour : un commentaire
+  d'un autre workflow ou d'une personne n'est jamais écrasé.
+- Fail-closed : sortie absente ou hors schéma, le job échoue ; constat critique, le job échoue.
+- Vérifications locales du workflow : `yaml.safe_load`, `bash -n` sur chaque bloc `run:`, `actionlint`, programme
+  `jq` testé sur une synthèse contenant backticks, apostrophes et `$(`.
 
 ## Historique
 
 | Date | Commit | Résultat |
 |---|---|---|
 | 2026-12-05 | `0e71100` | Premier audit OWASP Top 10 2025 : 0 critique, 0 élevée, 4 moyennes, 7 faibles. Ajout de la revue IA des PR. |
+| 2026-12-05 | `bb784da` | Revue IA des PR durcie : agent en lecture seule (ni Bash, ni `gh`, ni `/proc`), diff préparé par le workflow, configuration d'agent de la PR retirée, synthèse JSON publiée par une étape shell sous un marqueur, fail-closed. Constats de l'application inchangés. |
