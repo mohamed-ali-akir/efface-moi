@@ -51,6 +51,8 @@ En résumé :
 - `.env` de production : `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://votre-domaine`,
   `SANCTUM_STATEFUL_DOMAINS=votre-domaine`, `SESSION_SECURE_COOKIE=true`, `DB_CONNECTION=mysql` (+ identifiants),
   un vrai SMTP pour les e-mails de l'application, `MAIL_SENDER=gmail`.
+- `TRUSTED_PROXIES` : vide si Nginx reçoit directement les visiteurs (cas du guide). Derrière un proxy ou un
+  répartiteur de charge, y mettre ses seules adresses, sinon les limiteurs voient toutes les requêtes venir d'une IP.
 - `php artisan migrate --force` puis `php artisan db:seed --class=OrganizationSeeder --force`.
 - Worker permanent (systemd ou Supervisor) : `php artisan queue:work --tries=3 --timeout=650` (un scan peut durer
   jusqu'à 10 minutes ; `DB_QUEUE_RETRY_AFTER=700` doit rester supérieur à ce délai, un test le vérifie).

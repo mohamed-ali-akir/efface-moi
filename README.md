@@ -172,6 +172,20 @@ complet dans [deploy/alwaysdata/README.md](deploy/alwaysdata/README.md). En rés
 secret n'est dans le dépôt : le `.env` est créé sur le serveur à partir de `deploy/alwaysdata/.env.demo.example`, et
 `APP_KEY` y est générée au premier déploiement. Il n'y a pas encore de workflow de déploiement automatique.
 
+**Proxys de confiance (`TRUSTED_PROXIES`).** Sur alwaysdata, les requêtes passent par un proxy HTTP. Si Laravel voit
+l'adresse de ce proxy à la place de celle du visiteur, les limiteurs `demo-entry` (10 entrées par minute et par IP) et
+`guest-forms` comptent tous les visiteurs comme une seule IP : un seul visiteur pressé bloque tout le monde. La
+variable `TRUSTED_PROXIES` du `.env` serveur liste les adresses (ou plages CIDR, séparées par des virgules) des proxys
+dont Laravel accepte l'en-tête `X-Forwarded-For` (réglage dans `bootstrap/app.php` et `config/trustedproxy.php`).
+
+- Vide par défaut : aucun proxy de confiance, l'en-tête est ignoré. C'est le bon réglage si Laravel voit déjà l'IP du
+  visiteur, et partout où l'application est joignable sans proxy (un visiteur pourrait sinon choisir son IP).
+- Mettre de préférence les seules adresses des proxys d'alwaysdata (à demander au support si elles ne sont pas
+  publiées). `TRUSTED_PROXIES=*` fait confiance à l'adresse qui appelle, quelle qu'elle soit : acceptable seulement
+  parce que, sur alwaysdata, le site n'est joignable qu'à travers leur proxy.
+- Seuls l'IP, le protocole et le port sont lus dans les en-têtes du proxy ; l'adresse du site vient toujours d'`APP_URL`.
+- Vérification : voir « Vérifier » dans [deploy/alwaysdata/README.md](deploy/alwaysdata/README.md).
+
 ## Mise en production
 
 Guide pas à pas (VPS Ubuntu, Nginx, PHP-FPM, MySQL, HTTPS, worker, cron, sauvegardes) : [deploy/README.md](deploy/README.md).

@@ -75,9 +75,12 @@ Variables facultatives : `SSH_TARGET` (par défaut `akir@ssh-akir.alwaysdata.net
   « Essayer la démo », qui ouvre le tableau de bord de Camille Démo.
 - Envoyer le brouillon : l'historique indique « envoi simulé (démo) ». `~/efface-moi/storage/logs/` ne contient
   aucun e-mail.
-- Limitation de l'entrée : au 11ᵉ clic dans la minute, la réponse est « Trop de tentatives ». Si elle arrive dès le
-  premier clic d'un autre visiteur, Laravel voit l'adresse du proxy d'alwaysdata au lieu de celle du visiteur :
-  configurer alors les proxys de confiance (`trustProxies`) avec les seules adresses de ces proxys.
+- Limitation de l'entrée : au 11ᵉ clic dans la minute, la réponse est « Trop de tentatives ». Recommencer aussitôt
+  depuis une autre connexion (téléphone en 4G) : le bouton doit fonctionner. S'il est bloqué lui aussi, Laravel voit
+  l'adresse du proxy d'alwaysdata au lieu de celle du visiteur. Renseigner alors `TRUSTED_PROXIES` dans
+  `~/efface-moi/.env` : de préférence les seules adresses des proxys d'alwaysdata (séparées par des virgules, plages
+  CIDR acceptées), sinon `*` (acceptable ici car le site n'est joignable qu'à travers leur proxy). Puis
+  `php artisan config:cache` et refaire le test. Ne pas renseigner la variable si le test passe sans elle.
 - https://akir.alwaysdata.net/efface-moi/up : contrôle de santé de Laravel.
 - https://akir.alwaysdata.net (StagePilot) fonctionne toujours.
 - En cas d'erreur 500 : `~/efface-moi/storage/logs/` (en SSH).
