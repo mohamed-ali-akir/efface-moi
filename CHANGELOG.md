@@ -4,6 +4,19 @@ Les changements notables du projet sont listés ici.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/),
 et le projet suit le [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+### Ajouté
+
+- Workflow `deploy.yml` : déploiement de la démo sur alwaysdata après chaque `CI` verte sur `main`, en trois jobs
+  (le build npm n'a aucun secret, le déploiement n'exécute aucun code de paquet), inactif sans le secret `ALWAYSDATA_SSH_KEY`.
+- `docs/DEPLOIEMENT_DEMO.md` : guide pas à pas (hébergeur, variables, secrets, commande) ; `deploy.sh` accepte un front déjà construit (`DIST_DIR`).
+- Trois captures du mode démo dans le README ; liste complète des fonctionnalités dans `docs/FONCTIONNALITES.md`.
+
+### Modifié
+
+- README raccourci avant la section « Stack » (le détail des fonctionnalités est dans `docs/`).
+
 ## [1.0.0] - 2026-12-05
 
 Première version publiée.
