@@ -43,7 +43,7 @@ export function OrganizationForm({ defaultDomain = '', onCreated }: Organization
       {create.isError && Object.keys(errors).length === 0 && <Alert tone="error">{errorMessage(create.error)}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2">
         <InputField label="Nom de l'organisme" error={errors.name?.message} {...register('name')} />
-        <InputField label="Domaine du site" placeholder="exemple.fr" error={errors.domain?.message} {...register('domain')} />
+        <InputField label="Domaine du site" placeholder="example.com" error={errors.domain?.message} {...register('domain')} />
         <SelectField
           label="Catégorie"
           error={errors.category?.message}
