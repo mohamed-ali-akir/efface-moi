@@ -11,6 +11,13 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(OrganizationSeeder::class);
 
+        // Mode démo (APP_DEMO=true) : compte fictif partagé et ses demandes (voir DemoSeeder).
+        if (config('app.demo')) {
+            $this->call(DemoSeeder::class);
+
+            return;
+        }
+
         // Compte de démonstration, uniquement en développement local.
         if (app()->environment('local')) {
             User::factory()->create([
