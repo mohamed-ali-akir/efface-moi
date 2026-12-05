@@ -18,7 +18,7 @@ compte (variables `HOST`/`SSH_USER` de `.github/workflows/deploy.yml`, `SSH_TARG
 
 ## 1. Hébergeur
 
-1. Créer un compte sur alwaysdata (offre gratuite : 1 Go de disque, 256 Mo de RAM). Le compte donne une adresse
+1. Créer un compte sur alwaysdata (100 Mo d'espace disque, offre gratuite, à vérifier sur la page des tarifs d'alwaysdata). Le compte donne une adresse
    `<compte>.alwaysdata.net` et un accès SSH `ssh-<compte>.alwaysdata.net`.
 2. **Accès distant → SSH** : activer la connexion SSH pour l'utilisateur et cocher « connexion par mot de passe »
    le temps d'installer la clé (étape 3).
@@ -70,6 +70,7 @@ Pour couper le déploiement automatique : supprimer le secret et la ligne `githu
 pas à chaque exécution, ce qui laisserait n'importe quel répondeur se faire passer pour le serveur). Avant d'activer
 le secret, comparer avec l'empreinte affichée par `ssh-keyscan -t ed25519 ssh-akir.alwaysdata.net | ssh-keygen -lf -`
 (`SHA256:5i/vJYokzNsnXAeHkwzEm+3kxPQWwsRzwXFPQ7oOvNI` pour le compte `akir`). Pour un autre compte, remplacer la ligne.
+Comparer aussi l'empreinte de la clé d'hôte SSH figée dans `deploy.yml` à celle affichée par alwaysdata (espace d'administration) avant d'ajouter le secret.
 Si alwaysdata change sa clé, le déploiement s'arrête avant d'envoyer quoi que ce soit : vérifier la nouvelle empreinte.
 
 ## 4. Commande de déploiement
