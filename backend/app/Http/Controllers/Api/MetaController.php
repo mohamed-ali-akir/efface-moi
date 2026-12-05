@@ -12,15 +12,7 @@ class MetaController extends Controller
 {
     public function __invoke(): JsonResponse
     {
-        $demo = (bool) config('app.demo');
-
-        return response()->json([
-            'demo' => $demo,
-            // Identifiants du compte de démo, affichés sur la page de connexion (uniquement en démo).
-            'demo_credentials' => $demo ? [
-                'email' => config('app.demo_email'),
-                'password' => config('app.demo_password'),
-            ] : null,
-        ]);
+        // Aucun identifiant : en démo, on entre par le bouton « Essayer la démo » (POST /api/demo).
+        return response()->json(['demo' => (bool) config('app.demo')]);
     }
 }

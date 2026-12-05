@@ -106,15 +106,17 @@ class SendErasureRequestJob implements ShouldBeUnique, ShouldQueue
 
         // Toute autre erreur à partir d'ici laisse le marqueur en place : le prochain essai saura
         // que la lettre est peut-être partie.
-        DB::transaction(function () use ($request, $messageId, $deadlines) {
+        // Mode démo : l'envoi est simulé (FakeSender), et l'historique de la demande le dit.
+        $payload = ['channel' => 'gmail', 'message_id' => $messageId] + (config('app.demo') ? ['simulated' => true] : []);
+        DB::transaction(function () use ($request, $payload, $deadlines) {
             if ($this->kind === self::REMINDER) {
-                $request->recordEvent(EventType::ReminderSent, ['channel' => 'gmail', 'message_id' => $messageId]);
+                $request->recordEvent(EventType::ReminderSent, $payload);
             } else {
                 $sentAt = now();
                 $request->transitionTo(RequestStatus::Sent, [
                     'sent_at' => $sentAt,
                     'due_at' => $deadlines->initialDueAt($sentAt),
-                ], ['channel' => 'gmail', 'message_id' => $messageId]);
+                ], $payload);
             }
 
             $this->stopSending($request);
