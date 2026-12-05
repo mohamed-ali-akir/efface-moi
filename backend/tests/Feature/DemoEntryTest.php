@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Notifications\DeadlinePassed;
 use App\Services\Mail\FakeSender;
 use App\Services\Mail\MailSender;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -43,6 +45,27 @@ it('réutilise le compte de démo existant sans le réinitialiser', function () 
     fromSpa()->postJson('/api/demo')->assertOk();
 
     expect($demo->erasureRequests()->count())->toBe(6);
+});
+
+it('résiste à deux premiers clics simultanés : le second prend le compte créé par le premier', function () {
+    /*
+     * Course simulée : pendant que cette requête crée le compte, une autre l'a déjà créé.
+     * Le faux seeder insère d'abord le compte « de l'autre clic », puis tente de le créer à nouveau,
+     * comme le vrai DemoSeeder : la contrainte unique sur users.email refuse ce second compte.
+     */
+    app()->instance(DemoSeeder::class, new class extends DemoSeeder
+    {
+        public function __invoke(array $parameters = [])
+        {
+            User::factory()->create(['email' => 'demo@example.test', 'name' => 'Compte du premier clic']);
+            DB::transaction(fn () => User::factory()->create(['email' => 'demo@example.test']));
+        }
+    });
+
+    fromSpa()->postJson('/api/demo')->assertOk()->assertJsonPath('name', 'Compte du premier clic');
+
+    $demo = User::where('email', 'demo@example.test')->sole();
+    $this->assertAuthenticatedAs($demo, 'web');
 });
 
 it('limite les entrées en démo à 10 par minute et par adresse IP', function () {
