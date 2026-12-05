@@ -232,5 +232,4 @@ export interface GuidedCheck {
 /** GET /api/meta : informations publiques (mode démo). */
 export interface Meta {
   demo: boolean
-  demo_credentials: { email: string; password: string } | null
 }

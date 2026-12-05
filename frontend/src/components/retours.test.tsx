@@ -23,7 +23,7 @@ vi.mock('../api/meta')
 const camille: User = { id: 1, name: 'Camille', email: 'camille@example.test', email_verified: false, google_email: null }
 
 function demo(on: boolean) {
-  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: on, demo_credentials: on ? { email: 'demo@example.test', password: 'demo' } : null })
+  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: on })
 }
 
 beforeEach(() => {

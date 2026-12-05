@@ -32,6 +32,7 @@ export function Timeline({ events }: { events: RequestEvent[] }) {
               <time dateTime={event.occurred_at}>{formatDateTime(event.occurred_at)}</time>
               {event.payload.channel === 'manual' && ' · envoi par vos soins'}
               {event.payload.channel === 'gmail' && ' · via Gmail'}
+              {event.payload.simulated === true && ' · envoi simulé (démo) : aucun e-mail n\'est parti'}
             </p>
             {event.type === 'send_failed' && (
               <p className="text-xs text-red-700">

@@ -15,17 +15,37 @@ beforeEach(function () {
     config(['app.demo' => true]);
 });
 
-it('expose le mode démo et ses identifiants au front', function () {
-    $this->getJson('/api/meta')->assertOk()->assertExactJson([
-        'demo' => true,
-        'demo_credentials' => ['email' => 'demo@example.test', 'password' => 'demo-efface-moi'],
-    ]);
+/** Valeur de config('app.demo') calculée par config/app.php pour une valeur donnée de APP_DEMO. */
+function demoFlagFor(string $value): bool
+{
+    // phpunit.xml force APP_DEMO=false dans $_SERVER, $_ENV et getenv : on remplace les trois, puis on remet false.
+    $set = function (string $v): void {
+        $_SERVER['APP_DEMO'] = $_ENV['APP_DEMO'] = $v;
+        putenv("APP_DEMO={$v}");
+    };
+    $set($value);
+    try {
+        return (require base_path('config/app.php'))['demo'];
+    } finally {
+        $set('false');
+    }
+}
+
+it('lit APP_DEMO comme un vrai booléen : « no », « off », « 0 » ou vide ne l\'activent pas', function (string $value, bool $expected) {
+    expect(demoFlagFor($value))->toBe($expected);
+})->with([
+    ['true', true], ['1', true], ['yes', true], ['on', true], ['TRUE', true],
+    ['false', false], ['0', false], ['no', false], ['off', false], ['', false], ['n\'importe quoi', false],
+]);
+
+it('indique le mode démo au front, sans aucun identifiant', function () {
+    $this->getJson('/api/meta')->assertOk()->assertExactJson(['demo' => true]);
 });
 
-it('n\'expose aucun identifiant hors démo', function () {
+it('indique au front que le mode démo est désactivé', function () {
     config(['app.demo' => false]);
 
-    $this->getJson('/api/meta')->assertOk()->assertExactJson(['demo' => false, 'demo_credentials' => null]);
+    $this->getJson('/api/meta')->assertOk()->assertExactJson(['demo' => false]);
 });
 
 it('bloque l\'inscription, le mot de passe oublié, Gmail, le profil et la suppression du compte', function (string $method, string $uri) {
@@ -37,6 +57,8 @@ it('bloque l\'inscription, le mot de passe oublié, Gmail, le profil et la suppr
 })->with([
     'inscription' => ['POST', '/api/register'],
     'mot de passe oublié' => ['POST', '/api/forgot-password'],
+    'nouveau mot de passe' => ['POST', '/api/reset-password'],
+    'renvoi du lien de vérification' => ['POST', '/api/email/verification-notification'],
     'connexion Gmail' => ['GET', '/api/auth/google/redirect'],
     'déconnexion Gmail' => ['DELETE', '/api/google-account'],
     'suppression du compte' => ['DELETE', '/api/me'],
@@ -79,9 +101,16 @@ it('réinitialise la démo dans un état complet et reproductible', function () 
         ->and($demo->findings()->count())->toBe(4)
         ->and($demo->hasVerifiedEmail())->toBeTrue()
         ->and(Organization::where('name', 'Ajout d\'un visiteur')->exists())->toBeFalse();
+});
 
-    // Connexion avec les identifiants affichés sur la page de connexion.
-    fromSpa()->postJson('/api/login', ['email' => 'demo@example.test', 'password' => 'demo-efface-moi'])->assertOk();
+it('change le mot de passe aléatoire du compte de démo à chaque remise à zéro', function () {
+    $this->artisan('demo:reset')->assertSuccessful();
+    $before = User::where('email', 'demo@example.test')->sole()->password;
+    $this->artisan('demo:reset')->assertSuccessful();
+
+    expect(User::where('email', 'demo@example.test')->sole()->password)->not->toBe($before);
+    // L'ancien mot de passe publié (avant le bouton d'entrée) ne fonctionne plus.
+    fromSpa()->postJson('/api/login', ['email' => 'demo@example.test', 'password' => 'demo-efface-moi'])->assertUnprocessable();
 });
 
 it('envoie une demande de démo sans rien envoyer pour de vrai', function () {

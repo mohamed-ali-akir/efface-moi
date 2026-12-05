@@ -15,7 +15,7 @@ beforeEach(() => {
 
 describe('Connexion et mode démo', () => {
   it('hors démo : liens d\'inscription et de mot de passe oublié, pas de bandeau', async () => {
-    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false, demo_credentials: null })
+    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false })
     renderWithProviders(<LoginPage />, { route: '/login' })
 
     expect(await screen.findByRole('link', { name: 'Créer un compte' })).toBeInTheDocument()
@@ -24,18 +24,31 @@ describe('Connexion et mode démo', () => {
     expect(screen.queryByRole('button', { name: 'Essayer la démo' })).not.toBeInTheDocument()
   })
 
-  it('en démo : bandeau, identifiants affichés et connexion en un clic', async () => {
-    const credentials = { email: 'demo@example.test', password: 'demo-efface-moi' }
-    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true, demo_credentials: credentials })
-    vi.mocked(authApi.login).mockResolvedValue({ id: 1, name: 'Camille Démo', email: credentials.email, email_verified: true, google_email: null })
+  it('en démo : bandeau et entrée en un clic, sans identifiants ni formulaire', async () => {
+    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true })
+    vi.mocked(authApi.enterDemo).mockResolvedValue({ id: 1, name: 'Camille Démo', email: 'demo@example.test', email_verified: true, google_email: null })
     const user = userEvent.setup()
     renderWithProviders(<LoginPage />, { route: '/login' })
 
     await user.click(await screen.findByRole('button', { name: 'Essayer la démo' }))
 
-    expect(authApi.login).toHaveBeenCalledWith(credentials)
-    expect(screen.getByRole('note')).toHaveTextContent(/démonstration/i)
+    expect(authApi.enterDemo).toHaveBeenCalledOnce()
+    expect(authApi.login).not.toHaveBeenCalled()
+    expect(screen.getByRole('note')).toHaveTextContent(/Mode démo/)
+    expect(screen.queryByText(/demo-efface-moi|mot de passe :/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Mot de passe')).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Créer un compte' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Mot de passe oublié ?' })).not.toBeInTheDocument()
+  })
+
+  it('en démo : un refus (trop de tentatives) s\'affiche', async () => {
+    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true })
+    vi.mocked(authApi.enterDemo).mockRejectedValue(new Error('refus'))
+    const user = userEvent.setup()
+    renderWithProviders(<LoginPage />, { route: '/login' })
+
+    await user.click(await screen.findByRole('button', { name: 'Essayer la démo' }))
+
+    expect(await screen.findByText('Une erreur inattendue est survenue.')).toBeInTheDocument()
   })
 })

@@ -18,6 +18,9 @@ use App\Services\Web\HostResolver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Notifications\Events\NotificationSending;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -55,6 +58,15 @@ class AppServiceProvider extends ServiceProvider
     {
         // Les API Resources renvoient l'objet directement, sans l'envelopper dans { "data": ... }.
         JsonResource::withoutWrapping();
+
+        /*
+         * Mode démo : aucune notification ni aucun e-mail de l'application ne part (alerte de délai, fin de
+         * scan, effacement non constaté…), quel que soit MAIL_MAILER. Laravel annule l'envoi quand un écouteur
+         * de NotificationSending ou de MessageSending renvoie false. La configuration est relue à chaque
+         * envoi : hors démo, les écouteurs renvoient null et ne changent rien.
+         */
+        Event::listen(NotificationSending::class, fn (): ?bool => config('app.demo') ? false : null);
+        Event::listen(MessageSending::class, fn (): ?bool => config('app.demo') ? false : null);
 
         /*
          * Application servie sous un chemin (démo sur akir.alwaysdata.net/efface-moi). Pendant une requête
@@ -102,6 +114,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Routes de l'utilisateur connecté : de quoi naviguer normalement, pas de quoi aspirer l'API en boucle.
         RateLimiter::for('authenticated', fn (Request $request) => Limit::perMinute(120)->by('user|'.($request->user()->id ?? $request->ip())));
+
+        // Bouton « Essayer la démo » : 10 entrées par minute et par adresse IP (chaque entrée crée une session).
+        RateLimiter::for('demo-entry', fn (Request $request) => Limit::perMinute(10)->by('demo-entry|'.$request->ip()));
 
         // PDF de plainte et export JSON : chaque appel construit un fichier entier, d'où une limite plus basse.
         RateLimiter::for('downloads', fn (Request $request) => Limit::perMinute(10)->by('downloads|'.($request->user()->id ?? $request->ip())));

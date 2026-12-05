@@ -24,7 +24,7 @@ function HeaderName() {
 
 beforeEach(() => {
   vi.mocked(accountApi.fetchProfile).mockResolvedValue(profile)
-  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false, demo_credentials: null })
+  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false })
 })
 
 describe('Formulaire du profil', () => {
@@ -51,7 +51,7 @@ describe('Formulaire du profil', () => {
   })
 
   it('n\'affiche pas de bouton d\'enregistrement en démo', async () => {
-    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true, demo_credentials: null })
+    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true })
     renderWithProviders(<ProfileForm />)
 
     expect(await screen.findByText(/ne se modifie pas dans la démo/)).toBeInTheDocument()

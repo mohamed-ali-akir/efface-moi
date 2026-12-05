@@ -26,3 +26,19 @@ describe('Historique : échecs d\'envoi', () => {
     expect(screen.getByText('Gmail n\'a pas pu envoyer le message. Réessayez plus tard.')).toBeInTheDocument()
   })
 })
+
+describe('Historique : mode démo', () => {
+  const sent = (payload: Record<string, unknown>): RequestEvent => ({ id: 2, type: 'sent', label: 'Envoyée', payload, occurred_at: '2026-10-18T09:00:00+00:00' })
+
+  it('envoi simulé : précise qu\'aucun e-mail n\'est parti', () => {
+    render(<Timeline events={[sent({ channel: 'gmail', simulated: true })]} />)
+
+    expect(screen.getByText(/envoi simulé \(démo\) : aucun e-mail n'est parti/)).toBeInTheDocument()
+  })
+
+  it('envoi réel : aucune mention de simulation', () => {
+    render(<Timeline events={[sent({ channel: 'gmail' })]} />)
+
+    expect(screen.queryByText(/simulé/)).not.toBeInTheDocument()
+  })
+})

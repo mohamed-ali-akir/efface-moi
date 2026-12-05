@@ -12,7 +12,7 @@ vi.mock('../api/meta')
 
 beforeEach(() => {
   vi.mocked(authApi.fetchUser).mockResolvedValue(null)
-  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false, demo_credentials: null })
+  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false })
 })
 
 async function fill(password: string, confirmation: string) {
@@ -58,7 +58,7 @@ describe('Inscription', () => {
   })
 
   it('en démo, n\'affiche pas le formulaire (le serveur refuse l\'inscription)', async () => {
-    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true, demo_credentials: { email: 'demo@example.test', password: 'demo-efface-moi' } })
+    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true })
     renderWithProviders(<RegisterPage />, { route: '/register' })
 
     expect(await screen.findByText('L\'inscription est désactivée dans la démo.')).toBeInTheDocument()

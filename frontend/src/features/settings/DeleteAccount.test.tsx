@@ -10,7 +10,7 @@ vi.mock('../../api/account')
 vi.mock('../../api/meta')
 
 beforeEach(() => {
-  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false, demo_credentials: null })
+  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false })
   vi.mocked(accountApi.deleteAccount).mockResolvedValue()
 })
 
@@ -46,7 +46,7 @@ describe('Suppression du compte', () => {
   })
 
   it('est désactivée dans la démo', async () => {
-    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true, demo_credentials: null })
+    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true })
     renderWithProviders(<DeleteAccount />, { route: '/settings' })
 
     expect(await screen.findByText(/désactivée dans la démo/)).toBeInTheDocument()

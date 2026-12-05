@@ -21,6 +21,24 @@ return Application::configure(basePath: dirname(__DIR__))
         // passent par la session + la vérification CSRF, comme une app web classique.
         $middleware->statefulApi();
 
+        /*
+         * Proxys de confiance, pilotés par TRUSTED_PROXIES (adresses ou plages CIDR séparées par des virgules).
+         * Derrière un proxy (celui d'alwaysdata par exemple), toutes les requêtes arrivent de son adresse :
+         * sans cette liste, les limiteurs "demo-entry" et "guest-forms" compteraient tous les visiteurs
+         * comme une seule IP. Avec elle, Laravel lit l'IP réelle dans X-Forwarded-For, mais seulement
+         * si la requête vient d'un de ces proxys : un visiteur direct ne peut pas inventer son IP.
+         * Vide par défaut : aucun proxy de confiance, l'en-tête est ignoré.
+         *
+         * La liste vient de config('trustedproxy.proxies') (config/trustedproxy.php), que le middleware lit
+         * à chaque requête : ce fichier s'exécute avant le chargement du .env, un env() ici ne la verrait pas.
+         * "at" vide : rien d'imposé ici, et le réglage statique est remis à zéro à chaque démarrage.
+         * En-têtes limités à l'IP, au protocole et au port : l'hôte vient d'APP_URL, jamais du proxy.
+         */
+        $middleware->trustProxies(
+            at: [],
+            headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PORT,
+        );
+
         // Visiteur non connecté sur une route "auth" de web.php : on le renvoie vers la page React.
         $middleware->redirectGuestsTo('/login');
 

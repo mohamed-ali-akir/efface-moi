@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DemoController;
 use App\Http\Controllers\Api\EmailVerificationController;
 use App\Http\Controllers\Api\ErasureRequestActionController;
 use App\Http\Controllers\Api\ErasureRequestController;
@@ -21,8 +22,12 @@ use Illuminate\Support\Facades\Route;
 
 // --- Invités ---------------------------------------------------------------
 // Limiteur "guest-forms" (AppServiceProvider) : 6 essais par minute et par formulaire, contre la force brute.
-// Public : mode démo et identifiants de démonstration.
+// Public : le front y lit si l'application tourne en mode démo.
 Route::get('/meta', MetaController::class);
+
+// Mode démo uniquement (404 sinon) : entrée sans inscription sur le compte fictif partagé.
+// Limiteur "demo-entry" (AppServiceProvider) : 10 entrées par minute et par adresse IP.
+Route::post('/demo', DemoController::class)->middleware('throttle:demo-entry');
 
 Route::middleware('throttle:guest-forms')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->middleware('not-in-demo');
@@ -41,7 +46,7 @@ Route::middleware(['auth:sanctum', 'throttle:authenticated'])->group(function ()
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
-        ->middleware('throttle:3,1');
+        ->middleware(['throttle:3,1', 'not-in-demo']);
 
     Route::get('/profile', [ProfileController::class, 'show']);
     // Démo : le profil du compte partagé (l'identité qui signe toutes les lettres) ne se modifie pas.
