@@ -54,6 +54,7 @@ Le cahier des charges complet est dans [docs/V2.md](docs/V2.md).
 | Asynchrone | File d'attente Laravel (driver `database`), planificateur Laravel (cron) |
 | Tests | Pest (back, 405 tests), Vitest + React Testing Library (front, 96 tests) ; aucun test ne sort de la machine (seul le client HTTP du scanner est essayé en vraie requête, vers un petit serveur local) |
 | Qualité | Larastan (PHPStan niveau 6), Pint, ESLint, TypeScript strict |
+| Sécurité | Audit OWASP Top 10 (2025) assisté par IA : [docs/OWASP.md](docs/OWASP.md), revue IA sur chaque PR |
 | CI | GitHub Actions : Pint, Larastan, Pest (SQLite et MySQL 8.4), tsc, ESLint, Vitest, build Vite, failles connues des dépendances (`composer audit`, `npm audit`) |
 
 ## Architecture
