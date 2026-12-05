@@ -76,8 +76,9 @@ return [
      * l'application bloqués), scanner sur données fictives, inscription, Gmail et réglages du compte
      * désactivés, compte de démo réinitialisé toutes les heures (demo:reset). Désactivé par défaut.
      * Le compte de démo n'a pas de mot de passe connu : on y entre par POST /api/demo.
+     * filter_var et non (bool) : (bool) "no" ou (bool) "off" vaut true et activerait la démo par erreur.
      */
-    'demo' => (bool) env('APP_DEMO', false),
+    'demo' => filter_var(env('APP_DEMO', false), FILTER_VALIDATE_BOOLEAN),
     'demo_email' => 'demo@example.test',
 
     /*

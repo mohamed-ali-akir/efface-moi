@@ -15,6 +15,29 @@ beforeEach(function () {
     config(['app.demo' => true]);
 });
 
+/** Valeur de config('app.demo') calculée par config/app.php pour une valeur donnée de APP_DEMO. */
+function demoFlagFor(string $value): bool
+{
+    // phpunit.xml force APP_DEMO=false dans $_SERVER, $_ENV et getenv : on remplace les trois, puis on remet false.
+    $set = function (string $v): void {
+        $_SERVER['APP_DEMO'] = $_ENV['APP_DEMO'] = $v;
+        putenv("APP_DEMO={$v}");
+    };
+    $set($value);
+    try {
+        return (require base_path('config/app.php'))['demo'];
+    } finally {
+        $set('false');
+    }
+}
+
+it('lit APP_DEMO comme un vrai booléen : « no », « off », « 0 » ou vide ne l\'activent pas', function (string $value, bool $expected) {
+    expect(demoFlagFor($value))->toBe($expected);
+})->with([
+    ['true', true], ['1', true], ['yes', true], ['on', true], ['TRUE', true],
+    ['false', false], ['0', false], ['no', false], ['off', false], ['', false], ['n\'importe quoi', false],
+]);
+
 it('indique le mode démo au front, sans aucun identifiant', function () {
     $this->getJson('/api/meta')->assertOk()->assertExactJson(['demo' => true]);
 });
