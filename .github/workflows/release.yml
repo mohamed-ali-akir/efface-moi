@@ -1,0 +1,84 @@
+name: Release
+
+# Publie une release GitHub quand on pousse un tag de version (v1.0.0, v1.1.0…).
+# Lancement manuel possible : le tag à publier est alors demandé, il doit déjà exister.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag existant à publier (ex. v1.0.0)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release GitHub
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # seulement pour créer la release
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Notes de version (section du CHANGELOG)
+        run: |
+          version="${TAG#v}"
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { found = 1; next }
+            found && /^## \[/ { exit }
+            found && /^\[[^]]+\]: / { exit }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if [ ! -s "$RUNNER_TEMP/notes.md" ]; then
+            echo "Aucune section [$version] dans CHANGELOG.md" >&2
+            exit 1
+          fi
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, sqlite3, gd
+          coverage: none
+
+      # Exemple de dossier de plainte CNIL, produit avec les données fictives du mode démo
+      # (commande demo:reset : domaines en .example, aucune requête réseau, aucun envoi).
+      - name: Exemple de PDF de plainte CNIL (données fictives)
+        working-directory: backend
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate
+          touch database/database.sqlite
+          php artisan migrate --force
+          php artisan demo:reset --force
+          cat > "$RUNNER_TEMP/exemple.php" <<'PHP'
+          $request = App\Models\ErasureRequest::where('status', App\Enums\RequestStatus::Overdue)->firstOrFail();
+          $request->transitionTo(App\Enums\RequestStatus::Complaint);
+          $request->load('user.profile', 'organization', 'events');
+          $pdf = Barryvdh\DomPDF\Facade\Pdf::loadView('complaints.cnil', [
+              'request' => $request,
+              'profile' => $request->user->profile,
+              'generatedAt' => now(),
+          ])->output();
+          file_put_contents(getenv('PDF_SORTIE'), $pdf);
+          PHP
+          PDF_SORTIE="$GITHUB_WORKSPACE/exemple-dossier-plainte-cnil.pdf" php artisan tinker --execute="$(cat "$RUNNER_TEMP/exemple.php")"
+          test -s "$GITHUB_WORKSPACE/exemple-dossier-plainte-cnil.pdf"
+          head -c 5 "$GITHUB_WORKSPACE/exemple-dossier-plainte-cnil.pdf" | grep -q '%PDF-'
+
+      - name: Création de la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" exemple-dossier-plainte-cnil.pdf \
+            --title "$TAG" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --verify-tag
