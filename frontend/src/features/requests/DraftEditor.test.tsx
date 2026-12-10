@@ -23,7 +23,7 @@ describe('Éditeur de brouillon', () => {
   })
 
   it('transmet le nombre d\'échecs d\'AVANT l\'envoi, même si la réponse contient déjà le nouvel échec', async () => {
-    vi.mocked(authApi.fetchUser).mockResolvedValue({ id: 1, name: 'Camille', email: 'c@test', email_verified: true, google_email: 'c@gmail.test' })
+    vi.mocked(authApi.fetchUser).mockResolvedValue({ id: 1, name: 'Camille', email: 'c@test', email_verified: true, role: 'agent', google_email: 'c@gmail.test' })
     const failure = { id: 7, type: 'send_failed' as const, label: 'Échec', payload: {}, occurred_at: '2026-10-10T08:00:00+00:00' }
     vi.mocked(requestsApi.sendRequest).mockResolvedValue(makeRequest({ events: [failure] }))
     const onSent = vi.fn()

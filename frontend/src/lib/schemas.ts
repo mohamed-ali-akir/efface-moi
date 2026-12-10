@@ -57,6 +57,20 @@ export const forgotPasswordSchema = z.object({
 })
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>
 
+/** Acceptation d'une invitation : l'adresse vient de l'invitation, pas du formulaire. */
+export const invitationSchema = z
+  .object({
+    first_name: requiredText('Prénom requis.', 100),
+    last_name: requiredText('Nom requis.', 100),
+    password: z.string().min(10, '10 caractères minimum.'),
+    password_confirmation: z.string(),
+  })
+  .refine((values) => values.password === values.password_confirmation, {
+    message: 'Les mots de passe ne correspondent pas.',
+    path: ['password_confirmation'],
+  })
+export type InvitationValues = z.infer<typeof invitationSchema>
+
 export const resetPasswordSchema = z
   .object({
     password: z.string().min(10, '10 caractères minimum.'),

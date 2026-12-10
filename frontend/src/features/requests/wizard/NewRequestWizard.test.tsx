@@ -18,7 +18,7 @@ vi.mock('../../../api/auth')
 const organization = makeOrganization()
 
 beforeEach(() => {
-  vi.mocked(authApi.fetchUser).mockResolvedValue({ id: 1, name: 'Camille Martin', email: 'c@test', email_verified: true, google_email: null })
+  vi.mocked(authApi.fetchUser).mockResolvedValue({ id: 1, name: 'Camille Martin', email: 'c@test', email_verified: true, role: 'agent', google_email: null })
   vi.mocked(organizationsApi.resolveOrganization).mockResolvedValue({ domain: 'annuaire.test', organization })
   vi.mocked(organizationsApi.searchOrganizations).mockResolvedValue([])
 })

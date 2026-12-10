@@ -14,7 +14,7 @@ vi.mock('../../api/auth')
 vi.mock('../../api/meta')
 
 const profile: Profile = { first_name: 'Camille', last_name: 'Martin', postal_address: null, phone: null, auto_scan: false }
-const user: User = { id: 1, name: 'Camille Martin', email: 'c@test', email_verified: true, google_email: null }
+const user: User = { id: 1, name: 'Camille Martin', email: 'c@test', email_verified: true, role: 'agent', google_email: null }
 
 /** Le nom du compte, tel que l'en-tête de l'application l'affiche (Layout). */
 function HeaderName() {
@@ -24,7 +24,7 @@ function HeaderName() {
 
 beforeEach(() => {
   vi.mocked(accountApi.fetchProfile).mockResolvedValue(profile)
-  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false })
+  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false, mode: 'particulier', registration_open: true })
 })
 
 describe('Formulaire du profil', () => {
@@ -51,7 +51,7 @@ describe('Formulaire du profil', () => {
   })
 
   it('n\'affiche pas de bouton d\'enregistrement en démo', async () => {
-    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true })
+    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true, mode: 'particulier', registration_open: false })
     renderWithProviders(<ProfileForm />)
 
     expect(await screen.findByText(/ne se modifie pas dans la démo/)).toBeInTheDocument()

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\UserRole;
 use App\Notifications\ResetPassword;
 use App\Notifications\VerifyEmail;
 use Database\Factories\UserFactory;
@@ -26,6 +27,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $remember_token
+ * @property UserRole $role
+ * @property Carbon|null $deactivated_at
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read Profile|null $profile
@@ -38,6 +41,10 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    protected $attributes = [
+        'role' => 'agent',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -46,7 +53,20 @@ class User extends Authenticatable implements MustVerifyEmail
             // Le nom est une donnée personnelle : chiffré en base, comme le profil.
             // (L'adresse e-mail reste en clair : la connexion la recherche dans la table.)
             'name' => 'encrypted',
+            // Ni rôle ni désactivation dans Fillable : ils ne changent que par l'administration de l'équipe.
+            'role' => UserRole::class,
+            'deactivated_at' => 'datetime',
         ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::Admin;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->deactivated_at === null;
     }
 
     /** @return HasOne<Profile, $this> */

@@ -5,7 +5,7 @@ import { Alert } from '../components/ui/Alert'
 import { Button } from '../components/ui/Button'
 import { InputField } from '../components/ui/Field'
 import { useEnterDemo, useLogin } from '../features/auth/useAuth'
-import { useIsDemo } from '../features/meta/useMeta'
+import { useIsDemo, useMeta } from '../features/meta/useMeta'
 import { AuthLayout } from '../features/auth/AuthLayout'
 import { applyServerErrors, errorMessage } from '../lib/errors'
 import { loginSchema, type LoginValues } from '../lib/schemas'
@@ -46,6 +46,9 @@ function DemoEntry({ onSuccess }: { onSuccess: () => void }) {
 
 function LoginForm({ onSuccess, message }: { onSuccess: () => void; message?: string }) {
   const loginMutation = useLogin()
+  const meta = useMeta()
+  // Tant que /api/meta n'a pas répondu, on garde le lien (comportement historique du mode particulier).
+  const registrationOpen = meta.data?.registration_open ?? true
 
   /*
    * react-hook-form gère l'état du formulaire (valeurs, erreurs, envoi en cours)
@@ -72,7 +75,13 @@ function LoginForm({ onSuccess, message }: { onSuccess: () => void; message?: st
   return (
     <AuthLayout
       title="Connexion"
-      footer={<>Pas encore de compte ? <Link to="/register" className="font-semibold text-indigo-600 hover:underline">Créer un compte</Link></>}
+      footer={
+        registrationOpen ? (
+          <>Pas encore de compte ? <Link to="/register" className="font-semibold text-indigo-600 hover:underline">Créer un compte</Link></>
+        ) : (
+          meta.data?.mode === 'structure' && <>Pas encore de compte ? Demandez une invitation à un administrateur.</>
+        )
+      }
     >
       {/* noValidate : on laisse zod valider (messages en français), pas le navigateur. */}
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">

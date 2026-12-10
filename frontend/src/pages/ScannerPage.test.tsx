@@ -42,7 +42,7 @@ const completedScan: Scan = {
 }
 
 beforeEach(() => {
-  vi.mocked(authApi.fetchUser).mockResolvedValue({ id: 1, name: 'Camille Martin', email: 'c@test', email_verified: true, google_email: null })
+  vi.mocked(authApi.fetchUser).mockResolvedValue({ id: 1, name: 'Camille Martin', email: 'c@test', email_verified: true, role: 'agent', google_email: null })
   vi.mocked(scannerApi.fetchScans).mockResolvedValue([completedScan])
   vi.mocked(scannerApi.fetchGuidedChecks).mockResolvedValue([])
 })

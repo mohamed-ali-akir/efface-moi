@@ -1,5 +1,5 @@
 import { isAxiosError } from 'axios'
-import type { User } from '../types/api'
+import type { Invitation, User } from '../types/api'
 import { api, ensureCsrfCookie } from './client'
 
 export interface LoginInput {
@@ -73,4 +73,19 @@ export async function resetPassword(input: ResetPasswordInput): Promise<string> 
   await ensureCsrfCookie()
   const { data } = await api.post<{ message: string }>('/reset-password', input)
   return data.message
+}
+
+export type AcceptInvitationInput = Omit<RegisterInput, 'email'>
+
+/** Invitation encore valable pour ce jeton (404 : inconnue ou utilisée ; 410 : expirée). */
+export async function fetchInvitation(token: string): Promise<Invitation> {
+  const { data } = await api.get<Invitation>(`/invitations/${encodeURIComponent(token)}`)
+  return data
+}
+
+/** Crée le compte invité et ouvre sa session. */
+export async function acceptInvitation(token: string, input: AcceptInvitationInput): Promise<User> {
+  await ensureCsrfCookie()
+  const { data } = await api.post<User>(`/invitations/${encodeURIComponent(token)}/accept`, input)
+  return data
 }
