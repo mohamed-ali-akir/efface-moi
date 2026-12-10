@@ -87,6 +87,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Scan::class);
     }
 
+    /** @return HasMany<Beneficiary, $this> */
+    public function beneficiaries(): HasMany
+    {
+        return $this->hasMany(Beneficiary::class);
+    }
+
     /** @return HasMany<Finding, $this> */
     public function findings(): HasMany
     {

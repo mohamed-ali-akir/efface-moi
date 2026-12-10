@@ -6,11 +6,14 @@ use App\Enums\ScanTrigger;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ScanResource;
 use App\Jobs\RunScanJob;
+use App\Models\Beneficiary;
 use App\Models\Scan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ScanController extends Controller
 {
@@ -39,6 +42,18 @@ class ScanController extends Controller
         $user = $request->user();
         abort_unless($user->hasVerifiedEmail(), 403, 'Vérifiez votre adresse e-mail avant de lancer une recherche.');
 
+        // Mode structure : on ne recherche que l'identité d'un usager de l'agent, sous mandat en vigueur.
+        $beneficiary = null;
+        if (config('app.mode') === 'structure') {
+            $data = $request->validate([
+                'beneficiary_id' => ['required', 'integer', Rule::exists('beneficiaries', 'id')->where('user_id', $user->id)],
+            ]);
+            $beneficiary = Beneficiary::findOrFail($data['beneficiary_id']);
+            if (! $beneficiary->hasValidMandate()) {
+                throw ValidationException::withMessages(['beneficiary_id' => 'Aucun mandat en vigueur pour cet usager : recherche refusée.']);
+            }
+        }
+
         // Verrou court : deux clics simultanés ne créent pas deux scans.
         $lock = Cache::lock('scan-start:'.$user->id, 10);
         abort_unless($lock->get(), 409, 'Une recherche est déjà en cours de lancement.');
@@ -54,7 +69,7 @@ class ScanController extends Controller
                 ->count();
             abort_if($recent >= $limit, 429, "Limite de {$limit} recherches par mois atteinte.");
 
-            $scan = $user->scans()->create(['trigger' => ScanTrigger::Manual]);
+            $scan = $user->scans()->create(['trigger' => ScanTrigger::Manual, 'beneficiary_id' => $beneficiary?->id]);
         } finally {
             $lock->release();
         }

@@ -39,6 +39,7 @@ class ErasureRequestActionController extends Controller
     {
         abort_unless($erasureRequest->isDraft(), 409, 'Cette demande a déjà été envoyée.');
         abort_unless($erasureRequest->channel === Channel::Gmail, 409, 'Cette demande est à envoyer vous-même (canal manuel).');
+        $this->ensureMandate($erasureRequest);
         $this->ensureCanSendWithGmail($request->user(), $erasureRequest);
 
         SendErasureRequestJob::dispatch($erasureRequest);
@@ -53,6 +54,7 @@ class ErasureRequestActionController extends Controller
     public function markSent(MarkSentRequest $request, ErasureRequest $erasureRequest, DeadlineCalculator $deadlines): ErasureRequestResource
     {
         abort_unless($erasureRequest->channel === Channel::Manual, 409, 'Cette demande s\'envoie depuis Gmail.');
+        $this->ensureMandate($erasureRequest);
 
         $sentAt = $request->filled('sent_at') ? Carbon::parse($request->input('sent_at')) : now();
         $method = $request->sendMethod();
@@ -101,6 +103,7 @@ class ErasureRequestActionController extends Controller
     public function reminder(Request $request, ErasureRequest $erasureRequest): JsonResponse
     {
         abort_unless($erasureRequest->status === RequestStatus::Overdue, 409, 'Une relance n\'est possible qu\'une fois le délai dépassé.');
+        $this->ensureMandate($erasureRequest);
 
         if ($erasureRequest->channel === Channel::Gmail) {
             $this->ensureCanSendWithGmail($request->user(), $erasureRequest);
@@ -189,6 +192,13 @@ class ErasureRequestActionController extends Controller
             'Limite de '.self::DAILY_GMAIL_LIMIT.' envois par jour atteinte. Réessayez demain.',
         );
         RateLimiter::hit($key, 60 * 60 * 24);
+    }
+
+    /** Mode structure : aucun envoi (lettre, relance, envoi manuel) sans mandat en vigueur. */
+    private function ensureMandate(ErasureRequest $erasureRequest): void
+    {
+        $refusal = $erasureRequest->mandateRefusal();
+        abort_if($refusal !== null, 409, (string) $refusal);
     }
 
     private function detail(ErasureRequest $erasureRequest): ErasureRequestResource

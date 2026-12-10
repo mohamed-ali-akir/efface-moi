@@ -4,6 +4,8 @@ Objet : {!! $subject !!}
 
 Madame, Monsieur,
 
+@include('letters.blocks.mandate')
+
 En application de l'article 15 du RGPD, je vous demande de me confirmer si vous traitez des données personnelles me concernant et, le cas échéant, de m'en communiquer une copie.
 @if ($d->dataTypes === [])
 Ma demande porte sur l'ensemble des données me concernant, notamment celles publiées à l'adresse suivante :

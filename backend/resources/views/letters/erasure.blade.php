@@ -4,6 +4,8 @@ Objet : {!! $subject !!}
 
 Madame, Monsieur,
 
+@include('letters.blocks.mandate')
+
 Je constate que des données personnelles me concernant sont publiées à l'adresse suivante :
 {!! $d->url !!}
 

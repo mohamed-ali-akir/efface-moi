@@ -57,8 +57,15 @@ class CreateRequestsFromFindings
                     return ['reason' => 'already_created', 'request_id' => $finding->erasure_request_id];
                 }
 
+                // Recherche faite au nom d'un usager : la demande lui revient, sous mandat en vigueur.
+                $beneficiary = $finding->scan?->beneficiary;
+                if ($beneficiary !== null && ! $beneficiary->hasValidMandate()) {
+                    return ['reason' => 'mandate_invalid'];
+                }
+                $key = $beneficiary?->id.'|'.$finding->url_hash;
+
                 // Une demande ouverte existe déjà pour cette page (créée à la main) : on relie, sans doublon.
-                $existing = $openRequests[$finding->url_hash] ?? null;
+                $existing = $openRequests[$key] ?? null;
                 if ($existing !== null) {
                     $finding->forceFill(['erasure_request_id' => $existing])->save();
 
@@ -80,10 +87,11 @@ class CreateRequestsFromFindings
                         'finding_id' => $finding->id,
                         'source' => $finding->source->value,
                     ],
+                    beneficiary: $beneficiary,
                 ));
 
                 $finding->forceFill(['organization_id' => $organization->id, 'erasure_request_id' => $request->id])->save();
-                $openRequests[$finding->url_hash] = $request->id;
+                $openRequests[$key] = $request->id;
 
                 return ['request_id' => $request->id];
             });
@@ -108,9 +116,10 @@ class CreateRequestsFromFindings
         $map = [];
         $user->erasureRequests()
             ->where('status', '!=', RequestStatus::Closed)
-            ->get(['id', 'url'])
+            ->get(['id', 'url', 'beneficiary_id'])
             ->each(function (ErasureRequest $request) use (&$map) {
-                $map[$this->normalizer->hash($request->url)] ??= $request->id;
+                // Une page par personne : la demande d'un usager ne sert pas pour un autre (ni pour l'agent).
+                $map[$request->beneficiary_id.'|'.$this->normalizer->hash($request->url)] ??= $request->id;
             });
 
         return $map;

@@ -4,6 +4,8 @@ Objet : {!! $subject !!}
 
 Madame, Monsieur,
 
+@include('letters.blocks.mandate')
+
 Le {!! $sentAt !!}, je vous ai adressé {!! $requestNoun !!} me concernant, publiées à l'adresse suivante :
 {!! $d->url !!}
 

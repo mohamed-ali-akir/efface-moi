@@ -140,6 +140,8 @@ export interface ErasureRequest {
   channel: Channel
   data_types: DataType[]
   legal_grounds: LegalGround[]
+  // Mode structure : usager au nom duquel la demande est faite.
+  beneficiary_id?: number | null
   processing_basis: ProcessingBasis
   marketing: boolean
   identity_block: boolean

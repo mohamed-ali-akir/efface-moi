@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\BeneficiaryFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Dossier d'un usager (mode structure) : la personne au nom de laquelle l'agent agit,
+ * distincte du profil de l'agent. Identité et coordonnées chiffrées avec APP_KEY.
+ *
+ * @property int $id
+ * @property int $user_id
+ * @property string $first_name
+ * @property string $last_name
+ * @property string|null $email
+ * @property string|null $postal_address
+ * @property string|null $phone
+ * @property-read User $user
+ */
+#[Fillable(['first_name', 'last_name', 'email', 'postal_address', 'phone'])]
+class Beneficiary extends Model
+{
+    /** @use HasFactory<BeneficiaryFactory> */
+    use HasFactory;
+
+    protected function casts(): array
+    {
+        return [
+            'first_name' => 'encrypted',
+            'last_name' => 'encrypted',
+            'email' => 'encrypted',
+            'postal_address' => 'encrypted',
+            'phone' => 'encrypted',
+        ];
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<Mandate, $this> */
+    public function mandates(): HasMany
+    {
+        return $this->hasMany(Mandate::class);
+    }
+
+    /** @return HasMany<ErasureRequest, $this> */
+    public function erasureRequests(): HasMany
+    {
+        return $this->hasMany(ErasureRequest::class);
+    }
+
+    /** @return HasMany<Scan, $this> */
+    public function scans(): HasMany
+    {
+        return $this->hasMany(Scan::class);
+    }
+
+    /** Mandat en vigueur aujourd'hui (signé, non échu, non révoqué), le plus récent. */
+    public function validMandate(): ?Mandate
+    {
+        return $this->mandates()->valid()->latest('signed_on')->latest('id')->first();
+    }
+
+    public function hasValidMandate(): bool
+    {
+        return $this->validMandate() !== null;
+    }
+
+    /**
+     * Effacement complet du dossier : demandes (et leur historique), recherches et leurs résultats,
+     * mandats et leurs fichiers, puis l'usager. Les mandats passent par Eloquent pour supprimer
+     * les fichiers chiffrés, que la cascade SQL ne voit pas.
+     */
+    public function purge(): void
+    {
+        DB::transaction(function () {
+            $this->mandates()->get()->each->delete();
+            Finding::whereIn('scan_id', $this->scans()->select('id'))->delete();
+            Finding::whereIn('erasure_request_id', $this->erasureRequests()->select('id'))->delete();
+            $this->scans()->delete();
+            $this->erasureRequests()->delete();
+            $this->delete();
+        });
+    }
+
+    public function fullName(): string
+    {
+        return trim($this->first_name.' '.$this->last_name);
+    }
+}
