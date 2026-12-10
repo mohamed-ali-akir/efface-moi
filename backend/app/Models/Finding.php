@@ -70,6 +70,12 @@ class Finding extends Model
         return $this->belongsTo(Organization::class);
     }
 
+    /** @return BelongsTo<Scan, $this> */
+    public function scan(): BelongsTo
+    {
+        return $this->belongsTo(Scan::class);
+    }
+
     /** @return BelongsTo<ErasureRequest, $this> */
     public function erasureRequest(): BelongsTo
     {

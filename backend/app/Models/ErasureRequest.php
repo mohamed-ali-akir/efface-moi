@@ -57,11 +57,13 @@ use LogicException;
  * @property int $check_count
  * @property Carbon $created_at
  * @property Carbon $updated_at
+ * @property int|null $beneficiary_id
  * @property-read User $user
+ * @property-read Beneficiary|null $beneficiary
  * @property-read Organization $organization
  * @property-read \Illuminate\Database\Eloquent\Collection<int, RequestEvent> $events
  */
-#[Fillable(['organization_id', 'kind', 'url', 'data_types', 'legal_grounds', 'processing_basis', 'marketing', 'identity_block', 'details', 'channel', 'subject', 'body'])]
+#[Fillable(['beneficiary_id', 'organization_id', 'kind', 'url', 'data_types', 'legal_grounds', 'processing_basis', 'marketing', 'identity_block', 'details', 'channel', 'subject', 'body'])]
 class ErasureRequest extends Model
 {
     /** @use HasFactory<ErasureRequestFactory> */
@@ -122,6 +124,34 @@ class ErasureRequest extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Usager au nom duquel l'agent agit (mode structure) ; null = l'agent pour lui-même.
+     *
+     * @return BelongsTo<Beneficiary, $this>
+     */
+    public function beneficiary(): BelongsTo
+    {
+        return $this->belongsTo(Beneficiary::class);
+    }
+
+    /**
+     * Raison de refuser tout envoi (lettre ou relance), ou null si l'envoi est permis.
+     * En mode structure, l'agent n'envoie rien sans un mandat en vigueur de l'usager.
+     */
+    public function mandateRefusal(): ?string
+    {
+        if (config('app.mode') !== 'structure') {
+            return null;
+        }
+        if ($this->beneficiary === null) {
+            return 'En mode structure, une demande s\'envoie au nom d\'un usager.';
+        }
+
+        return $this->beneficiary->hasValidMandate()
+            ? null
+            : 'Aucun mandat en vigueur pour cet usager (absent, expiré ou révoqué) : envoi refusé.';
     }
 
     /** @return BelongsTo<Organization, $this> */

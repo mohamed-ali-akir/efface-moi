@@ -6,6 +6,7 @@ use App\Enums\Channel;
 use App\Enums\DataType;
 use App\Enums\ProcessingBasis;
 use App\Enums\RequestKind;
+use App\Models\Beneficiary;
 
 /**
  * Données nécessaires pour créer un brouillon, quelle que soit leur origine
@@ -30,5 +31,7 @@ final readonly class DraftInput
         public bool $marketing = false,
         public bool $identityBlock = false,
         public array $context = [],
+        // Mode structure : usager au nom duquel la lettre est écrite.
+        public ?Beneficiary $beneficiary = null,
     ) {}
 }

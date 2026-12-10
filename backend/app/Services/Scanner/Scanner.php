@@ -35,9 +35,18 @@ class Scanner
             return;
         }
 
+        // Recherche au nom d'un usager : seulement sous mandat en vigueur au moment de la recherche
+        // (il a pu expirer ou être révoqué depuis la mise en file).
+        $beneficiary = $scan->beneficiary;
+        if ($beneficiary !== null && ! $beneficiary->hasValidMandate()) {
+            $scan->forceFill(['status' => ScanStatus::Failed, 'report' => ['mandate' => ['status' => 'failed', 'error' => 'MandateInvalid']], 'finished_at' => now()])->save();
+
+            return;
+        }
+
         $scan->forceFill(['status' => ScanStatus::Running, 'started_at' => now()])->save();
 
-        $identity = Identity::forUser($scan->user);
+        $identity = $beneficiary !== null ? Identity::forBeneficiary($beneficiary) : Identity::forUser($scan->user);
         $report = [];
         $candidates = [];
 

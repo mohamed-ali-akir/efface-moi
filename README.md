@@ -199,6 +199,22 @@ Pour une association ou un cabinet, `APP_MODE=structure` ferme l'inscription pub
    après `TEAM_INVITATION_DAYS` jours (7 par défaut) ; seule son empreinte est gardée en base.
 3. L'admin peut désactiver un agent : sa session est fermée à son appel suivant. Le dernier admin actif ne peut être ni rétrogradé, ni désactivé, ni supprimer son propre compte : il doit d'abord en nommer un autre.
 
+Dossiers d'usagers et mandats (API seulement pour l'instant, sans écran dans le front) :
+
+- l'agent crée le dossier de la personne qu'il aide (`POST /api/beneficiaries`) : identité et coordonnées chiffrées
+  en base, distinctes de son propre profil ; chaque agent ne voit que ses dossiers ;
+- il téléverse le mandat signé (`POST /api/beneficiaries/{id}/mandates` : PDF, date de signature, date de fin).
+  Le fichier est chiffré avant d'être écrit sur le disque ; le mandat peut être révoqué ;
+- sans mandat en vigueur (absent, expiré ou révoqué), rien ne part : ni brouillon au nom de l'usager, ni envoi Gmail,
+  ni envoi manuel, ni relance ; une lettre déjà en file n'est pas envoyée si le mandat tombe entre-temps ;
+- la lettre porte l'identité de l'usager, précise « agissant au nom de … en vertu d'un mandat signé le … et valable
+  jusqu'au … » (avec `STRUCTURE_NAME` s'il est renseigné), propose d'en transmettre une copie sur demande, et est
+  signée « représenté(e) par … » ;
+- le scanner ne recherche que l'identité d'un usager sous mandat en vigueur ; les recherches automatiques sont
+  coupées en mode structure ;
+- `GET /api/beneficiaries/{id}/export` rend tout ce qui concerne l'usager (mandats et fichiers compris) ;
+  `DELETE /api/beneficiaries/{id}` efface ses demandes, leur historique, ses recherches, ses mandats et leurs fichiers.
+
 ## Contacts des organismes : vérification manuelle obligatoire
 
 `backend/database/seeders/OrganizationSeeder.php` contient une trentaine de sites français (nom, domaine, catégorie)

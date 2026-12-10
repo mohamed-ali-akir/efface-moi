@@ -6,6 +6,7 @@ use App\Enums\Channel;
 use App\Enums\DataType;
 use App\Enums\ProcessingBasis;
 use App\Enums\RequestKind;
+use App\Models\Beneficiary;
 use App\Models\Organization;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -38,8 +39,11 @@ class StoreErasureRequestRequest extends FormRequest
             // Bloc « vérification d'identité » (art. 12.6) dans la lettre.
             'identity_block' => ['boolean'],
             'channel' => ['nullable', Rule::enum(Channel::class)],
-            // Anti-abus : case « je fais cette demande pour mes propres données ».
-            'own_data_confirmed' => ['accepted'],
+            // Mode structure : la demande est faite au nom d'un usager de l'agent, sous mandat.
+            // Sinon, anti-abus : case « je fais cette demande pour mes propres données ».
+            ...(config('app.mode') === 'structure'
+                ? ['beneficiary_id' => ['required', 'integer', Rule::exists('beneficiaries', 'id')->where('user_id', $this->user()?->id)]]
+                : ['beneficiary_id' => ['prohibited'], 'own_data_confirmed' => ['accepted']]),
         ];
     }
 
@@ -51,6 +55,14 @@ class StoreErasureRequestRequest extends FormRequest
     public function after(): array
     {
         return [
+            function (Validator $validator) {
+                if (! $this->filled('beneficiary_id') || $validator->errors()->has('beneficiary_id')) {
+                    return;
+                }
+                if (Beneficiary::find($this->integer('beneficiary_id'))?->hasValidMandate() !== true) {
+                    $validator->errors()->add('beneficiary_id', 'Aucun mandat en vigueur pour cet usager : téléversez un mandat signé avant de rédiger.');
+                }
+            },
             function (Validator $validator) {
                 if ($this->input('channel') !== Channel::Gmail->value || $validator->errors()->isNotEmpty()) {
                     return;

@@ -40,6 +40,7 @@ class CreateDraftRequest
             details: $input->details,
             processingBasis: $input->processingBasis,
             identityBlock: $input->identityBlock,
+            beneficiary: $input->beneficiary,
         ));
 
         // Le canal demandé n'est accepté que s'il est possible ; sinon on garde le canal conseillé.
@@ -55,6 +56,7 @@ class CreateDraftRequest
 
         return DB::transaction(function () use ($user, $organization, $input, $advice, $letter, $channel) {
             $request = $user->erasureRequests()->create([
+                'beneficiary_id' => $input->beneficiary?->id,
                 'organization_id' => $organization->id,
                 'kind' => $input->kind,
                 'url' => $input->url,

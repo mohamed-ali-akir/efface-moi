@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\Admin\TeamController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BeneficiaryController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DemoController;
 use App\Http\Controllers\Api\EmailVerificationController;
@@ -13,6 +14,7 @@ use App\Http\Controllers\Api\FindingRequestController;
 use App\Http\Controllers\Api\GoogleAccountController;
 use App\Http\Controllers\Api\GuidedCheckController;
 use App\Http\Controllers\Api\InvitationController;
+use App\Http\Controllers\Api\MandateController;
 use App\Http\Controllers\Api\MetaController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\PasswordResetController;
@@ -112,6 +114,21 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:authenticated'])->group(f
 
     Route::delete('/google-account', [GoogleAccountController::class, 'destroy'])->middleware('not-in-demo');
     Route::delete('/me', [AccountController::class, 'destroy'])->middleware('not-in-demo');
+
+    // Mode structure : dossiers d'usagers et mandats (404 en mode particulier).
+    Route::middleware('structure')->group(function () {
+        Route::get('/beneficiaries', [BeneficiaryController::class, 'index']);
+        Route::post('/beneficiaries', [BeneficiaryController::class, 'store']);
+        Route::middleware('can:manage,beneficiary')->group(function () {
+            Route::get('/beneficiaries/{beneficiary}', [BeneficiaryController::class, 'show']);
+            Route::patch('/beneficiaries/{beneficiary}', [BeneficiaryController::class, 'update']);
+            Route::delete('/beneficiaries/{beneficiary}', [BeneficiaryController::class, 'destroy']);
+            Route::get('/beneficiaries/{beneficiary}/export', [BeneficiaryController::class, 'export']);
+            Route::post('/beneficiaries/{beneficiary}/mandates', [MandateController::class, 'store']);
+            Route::post('/beneficiaries/{beneficiary}/mandates/{mandate}/revoke', [MandateController::class, 'revoke']);
+            Route::get('/beneficiaries/{beneficiary}/mandates/{mandate}', [MandateController::class, 'download']);
+        });
+    });
 });
 
 // Les routes ouvertes par une NAVIGATION du navigateur (redirection OAuth, téléchargements)

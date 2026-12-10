@@ -29,6 +29,14 @@ class RunScheduledScansCommand extends Command
         // Un scan abandonné (worker arrêté) compterait sinon pour toujours comme « en cours ».
         Scan::failAbandoned();
 
+        // Mode structure : seules les identités d'usagers sous mandat se recherchent, à la demande
+        // de l'agent ; pas de recherche automatique de l'identité des agents.
+        if (config('app.mode') === 'structure') {
+            $this->info('0 scan(s) automatique(s) lancé(s) : désactivés en mode structure.');
+
+            return self::SUCCESS;
+        }
+
         User::query()
             ->whereNotNull('email_verified_at')
             // Compte désactivé par un admin : plus aucune recherche en son nom.

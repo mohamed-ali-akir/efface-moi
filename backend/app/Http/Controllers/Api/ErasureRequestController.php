@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreErasureRequestRequest;
 use App\Http\Requests\UpdateErasureRequestRequest;
 use App\Http\Resources\ErasureRequestResource;
+use App\Models\Beneficiary;
 use App\Models\ErasureRequest;
 use App\Models\Organization;
 use App\Services\LegalAdvisor;
@@ -68,8 +69,9 @@ class ErasureRequestController extends Controller
                 processingBasis: ProcessingBasis::from($data['processing_basis'] ?? ProcessingBasis::Unknown->value),
                 marketing: $request->boolean('marketing'),
                 identityBlock: $request->boolean('identity_block'),
-                // On garde la trace de la case « je fais cette demande pour mes propres données ».
-                context: ['own_data_confirmed' => true],
+                // On garde la trace de la case « mes propres données », ou du mandat de l'usager.
+                context: isset($data['beneficiary_id']) ? ['on_behalf' => true] : ['own_data_confirmed' => true],
+                beneficiary: isset($data['beneficiary_id']) ? Beneficiary::findOrFail($data['beneficiary_id']) : null,
             ),
         );
 

@@ -24,9 +24,11 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $started_at
  * @property Carbon|null $finished_at
  * @property Carbon $created_at
+ * @property int|null $beneficiary_id
  * @property-read User $user
+ * @property-read Beneficiary|null $beneficiary
  */
-#[Fillable(['trigger', 'status', 'report', 'new_findings_count', 'started_at', 'finished_at'])]
+#[Fillable(['beneficiary_id', 'trigger', 'status', 'report', 'new_findings_count', 'started_at', 'finished_at'])]
 class Scan extends Model
 {
     use Prunable;
@@ -51,6 +53,16 @@ class Scan extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Usager recherché (mode structure) ; null = l'agent lui-même.
+     *
+     * @return BelongsTo<Beneficiary, $this>
+     */
+    public function beneficiary(): BelongsTo
+    {
+        return $this->belongsTo(Beneficiary::class);
     }
 
     /** @return HasMany<Finding, $this> */

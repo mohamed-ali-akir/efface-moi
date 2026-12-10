@@ -6,6 +6,7 @@ use App\Enums\DataType;
 use App\Enums\LegalGround;
 use App\Enums\ProcessingBasis;
 use App\Enums\RequestKind;
+use App\Models\Beneficiary;
 use App\Models\ErasureRequest;
 use App\Models\Organization;
 use App\Models\User;
@@ -38,6 +39,8 @@ final readonly class LetterData
         public ?string $details = null,
         public ProcessingBasis $processingBasis = ProcessingBasis::Unknown,
         public bool $identityBlock = false,
+        // Mode structure : l'agent écrit au nom de l'usager (identité ci-dessus = celle de l'usager).
+        public ?MandateInfo $mandate = null,
     ) {}
 
     /**
@@ -55,16 +58,19 @@ final readonly class LetterData
         ?string $details = null,
         ProcessingBasis $processingBasis = ProcessingBasis::Unknown,
         bool $identityBlock = false,
+        ?Beneficiary $beneficiary = null,
     ): self {
-        $profile = $user->profile ?? throw new LogicException('Un profil est nécessaire pour rédiger une lettre.');
+        // Au nom d'un usager : son identité et ses coordonnées, et le mandat qui autorise l'agent.
+        $mandate = $beneficiary?->validMandate();
+        $holder = $beneficiary ?? $user->profile ?? throw new LogicException('Un profil est nécessaire pour rédiger une lettre.');
 
         return new self(
-            firstName: $profile->first_name,
-            lastName: $profile->last_name,
-            // Adresse d'envoi : celle de Gmail si connecté, sinon celle du compte.
+            firstName: $holder->first_name,
+            lastName: $holder->last_name,
+            // Adresse d'envoi (et de réponse) : celle de l'agent, Gmail si connecté, sinon celle du compte.
             email: $user->googleAccount->email ?? $user->email,
-            postalAddress: $profile->postal_address,
-            phone: $profile->phone,
+            postalAddress: $holder->postal_address,
+            phone: $holder->phone,
             organizationName: $organization->name,
             // Nom du DPO saisi par un autre utilisateur et non vérifié : jamais repris dans la lettre.
             dpoName: $organization->contactsTrustedBy($user) ? $organization->dpo_name : null,
@@ -76,6 +82,7 @@ final readonly class LetterData
             details: $details,
             processingBasis: $processingBasis,
             identityBlock: $identityBlock,
+            mandate: $mandate !== null ? MandateInfo::from($user, $mandate) : null,
         );
     }
 
@@ -92,6 +99,7 @@ final readonly class LetterData
             $request->details,
             $request->processing_basis,
             $request->identity_block,
+            $request->beneficiary,
         );
     }
 

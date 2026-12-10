@@ -76,6 +76,8 @@ class LetterGenerator
             'subject' => $subject,
             'date' => $this->formatDate($data->date),
             'dataList' => $this->dataList($data->dataTypes),
+            'mandateSigned' => $data->mandate !== null ? $this->formatDate($data->mandate->signedOn) : null,
+            'mandateExpires' => $data->mandate !== null ? $this->formatDate($data->mandate->expiresOn) : null,
             ...$extra,
         ])->render();
 

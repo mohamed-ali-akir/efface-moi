@@ -175,6 +175,8 @@ class SendErasureRequestJob implements ShouldBeUnique, ShouldQueue
         // Compte désactivé entre la mise en file et le passage du worker : rien ne part en son nom.
         return $status
             && $request->user->isActive()
+            // Mandat expiré ou révoqué entre la mise en file et l'envoi : rien ne part.
+            && $request->mandateRefusal() === null
             && $request->channel === Channel::Gmail
             && $request->organization->acceptsGmailFrom($request->user);
     }

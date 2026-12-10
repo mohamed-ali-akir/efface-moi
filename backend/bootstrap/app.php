@@ -2,6 +2,7 @@
 
 use App\Exceptions\InvalidTransitionException;
 use App\Http\Middleware\BlockInDemo;
+use App\Http\Middleware\EnsureStructureMode;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Auth\AuthenticationException;
@@ -50,6 +51,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // Compte désactivé : session fermée et 403 (mode structure).
             'active' => EnsureUserIsActive::class,
             'role' => EnsureUserHasRole::class,
+            'structure' => EnsureStructureMode::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

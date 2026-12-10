@@ -17,6 +17,8 @@ class ErasureRequestResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            // Mode structure : usager au nom duquel la demande est faite (null pour un particulier).
+            'beneficiary_id' => $this->beneficiary_id,
             'kind' => $this->kind,
             'details' => $this->details,
             'url' => $this->url,
