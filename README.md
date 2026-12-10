@@ -137,7 +137,7 @@ Avec `APP_DEMO=true` :
 - le scanner n'utilise que des résultats fictifs, et la vérification d'un effacement est simulée : aucun accès réseau ;
 - l'inscription, le mot de passe oublié et sa réinitialisation, le renvoi du lien de vérification, la connexion Gmail,
   la modification du profil et la suppression du compte sont désactivés (middleware `not-in-demo`) : le compte de démo
-  ne peut changer ni d'e-mail ni de mot de passe, et il n'existe aucun rôle à élever ;
+  ne peut changer ni d'e-mail ni de mot de passe ; c'est un simple agent, et les routes `/api/admin` lui sont fermées ;
 - **remise à zéro** : `php artisan demo:reset` rejoue `DemoSeeder` (demandes à chaque étape, résultats à examiner) et
   efface ce qu'un visiteur a écrit (demandes, organismes ajoutés). Le planificateur de Laravel la lance toutes les
   heures ; sur alwaysdata, une tâche cron la lance chaque nuit.
@@ -197,8 +197,7 @@ Pour une association ou un cabinet, `APP_MODE=structure` ferme l'inscription pub
 1. Créez le premier compte, puis donnez-lui le rôle admin : `php artisan team:admin <e-mail>`.
 2. L'admin invite les agents (`POST /api/admin/invitations`). Le lien reçu par e-mail ne sert qu'une fois et expire
    après `TEAM_INVITATION_DAYS` jours (7 par défaut) ; seule son empreinte est gardée en base.
-3. L'admin peut désactiver un agent : sa session est fermée à son appel suivant. L'instance garde toujours au moins
-   un admin actif.
+3. L'admin peut désactiver un agent : sa session est fermée à son appel suivant. Le dernier admin actif ne peut être ni rétrogradé, ni désactivé, ni supprimer son propre compte : il doit d'abord en nommer un autre.
 
 ## Contacts des organismes : vérification manuelle obligatoire
 

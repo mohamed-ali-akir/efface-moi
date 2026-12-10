@@ -23,8 +23,6 @@ class AuthController extends Controller
 {
     public function register(RegisterRequest $request): JsonResponse
     {
-        // Instance d'une structure : on n'entre que par invitation d'un admin.
-        abort_if(config('app.mode') === 'structure', 403, 'Inscription fermée : demandez une invitation à un administrateur.');
         $data = $request->validated();
 
         // Transaction : soit l'utilisateur ET son profil sont créés, soit aucun des deux.

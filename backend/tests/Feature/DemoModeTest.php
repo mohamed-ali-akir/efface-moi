@@ -175,3 +175,13 @@ it('réinitialise la démo toutes les heures', function () {
     expect($reset)->not->toBeNull()
         ->and($reset->expression)->toBe('0 * * * *');
 });
+
+it('donne au compte de démo le rôle agent, sans accès aux routes /api/admin', function () {
+    Http::fake();
+    $this->artisan('demo:reset')->assertSuccessful();
+    $demo = User::where('email', 'demo@example.test')->sole();
+
+    expect($demo->isAdmin())->toBeFalse();
+    $this->actingAs($demo)->getJson('/api/admin/users')->assertForbidden();
+    $this->actingAs($demo)->postJson('/api/admin/invitations', ['email' => 'x@exemple.test', 'role' => 'admin'])->assertForbidden();
+});
