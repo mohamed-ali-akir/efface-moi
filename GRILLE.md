@@ -178,3 +178,5 @@ Le produit est **commercialisable** quand la note vendable atteint **90** : note
 - 10/12/2026 : création, puis relecture par un agent neuf. Ajouts : sous-clauses (règle 3), sondes en tests Pest,
   verrou du script, note du juge seule pour les sous-clauses relues, plancher 0, cloisonnement et hors cible fixés,
   preuves en étapes des jobs exigés, D5 et D6 précisés, quota d'envoi (A3), comptes d'agents inactifs (B5).
+- 10/12/2026 : script de notation relu par un agent neuf (15 écarts corrigés), vérifié par 4 sondes, puis figé.
+  Empreinte de `scripts/grille.py` : `9dbcd75d186a05eaeec77d378d1d56d61c868e6ded53f0cfbd94d2911b80ddb6`

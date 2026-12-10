@@ -24,6 +24,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # Le script de notation est figé : son empreinte doit être celle inscrite dans GRILLE.md.
+      - name: '[grille] Empreinte de scripts/grille.py'
+        working-directory: .
+        run: |
+          attendue=$(grep -oP 'Empreinte de `scripts/grille\.py` : `\K[0-9a-f]{64}' GRILLE.md)
+          reelle=$(tr -d '\r' < scripts/grille.py | sha256sum | cut -d' ' -f1)
+          echo "attendue=$attendue reelle=$reelle"
+          test -n "$attendue" && test "$attendue" = "$reelle"
+
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
