@@ -7,6 +7,15 @@ use Illuminate\Validation\Rules\Password;
 
 class RegisterRequest extends FormRequest
 {
+    /**
+     * Instance d'une structure : inscription fermée, refusée avant toute validation
+     * (une erreur « adresse déjà prise » révélerait qui a un compte).
+     */
+    public function authorize(): bool
+    {
+        return config('app.mode') !== 'structure';
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

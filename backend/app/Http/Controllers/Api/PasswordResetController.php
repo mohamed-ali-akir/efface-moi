@@ -23,7 +23,11 @@ class PasswordResetController extends Controller
 {
     public function sendLink(ForgotPasswordRequest $request): JsonResponse
     {
-        Password::sendResetLink($request->only('email'));
+        // Compte désactivé : aucun lien (la réponse reste la même, pour ne rien révéler).
+        $user = User::where('email', $request->string('email')->toString())->first();
+        if ($user === null || $user->isActive()) {
+            Password::sendResetLink($request->only('email'));
+        }
 
         // Même réponse que l'adresse existe ou non : on ne révèle pas qui a un compte
         // (sinon le formulaire permettrait de tester des adresses une par une).
@@ -34,6 +38,11 @@ class PasswordResetController extends Controller
 
     public function reset(ResetPasswordRequest $request): JsonResponse
     {
+        // Jeton émis avant la désactivation : refusé avec le message d'un jeton invalide.
+        if (User::where('email', $request->string('email')->toString())->whereNotNull('deactivated_at')->exists()) {
+            throw ValidationException::withMessages(['email' => __(Password::INVALID_TOKEN)]);
+        }
+
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user, string $password) {

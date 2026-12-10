@@ -172,7 +172,9 @@ class SendErasureRequestJob implements ShouldBeUnique, ShouldQueue
             ? $request->status === RequestStatus::Overdue
             : $request->isDraft();
 
+        // Compte désactivé entre la mise en file et le passage du worker : rien ne part en son nom.
         return $status
+            && $request->user->isActive()
             && $request->channel === Channel::Gmail
             && $request->organization->acceptsGmailFrom($request->user);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DeleteAccountRequest;
 use App\Http\Resources\ErasureRequestResource;
@@ -11,6 +12,7 @@ use App\Http\Resources\ProfileResource;
 use App\Http\Resources\ScanResource;
 use App\Models\ErasureRequest;
 use App\Models\Organization;
+use App\Models\User;
 use App\Services\Mail\GoogleTokenRevoker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -70,6 +72,14 @@ class AccountController extends Controller
     public function destroy(DeleteAccountRequest $request, GoogleTokenRevoker $revoker): Response
     {
         $user = $request->user();
+
+        // L'instance garde toujours au moins un admin actif : le dernier doit d'abord en nommer un autre.
+        abort_if(
+            $user->isAdmin() && $user->isActive()
+                && ! User::where('role', UserRole::Admin)->whereNull('deactivated_at')->whereKeyNot($user->id)->exists(),
+            409,
+            'Vous êtes le dernier administrateur actif : nommez-en un autre avant de supprimer votre compte.',
+        );
 
         // D'abord révoquer chez Google, tant qu'on a encore le jeton.
         if ($user->googleAccount !== null) {

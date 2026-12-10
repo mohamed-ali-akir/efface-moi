@@ -31,6 +31,8 @@ class RunScheduledScansCommand extends Command
 
         User::query()
             ->whereNotNull('email_verified_at')
+            // Compte désactivé par un admin : plus aucune recherche en son nom.
+            ->whereNull('deactivated_at')
             ->whereHas('profile', fn (Builder $q) => $q->where('auto_scan', true))
             // Aucun scan récent (manuel ou automatique), et aucun en cours.
             // Le OR est regroupé entre parenthèses : sans cela, il échapperait à la condition "scans de cet utilisateur".

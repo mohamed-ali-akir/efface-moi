@@ -23,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ErasureRequestController extends Controller
 {
@@ -100,6 +101,13 @@ class ErasureRequestController extends Controller
                 $erasureRequest->processing_basis,
                 $erasureRequest->marketing,
             )->legalGrounds);
+        }
+
+        // Les motifs sont écrits dans la lettre : les changer sans la régénérer laisserait un texte faux.
+        if ($erasureRequest->isDirty(['processing_basis', 'marketing', 'legal_grounds']) && ! $request->boolean('regenerate_letter')) {
+            throw ValidationException::withMessages([
+                'regenerate_letter' => 'Changer la base légale, la prospection ou les motifs impose de régénérer la lettre.',
+            ]);
         }
 
         if ($request->boolean('regenerate_letter')) {

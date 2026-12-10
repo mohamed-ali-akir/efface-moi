@@ -38,7 +38,8 @@ class RunScanJob implements ShouldBeUnique, ShouldQueue
     public function handle(Scanner $scanner): void
     {
         $scan = $this->scan->fresh(['user.profile', 'user.googleAccount']);
-        if ($scan !== null) {
+        // Compte désactivé depuis la mise en file : pas de recherche en son nom.
+        if ($scan !== null && $scan->user->isActive()) {
             $scanner->run($scan);
         }
     }
