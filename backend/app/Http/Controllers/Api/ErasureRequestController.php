@@ -6,6 +6,7 @@ use App\Actions\CreateDraftRequest;
 use App\Actions\DraftInput;
 use App\Enums\Channel;
 use App\Enums\DataType;
+use App\Enums\ProcessingBasis;
 use App\Enums\RequestKind;
 use App\Enums\RequestStatus;
 use App\Http\Controllers\Controller;
@@ -62,6 +63,9 @@ class ErasureRequestController extends Controller
                 selfPublished: $request->boolean('self_published'),
                 hasAccount: $request->boolean('has_account'),
                 channel: isset($data['channel']) ? Channel::from($data['channel']) : null,
+                processingBasis: ProcessingBasis::from($data['processing_basis'] ?? ProcessingBasis::Unknown->value),
+                marketing: $request->boolean('marketing'),
+                identityBlock: $request->boolean('identity_block'),
                 // On garde la trace de la case « je fais cette demande pour mes propres données ».
                 context: ['own_data_confirmed' => true],
             ),

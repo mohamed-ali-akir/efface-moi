@@ -23,9 +23,12 @@ Projet réalisé dans le cadre du BTS SIO option SLAM (épreuve E6).
 ## Fonctionnalités
 
 - **Assistant en 4 étapes** : URL → organisme (détecté, recherché ou créé) → données concernées → lettre modifiable,
-  avec fondements juridiques et avertissements par des **règles fixes, sans IA**.
+  avec fondements juridiques et avertissements par des **règles fixes, sans IA**. Les motifs dépendent de la
+  **base légale déclarée** (consentement, intérêt légitime, prospection…), jamais devinée : voir
+  [docs/juridique/lettres.md](docs/juridique/lettres.md).
 - **Envoi depuis son Gmail** (scope `gmail.send` seul) ou envoi manuel, puis **suivi du délai légal** d'un mois
-  (« délai dépassé » automatique, notification), relance, réponse reçue et **dossier de plainte CNIL en PDF**.
+  **compté depuis la réception** (le jour même pour un e-mail ou un formulaire, à l'accusé de réception pour un
+  courrier), « délai dépassé » automatique, notification, relance, réponse reçue et **dossier de plainte CNIL en PDF**.
 - **Scanner « Mes données en ligne »** : cherche le nom, l'e-mail et le téléphone du titulaire dans le registre des
   entreprises et sur le web (SearXNG), avec score de confiance ; l'utilisateur confirme chaque résultat, rien n'est envoyé seul.
 - **Vérification de l'effacement** après une réponse positive, et **autres droits** : accès, rectification, limitation.

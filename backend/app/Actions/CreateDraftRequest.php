@@ -28,7 +28,7 @@ class CreateDraftRequest
 
     public function handle(User $user, Organization $organization, DraftInput $input): ErasureRequest
     {
-        $advice = $this->advisor->advise($organization, $input->selfPublished, $input->hasAccount, $input->kind);
+        $advice = $this->advisor->advise($organization, $input->kind, $input->processingBasis, $input->marketing);
 
         $letter = $this->letters->initial(LetterData::make(
             $user,
@@ -38,6 +38,8 @@ class CreateDraftRequest
             $advice->legalGrounds,
             kind: $input->kind,
             details: $input->details,
+            processingBasis: $input->processingBasis,
+            identityBlock: $input->identityBlock,
         ));
 
         // Le canal demandé n'est accepté que s'il est possible ; sinon on garde le canal conseillé.
@@ -58,6 +60,9 @@ class CreateDraftRequest
                 'url' => $input->url,
                 'data_types' => $input->dataTypes,
                 'legal_grounds' => $advice->legalGrounds,
+                'processing_basis' => $input->processingBasis,
+                'marketing' => $input->marketing,
+                'identity_block' => $input->identityBlock,
                 'details' => $input->details,
                 'channel' => $channel,
                 'subject' => $letter->subject,

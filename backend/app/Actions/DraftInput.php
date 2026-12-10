@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Enums\Channel;
 use App\Enums\DataType;
+use App\Enums\ProcessingBasis;
 use App\Enums\RequestKind;
 
 /**
@@ -24,6 +25,10 @@ final readonly class DraftInput
         public bool $selfPublished = false,
         public bool $hasAccount = false,
         public ?Channel $channel = null,
+        // Base légale déclarée (jamais déduite de selfPublished ou hasAccount, qui restent dans l'historique).
+        public ProcessingBasis $processingBasis = ProcessingBasis::Unknown,
+        public bool $marketing = false,
+        public bool $identityBlock = false,
         public array $context = [],
     ) {}
 }

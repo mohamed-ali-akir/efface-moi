@@ -8,6 +8,7 @@ import {
   fetchRequests,
   markSent,
   prepareComplaint,
+  recordReception,
   recordResponse,
   sendReminder,
   sendRequest,
@@ -16,7 +17,7 @@ import {
   type CreateRequestInput,
   type UpdateRequestInput,
 } from '../../api/requests'
-import type { ErasureRequestDetail, RequestStatus, ResponseOutcome } from '../../types/api'
+import type { ErasureRequestDetail, RequestStatus, ResponseOutcome, SendMethod } from '../../types/api'
 
 /*
  * Clés de cache hiérarchiques : invalider ['requests'] rafraîchit d'un coup
@@ -97,7 +98,11 @@ export function useSendRequest(id: number) {
 }
 
 export function useMarkSent(id: number) {
-  return useRequestMutation(id, (sentAt: string) => markSent(id, sentAt))
+  return useRequestMutation(id, ({ sentAt, sendMethod }: { sentAt: string; sendMethod: SendMethod }) => markSent(id, sentAt, sendMethod))
+}
+
+export function useRecordReception(id: number) {
+  return useRequestMutation(id, (receivedAt: string) => recordReception(id, receivedAt))
 }
 
 export function useSendReminder(id: number) {

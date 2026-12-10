@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\Channel;
 use App\Enums\DataType;
+use App\Enums\ProcessingBasis;
 use App\Enums\RequestKind;
 use App\Models\Organization;
 use Illuminate\Foundation\Http\FormRequest;
@@ -31,6 +32,11 @@ class StoreErasureRequestRequest extends FormRequest
             // Questions sur l'origine des données (servent à LegalAdvisor).
             'self_published' => ['boolean'],
             'has_account' => ['boolean'],
+            // Base légale déclarée (art. 6.1) : seule à décider des motifs d'effacement proposés.
+            'processing_basis' => ['sometimes', Rule::enum(ProcessingBasis::class)],
+            'marketing' => ['boolean'],
+            // Bloc « vérification d'identité » (art. 12.6) dans la lettre.
+            'identity_block' => ['boolean'],
             'channel' => ['nullable', Rule::enum(Channel::class)],
             // Anti-abus : case « je fais cette demande pour mes propres données ».
             'own_data_confirmed' => ['accepted'],

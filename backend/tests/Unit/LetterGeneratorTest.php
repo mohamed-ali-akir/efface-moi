@@ -2,6 +2,7 @@
 
 use App\Enums\DataType;
 use App\Enums\LegalGround;
+use App\Enums\ProcessingBasis;
 use App\Services\LetterGenerator;
 use App\Services\Letters\LetterData;
 use Carbon\CarbonImmutable;
@@ -26,6 +27,7 @@ function letterData(array $overrides = []): LetterData
         'dataTypes' => [DataType::Name, DataType::PostalAddress, DataType::Phone],
         'legalGrounds' => [LegalGround::Objection],
         'date' => CarbonImmutable::parse('2026-10-10'),
+        'processingBasis' => ProcessingBasis::LegitimateInterest,
     ], $overrides));
 }
 

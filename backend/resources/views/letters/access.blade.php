@@ -20,6 +20,10 @@ Je vous remercie de m'indiquer également :
 - la source des données, si elles n'ont pas été collectées auprès de moi ;
 - l'existence éventuelle d'une prise de décision automatisée.
 
+@if ($d->identityBlock)
+@include('letters.blocks.identity')
+
+@endif
 @include('letters.blocks.deadline')
 
 @include('letters.blocks.cnil')

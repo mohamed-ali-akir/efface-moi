@@ -4,8 +4,10 @@ import type {
   FindingSource,
   LegalGround,
   OrganizationCategory,
+  ProcessingBasis,
   RequestKind,
   RequestStatus,
+  SendMethod,
   SkipReason,
   VerificationStatus,
 } from '../types/api'
@@ -59,13 +61,34 @@ export const DATA_TYPES = Object.keys(DATA_TYPE_LABELS) as DataType[]
 export const LEGAL_GROUND_LABELS: Record<LegalGround, string> = {
   art17_1_a: 'Art. 17.1.a — données plus nécessaires',
   art17_1_b: 'Art. 17.1.b — retrait du consentement',
-  art17_1_c: 'Art. 17.1.c — opposition (art. 21)',
+  art17_1_c: 'Art. 17.1.c — opposition (art. 21.1)',
+  art17_1_c_prospection: 'Art. 17.1.c et 21.2 — opposition à la prospection',
   art17_1_d: 'Art. 17.1.d — traitement illicite',
   art17_1_e: 'Art. 17.1.e — obligation légale d\'effacement',
   art17_1_f: 'Art. 17.1.f — données collectées quand j\'étais mineur',
 }
 
 export const LEGAL_GROUNDS = Object.keys(LEGAL_GROUND_LABELS) as LegalGround[]
+
+/** Reprend ProcessingBasis::label() (backend/tests/Unit/LabelsSyncTest.php). */
+export const PROCESSING_BASIS_LABELS: Record<ProcessingBasis, string> = {
+  consent: 'Consentement (art. 6.1.a)',
+  contract: 'Contrat, par exemple un compte sur le site (art. 6.1.b)',
+  legal_obligation: 'Obligation légale (art. 6.1.c)',
+  public_interest: 'Mission d\'intérêt public (art. 6.1.e)',
+  legitimate_interest: 'Intérêt légitime de l\'organisme (art. 6.1.f)',
+  unknown: 'Je ne sais pas',
+}
+
+export const PROCESSING_BASES = Object.keys(PROCESSING_BASIS_LABELS) as ProcessingBasis[]
+
+export const SEND_METHOD_LABELS: Record<SendMethod, string> = {
+  form: 'Formulaire du site',
+  email: 'E-mail',
+  post: 'Courrier postal',
+}
+
+export const SEND_METHODS = Object.keys(SEND_METHOD_LABELS) as SendMethod[]
 
 export const CATEGORY_LABELS: Record<OrganizationCategory, string> = {
   directory: 'Annuaire',

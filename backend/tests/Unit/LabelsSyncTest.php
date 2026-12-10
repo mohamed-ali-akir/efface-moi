@@ -2,6 +2,7 @@
 
 use App\Enums\FindingSource;
 use App\Enums\OrganizationCategory;
+use App\Enums\ProcessingBasis;
 use App\Enums\RequestKind;
 use App\Enums\RequestStatus;
 
@@ -48,4 +49,5 @@ it('garde les mêmes libellés dans le front et dans les enums PHP', function (s
     'catégories' => ['CATEGORY_LABELS', OrganizationCategory::class],
     'types de demande' => ['KIND_LABELS', RequestKind::class],
     'sources du scanner' => ['FINDING_SOURCE_LABELS', FindingSource::class],
+    'bases légales' => ['PROCESSING_BASIS_LABELS', ProcessingBasis::class],
 ]);

@@ -14,6 +14,10 @@ En application de l'article 16 du RGPD, je vous demande de les rectifier dans le
 
 Si ces données ont été communiquées à des tiers, je vous remercie de leur notifier cette rectification, conformément à l'article 19 du RGPD.
 
+@if ($d->identityBlock)
+@include('letters.blocks.identity')
+
+@endif
 @include('letters.blocks.deadline')
 
 @include('letters.blocks.cnil')

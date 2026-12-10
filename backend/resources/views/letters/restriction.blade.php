@@ -14,6 +14,10 @@ En application de l'article 18 du RGPD, je vous demande de limiter le traitement
 
 Pendant cette limitation, ces données ne peuvent être que conservées, sauf exceptions prévues par l'article 18.2 du RGPD. Si elles ont été communiquées à des tiers, je vous remercie de leur notifier cette limitation, conformément à l'article 19 du RGPD.
 
+@if ($d->identityBlock)
+@include('letters.blocks.identity')
+
+@endif
 @include('letters.blocks.deadline')
 
 @include('letters.blocks.cnil')

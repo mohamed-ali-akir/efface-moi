@@ -5,13 +5,14 @@ import { LegalDisclaimer } from '../../components/LegalDisclaimer'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
-import { Checkbox, InputField, TextareaField } from '../../components/ui/Field'
+import { Checkbox, InputField, SelectField, TextareaField } from '../../components/ui/Field'
 import { gmailPossible } from '../../lib/channels'
 import { copyText } from '../../lib/clipboard'
 import { todayIsoDate } from '../../lib/dates'
 import { errorMessage } from '../../lib/errors'
-import { LEGAL_GROUNDS, LEGAL_GROUND_LABELS } from '../../lib/labels'
-import type { ErasureRequestDetail, LegalGround } from '../../types/api'
+import { groundAllowed } from '../../lib/grounds'
+import { LEGAL_GROUNDS, LEGAL_GROUND_LABELS, SEND_METHODS, SEND_METHOD_LABELS } from '../../lib/labels'
+import type { ErasureRequestDetail, LegalGround, SendMethod } from '../../types/api'
 import { useUser } from '../auth/useAuth'
 import { countSendFailures } from './sending'
 import { useMarkSent, useSendRequest, useUpdateRequest } from './useRequests'
@@ -52,6 +53,7 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
   const isErasure = request.kind === 'erasure'
   const hasDetails = request.kind === 'rectification' || request.kind === 'restriction'
   const [sentAt, setSentAt] = useState(todayIsoDate())
+  const [sendMethod, setSendMethod] = useState<SendMethod>('form')
   // null : pas encore copié ; false : le navigateur a refusé la copie.
   const [copied, setCopied] = useState<boolean | null>(null)
 
@@ -114,7 +116,7 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
       {isErasure && (
         <Card title="Fondements juridiques">
           <div className="grid gap-2 sm:grid-cols-2">
-            {LEGAL_GROUNDS.map((ground) => (
+            {LEGAL_GROUNDS.filter((ground) => groundAllowed(ground, request.processing_basis, request.marketing)).map((ground) => (
               <Checkbox key={ground} label={LEGAL_GROUND_LABELS[ground]} checked={grounds.includes(ground)} onChange={() => toggleGround(ground)} />
             ))}
           </div>
@@ -204,7 +206,15 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
               <div className="w-48">
                 <InputField label="Date d'envoi" type="date" max={todayIsoDate()} value={sentAt} onChange={(e) => setSentAt(e.target.value)} />
               </div>
-              <Button disabled={isDirty || !sentAt} loading={markSent.isPending} onClick={() => sendWith(markSent.mutate, sentAt)}>
+              <div className="w-48">
+                <SelectField
+                  label="Envoyée par"
+                  value={sendMethod}
+                  onChange={(e) => setSendMethod(e.target.value as SendMethod)}
+                  options={SEND_METHODS.map((value) => ({ value, label: SEND_METHOD_LABELS[value] }))}
+                />
+              </div>
+              <Button disabled={isDirty || !sentAt} loading={markSent.isPending} onClick={() => sendWith(markSent.mutate, { sentAt, sendMethod })}>
                 J'ai envoyé ma demande
               </Button>
               {gmailReady && gmailPossible(organization) && (
@@ -213,6 +223,11 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
                 </Button>
               )}
             </div>
+            {sendMethod === 'post' && (
+              <p className="text-xs text-slate-500">
+                Le délai d'un mois court à compter de la réception : saisissez ensuite la date de l'accusé de réception.
+              </p>
+            )}
           </div>
         )}
       </Card>

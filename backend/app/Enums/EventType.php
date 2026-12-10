@@ -18,6 +18,8 @@ enum EventType: string
     case ErasureVerified = 'erasure_verified';
     case ErasureStillPresent = 'erasure_still_present';
     case VerificationImpossible = 'verification_impossible';
+    case ReceptionRecorded = 'reception_recorded';
+    case ReceptionReminder = 'reception_reminder';
 
     /**
      * Événement enregistré automatiquement quand la demande entre dans un statut.
@@ -52,6 +54,8 @@ enum EventType: string
             self::ErasureVerified => 'Effacement vérifié : les données ne sont plus en ligne',
             self::ErasureStillPresent => "Données toujours en ligne malgré l'acceptation",
             self::VerificationImpossible => 'Vérification automatique impossible',
+            self::ReceptionRecorded => 'Date de réception enregistrée : le délai légal court',
+            self::ReceptionReminder => 'Rappel : date de réception du courrier à saisir',
         };
     }
 }
