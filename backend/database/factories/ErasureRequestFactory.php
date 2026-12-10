@@ -45,6 +45,8 @@ class ErasureRequestFactory extends Factory
             $request->forceFill([
                 'status' => $status,
                 'sent_at' => $status === RequestStatus::Draft ? null : now()->modify($sentAt),
+                // E-mail ou formulaire : reçu le jour de l'envoi.
+                'received_at' => $status === RequestStatus::Draft ? null : now()->modify($sentAt),
                 'due_at' => $status === RequestStatus::Draft ? null : now()->modify($dueAt),
             ]);
         });

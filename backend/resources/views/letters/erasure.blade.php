@@ -11,6 +11,10 @@ Les données concernées sont : {!! $dataList !!}.
 
 @include('letters.blocks.grounds')
 
+@if ($d->identityBlock)
+@include('letters.blocks.identity')
+
+@endif
 @include('letters.blocks.deadline')
 
 @include('letters.blocks.cnil')

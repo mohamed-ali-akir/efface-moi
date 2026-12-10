@@ -4,6 +4,7 @@ namespace App\Services\Letters;
 
 use App\Enums\DataType;
 use App\Enums\LegalGround;
+use App\Enums\ProcessingBasis;
 use App\Enums\RequestKind;
 use App\Models\ErasureRequest;
 use App\Models\Organization;
@@ -35,6 +36,8 @@ final readonly class LetterData
         public CarbonImmutable $date,
         public RequestKind $kind = RequestKind::Erasure,
         public ?string $details = null,
+        public ProcessingBasis $processingBasis = ProcessingBasis::Unknown,
+        public bool $identityBlock = false,
     ) {}
 
     /**
@@ -50,6 +53,8 @@ final readonly class LetterData
         ?CarbonImmutable $date = null,
         RequestKind $kind = RequestKind::Erasure,
         ?string $details = null,
+        ProcessingBasis $processingBasis = ProcessingBasis::Unknown,
+        bool $identityBlock = false,
     ): self {
         $profile = $user->profile ?? throw new LogicException('Un profil est nécessaire pour rédiger une lettre.');
 
@@ -68,6 +73,8 @@ final readonly class LetterData
             date: $date ?? CarbonImmutable::now(),
             kind: $kind,
             details: $details,
+            processingBasis: $processingBasis,
+            identityBlock: $identityBlock,
         );
     }
 
@@ -82,6 +89,8 @@ final readonly class LetterData
             $date,
             $request->kind,
             $request->details,
+            $request->processing_basis,
+            $request->identity_block,
         );
     }
 

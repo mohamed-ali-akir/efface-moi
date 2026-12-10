@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Enums\Channel;
 use App\Enums\EventType;
 use App\Enums\RequestStatus;
+use App\Enums\SendMethod;
 use App\Models\ErasureRequest;
 use App\Services\DeadlineCalculator;
 use App\Services\LetterGenerator;
@@ -113,8 +114,11 @@ class SendErasureRequestJob implements ShouldBeUnique, ShouldQueue
                 $request->recordEvent(EventType::ReminderSent, $payload);
             } else {
                 $sentAt = now();
+                // Un e-mail est reçu le jour de l'envoi : le délai court dès maintenant (art. 12.3).
                 $request->transitionTo(RequestStatus::Sent, [
                     'sent_at' => $sentAt,
+                    'send_method' => SendMethod::Email,
+                    'received_at' => $sentAt,
                     'due_at' => $deadlines->initialDueAt($sentAt),
                 ], $payload);
             }

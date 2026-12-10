@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dataStepSchema } from './schemas'
 
-const base = { data_types: ['name'], self_published: false, has_account: false, channel: 'manual', own_data_confirmed: true } as const
+const base = { data_types: ['name'], self_published: false, has_account: false, processing_basis: 'unknown', marketing: false, identity_block: false, channel: 'manual', own_data_confirmed: true } as const
 
 describe('dataStepSchema', () => {
   it('ignore un motif trop long resté dans le champ masqué (effacement)', () => {

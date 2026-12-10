@@ -105,7 +105,10 @@ export function RequestDetailPage() {
             <div>
               <dt className="text-slate-500">Échéance légale</dt>
               <dd className="font-medium">
-                {formatDate(request.due_at)}
+                {request.due_at ? formatDate(request.due_at) : request.sent_at ? 'Après la réception du courrier' : formatDate(null)}
+                {request.received_at && request.received_at !== request.sent_at && (
+                  <span className="block text-xs font-normal text-slate-500">Reçue le {formatDate(request.received_at)}</span>
+                )}
                 {waiting && request.due_at && <span className="block text-xs font-normal text-slate-500">{deadlineText(request.due_at)}</span>}
               </dd>
             </div>

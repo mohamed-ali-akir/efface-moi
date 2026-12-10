@@ -5,13 +5,13 @@ import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { buttonClasses } from '../../components/ui/buttonClasses'
 import { Card } from '../../components/ui/Card'
-import { TextareaField } from '../../components/ui/Field'
+import { InputField, TextareaField } from '../../components/ui/Field'
 import { copyText } from '../../lib/clipboard'
-import { formatDate } from '../../lib/dates'
+import { formatDate, todayIsoDate } from '../../lib/dates'
 import { errorMessage } from '../../lib/errors'
 import type { ErasureRequestDetail } from '../../types/api'
 import { ResponseForm } from './ResponseForm'
-import { useCloseRequest, useDeleteRequest, usePrepareComplaint, useSendReminder } from './useRequests'
+import { useCloseRequest, useDeleteRequest, usePrepareComplaint, useRecordReception, useSendReminder } from './useRequests'
 
 /**
  * Actions disponibles selon le statut. La liste vient du back (available_actions) :
@@ -23,11 +23,13 @@ export function RequestActions({ request }: { request: ErasureRequestDetail }) {
   const complaint = usePrepareComplaint(request.id)
   const close = useCloseRequest(request.id)
   const remove = useDeleteRequest(request.id)
+  const reception = useRecordReception(request.id)
+  const [receivedAt, setReceivedAt] = useState('')
   // null : pas encore copiée ; false : le navigateur a refusé la copie.
   const [reminderCopied, setReminderCopied] = useState<boolean | null>(null)
 
   const can = (action: ErasureRequestDetail['available_actions'][number]) => request.available_actions.includes(action)
-  const error = reminder.error ?? complaint.error ?? close.error ?? remove.error
+  const error = reception.error ?? reminder.error ?? complaint.error ?? close.error ?? remove.error
   // Dernière relance déjà partie : affichée pour ne pas en renvoyer une sans le savoir.
   const lastReminderAt = request.events
     .filter((e) => e.type === 'reminder_sent')
@@ -42,6 +44,30 @@ export function RequestActions({ request }: { request: ErasureRequestDetail }) {
   return (
     <div className="space-y-6">
       {error && <Alert tone="error">{errorMessage(error)}</Alert>}
+
+      {can('record_reception') && (
+        <Card title="Date de réception du courrier">
+          <p className="mb-3 text-sm text-slate-700">
+            Le délai d'un mois accordé à l'organisme court à compter de la réception de votre courrier. Saisissez la date
+            figurant sur l'accusé de réception pour que l'application suive ce délai.
+          </p>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-48">
+              <InputField
+                label="Reçu le"
+                type="date"
+                min={request.sent_at?.slice(0, 10)}
+                max={todayIsoDate()}
+                value={receivedAt}
+                onChange={(e) => setReceivedAt(e.target.value)}
+              />
+            </div>
+            <Button disabled={!receivedAt} loading={reception.isPending} onClick={() => reception.mutate(receivedAt)}>
+              Enregistrer la date de réception
+            </Button>
+          </div>
+        </Card>
+      )}
 
       {can('reminder') && (
         <Card title="Relancer l'organisme">

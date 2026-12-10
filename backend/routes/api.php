@@ -76,6 +76,7 @@ Route::middleware(['auth:sanctum', 'throttle:authenticated'])->group(function ()
             Route::post('/send', 'send');
             Route::post('/reminder', 'reminder');
             Route::post('/mark-sent', 'markSent');
+            Route::post('/reception', 'reception');
             Route::post('/responses', 'response');
             Route::post('/complaint', 'complaint');
             Route::post('/close', 'close');

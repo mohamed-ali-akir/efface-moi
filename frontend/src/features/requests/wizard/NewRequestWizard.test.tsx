@@ -144,6 +144,9 @@ describe('Assistant de création — étape 3 (données)', () => {
       data_types: ['name', 'phone'],
       self_published: false,
       has_account: true,
+      processing_basis: 'unknown',
+      marketing: false,
+      identity_block: false,
       channel: 'gmail',
       own_data_confirmed: true,
     })

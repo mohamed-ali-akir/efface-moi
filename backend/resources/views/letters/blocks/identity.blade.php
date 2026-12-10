@@ -1,0 +1,2 @@
+{{-- Vérification d'identité (art. 12.6) : ajoutée sur demande, pour prévenir une exigence de pièce disproportionnée --}}
+Si vous avez des doutes raisonnables sur mon identité, vous pouvez me demander les informations supplémentaires nécessaires pour la confirmer, conformément à l'article 12.6 du RGPD. Une telle demande doit rester nécessaire et proportionnée : les éléments d'identification figurant dans ce courrier devraient suffire, et une copie de pièce d'identité ne peut être exigée que si elle est indispensable.

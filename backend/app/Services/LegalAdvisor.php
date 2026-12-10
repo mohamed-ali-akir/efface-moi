@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\Channel;
 use App\Enums\LegalGround;
 use App\Enums\OrganizationCategory;
+use App\Enums\ProcessingBasis;
 use App\Enums\RequestKind;
 use App\Models\Organization;
 
@@ -18,12 +19,12 @@ class LegalAdvisor
 {
     public function advise(
         Organization $organization,
-        bool $selfPublished = false,
-        bool $hasAccount = false,
         RequestKind $kind = RequestKind::Erasure,
+        ProcessingBasis $basis = ProcessingBasis::Unknown,
+        bool $marketing = false,
     ): LegalAdvice {
         return new LegalAdvice(
-            legalGrounds: $kind === RequestKind::Erasure ? $this->erasureGrounds($selfPublished, $hasAccount) : [],
+            legalGrounds: $kind === RequestKind::Erasure ? $this->erasureGrounds($basis, $marketing) : [],
             warnings: $this->warnings($organization, $kind),
             suggestedChannel: $this->suggestedChannel($organization),
         );
@@ -34,17 +35,38 @@ class LegalAdvisor
      *
      * @return list<LegalGround>
      */
-    private function erasureGrounds(bool $selfPublished, bool $hasAccount): array
+    private function erasureGrounds(ProcessingBasis $basis, bool $marketing): array
     {
-        // Par défaut : opposition (art. 21) + effacement (art. 17.1.c).
-        $grounds = [LegalGround::Objection];
+        // Chaque motif n'est proposé que si la base légale DÉCLARÉE le permet (voir docs/juridique/lettres.md).
+        $grounds = match (true) {
+            $basis === ProcessingBasis::Consent => [LegalGround::ConsentWithdrawn],
+            $basis->allowsObjection() => [LegalGround::Objection],
+            // Contrat, obligation légale ou base inconnue : ni retrait du consentement ni opposition de l'art. 21.1.
+            default => [LegalGround::NoLongerNecessary],
+        };
 
-        // L'utilisateur a publié lui-même ou créé un compte : il peut retirer son consentement.
-        if ($selfPublished || $hasAccount) {
-            $grounds[] = LegalGround::ConsentWithdrawn;
+        // L'opposition à la prospection (art. 21.2) vaut quelle que soit la base.
+        if ($marketing) {
+            $grounds[] = LegalGround::MarketingObjection;
         }
 
         return $grounds;
+    }
+
+    /**
+     * Motifs incompatibles avec la base déclarée (pour refuser une modification de la lettre).
+     *
+     * @param  list<LegalGround>  $grounds
+     * @return list<LegalGround>
+     */
+    public function incompatibleGrounds(array $grounds, ProcessingBasis $basis, bool $marketing): array
+    {
+        return array_values(array_filter($grounds, fn (LegalGround $g) => match ($g) {
+            LegalGround::ConsentWithdrawn => $basis !== ProcessingBasis::Consent,
+            LegalGround::Objection => ! $basis->allowsObjection(),
+            LegalGround::MarketingObjection => ! $marketing,
+            default => false,
+        }));
     }
 
     /**

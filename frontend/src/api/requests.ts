@@ -6,9 +6,11 @@ import type {
   ErasureRequestDetail,
   LegalGround,
   Paginated,
+  ProcessingBasis,
   RequestKind,
   RequestStatus,
   ResponseOutcome,
+  SendMethod,
 } from '../types/api'
 import { apiPath } from '../lib/basePath'
 import { api } from './client'
@@ -21,6 +23,9 @@ export interface CreateRequestInput {
   data_types: DataType[]
   self_published: boolean
   has_account: boolean
+  processing_basis: ProcessingBasis
+  marketing: boolean
+  identity_block: boolean
   channel: Channel
   own_data_confirmed: boolean
 }
@@ -74,8 +79,14 @@ export async function sendRequest(id: number): Promise<ErasureRequestDetail> {
   return data
 }
 
-export async function markSent(id: number, sentAt?: string): Promise<ErasureRequestDetail> {
-  const { data } = await api.post<ErasureRequestDetail>(`/requests/${id}/mark-sent`, { sent_at: sentAt || null })
+export async function markSent(id: number, sentAt: string, sendMethod: SendMethod): Promise<ErasureRequestDetail> {
+  const { data } = await api.post<ErasureRequestDetail>(`/requests/${id}/mark-sent`, { sent_at: sentAt || null, send_method: sendMethod })
+  return data
+}
+
+/** Courrier : date de l'accusé de réception, qui fait courir le délai d'un mois. */
+export async function recordReception(id: number, receivedAt: string): Promise<ErasureRequestDetail> {
+  const { data } = await api.post<ErasureRequestDetail>(`/requests/${id}/reception`, { received_at: receivedAt })
   return data
 }
 

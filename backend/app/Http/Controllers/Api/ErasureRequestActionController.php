@@ -7,6 +7,7 @@ use App\Enums\EventType;
 use App\Enums\RequestStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\MarkSentRequest;
+use App\Http\Requests\RecordReceptionRequest;
 use App\Http\Requests\StoreResponseRequest;
 use App\Http\Resources\ErasureRequestResource;
 use App\Jobs\SendErasureRequestJob;
@@ -18,6 +19,7 @@ use App\Services\DeadlineCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use LogicException;
 
@@ -53,11 +55,39 @@ class ErasureRequestActionController extends Controller
         abort_unless($erasureRequest->channel === Channel::Manual, 409, 'Cette demande s\'envoie depuis Gmail.');
 
         $sentAt = $request->filled('sent_at') ? Carbon::parse($request->input('sent_at')) : now();
+        $method = $request->sendMethod();
+        // Le délai court à compter de la réception (art. 12.3) : inconnue tant qu'un courrier n'a pas d'accusé.
+        $receivedAt = match (true) {
+            $method->receivedOnSending() => $sentAt,
+            $request->filled('received_at') => Carbon::parse($request->input('received_at')),
+            default => null,
+        };
 
         $erasureRequest->transitionTo(RequestStatus::Sent, [
             'sent_at' => $sentAt,
-            'due_at' => $deadlines->initialDueAt($sentAt),
-        ], ['channel' => 'manual']);
+            'send_method' => $method,
+            'received_at' => $receivedAt,
+            'due_at' => $receivedAt === null ? null : $deadlines->initialDueAt($receivedAt),
+        ], ['channel' => 'manual', 'send_method' => $method->value]);
+
+        return $this->detail($erasureRequest);
+    }
+
+    /**
+     * Courrier : l'utilisateur saisit la date de l'accusé de réception, qui fait courir le délai.
+     */
+    public function reception(RecordReceptionRequest $request, ErasureRequest $erasureRequest, DeadlineCalculator $deadlines): ErasureRequestResource
+    {
+        abort_unless($erasureRequest->awaitsReceptionDate(), 409, 'La date de réception de cette demande est déjà connue.');
+        $receivedAt = Carbon::parse($request->input('received_at'));
+
+        DB::transaction(function () use ($erasureRequest, $receivedAt, $deadlines) {
+            $erasureRequest->forceFill([
+                'received_at' => $receivedAt,
+                'due_at' => $deadlines->initialDueAt($receivedAt),
+            ])->save();
+            $erasureRequest->recordEvent(EventType::ReceptionRecorded, ['received_at' => $receivedAt->toDateString()]);
+        });
 
         return $this->detail($erasureRequest);
     }
@@ -92,9 +122,10 @@ class ErasureRequestActionController extends Controller
         match ($request->string('outcome')->toString()) {
             'accepted' => $erasureRequest->transitionTo(RequestStatus::Accepted, [], $payload),
             'refused' => $erasureRequest->transitionTo(RequestStatus::Refused, [], $payload),
-            // Prolongation annoncée : le délai passe à 3 mois après l'envoi (art. 12.3).
+            // Prolongation annoncée : le délai passe à 3 mois après la réception (art. 12.3) ; à défaut
+            // d'accusé de réception connu, après l'envoi.
             'extended' => $erasureRequest->transitionTo(RequestStatus::Extended, [
-                'due_at' => $deadlines->extendedDueAt($erasureRequest->sent_at ?? throw new LogicException('Demande prolongée sans date d\'envoi.')),
+                'due_at' => $deadlines->extendedDueAt($erasureRequest->received_at ?? $erasureRequest->sent_at ?? throw new LogicException('Demande prolongée sans date d\'envoi.')),
             ], $payload),
             // Inatteignable : StoreResponseRequest n'accepte que les valeurs ci-dessus.
             default => throw new LogicException('Réponse inconnue.'),

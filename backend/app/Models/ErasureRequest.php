@@ -6,8 +6,10 @@ use App\Enums\Channel;
 use App\Enums\DataType;
 use App\Enums\EventType;
 use App\Enums\LegalGround;
+use App\Enums\ProcessingBasis;
 use App\Enums\RequestKind;
 use App\Enums\RequestStatus;
+use App\Enums\SendMethod;
 use App\Enums\VerificationStatus;
 use App\Exceptions\InvalidTransitionException;
 use Database\Factories\ErasureRequestFactory;
@@ -27,7 +29,7 @@ use LogicException;
 /**
  * Une demande d'effacement (art. 17) / d'opposition (art. 21).
  *
- * "status", "sent_at" et "due_at" ne sont volontairement PAS dans Fillable :
+ * "status", "sent_at", "send_method", "received_at" et "due_at" ne sont volontairement PAS dans Fillable :
  * ils ne changent que via transitionTo().
  *
  * @property int $id
@@ -43,7 +45,12 @@ use LogicException;
  * @property string $subject
  * @property string $body
  * @property Carbon|null $sent_at
+ * @property SendMethod|null $send_method
+ * @property Carbon|null $received_at
  * @property Carbon|null $due_at
+ * @property ProcessingBasis $processing_basis
+ * @property bool $marketing
+ * @property bool $identity_block
  * @property Carbon|null $sending_started_at
  * @property VerificationStatus|null $verification
  * @property Carbon|null $next_check_at
@@ -54,7 +61,7 @@ use LogicException;
  * @property-read Organization $organization
  * @property-read \Illuminate\Database\Eloquent\Collection<int, RequestEvent> $events
  */
-#[Fillable(['organization_id', 'kind', 'url', 'data_types', 'legal_grounds', 'details', 'channel', 'subject', 'body'])]
+#[Fillable(['organization_id', 'kind', 'url', 'data_types', 'legal_grounds', 'processing_basis', 'marketing', 'identity_block', 'details', 'channel', 'subject', 'body'])]
 class ErasureRequest extends Model
 {
     /** @use HasFactory<ErasureRequestFactory> */
@@ -69,6 +76,9 @@ class ErasureRequest extends Model
     protected $attributes = [
         'status' => 'draft',
         'kind' => 'erasure',
+        'processing_basis' => 'unknown',
+        'marketing' => false,
+        'identity_block' => false,
     ];
 
     protected function casts(): array
@@ -85,7 +95,12 @@ class ErasureRequest extends Model
             'channel' => Channel::class,
             'status' => RequestStatus::class,
             'sent_at' => 'datetime',
+            'send_method' => SendMethod::class,
+            'received_at' => 'datetime',
             'due_at' => 'datetime',
+            'processing_basis' => ProcessingBasis::class,
+            'marketing' => 'boolean',
+            'identity_block' => 'boolean',
             'sending_started_at' => 'datetime',
             'verification' => VerificationStatus::class,
             'next_check_at' => 'datetime',
@@ -244,6 +259,9 @@ class ErasureRequest extends Model
             $actions[] = 'edit';
             $actions[] = $this->channel === Channel::Gmail ? 'send' : 'mark_sent';
         }
+        if ($this->awaitsReceptionDate()) {
+            $actions[] = 'record_reception';
+        }
         if ($status === RequestStatus::Overdue) {
             $actions[] = 'reminder';
         }
@@ -265,6 +283,24 @@ class ErasureRequest extends Model
         $actions[] = 'delete';
 
         return $actions;
+    }
+
+    /**
+     * Courrier envoyé dont l'accusé de réception n'est pas encore saisi : le délai ne court pas encore.
+     */
+    public function awaitsReceptionDate(): bool
+    {
+        return $this->status === RequestStatus::Sent && $this->received_at === null;
+    }
+
+    /**
+     * Courriers partis depuis plus de $days jours sans date de réception (rappel à l'utilisateur).
+     *
+     * @param  Builder<ErasureRequest>  $query
+     */
+    public function scopeMissingReceptionDate(Builder $query, int $days): void
+    {
+        $query->where('status', RequestStatus::Sent)->whereNull('received_at')->where('sent_at', '<', now()->subDays($days));
     }
 
     /**

@@ -2,10 +2,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 import { Alert } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
-import { Checkbox, FieldError, TextareaField } from '../../../components/ui/Field'
+import { Checkbox, FieldError, SelectField, TextareaField } from '../../../components/ui/Field'
 import { contactUntrusted, gmailPossible } from '../../../lib/channels'
 import { applyServerErrors, errorMessage } from '../../../lib/errors'
-import { DATA_TYPES, DATA_TYPE_LABELS, KINDS, KIND_DESCRIPTIONS, KIND_LABELS } from '../../../lib/labels'
+import { DATA_TYPES, DATA_TYPE_LABELS, KINDS, KIND_DESCRIPTIONS, KIND_LABELS, PROCESSING_BASES, PROCESSING_BASIS_LABELS } from '../../../lib/labels'
 import { dataStepSchema, type DataStepValues } from '../../../lib/schemas'
 import type { ErasureRequestDetail, Organization } from '../../../types/api'
 import { useCreateRequest } from '../useRequests'
@@ -35,6 +35,9 @@ export function DataStep({ url, organization, onBack, onCreated }: DataStepProps
       details: '',
       self_published: false,
       has_account: false,
+      processing_basis: 'unknown',
+      marketing: false,
+      identity_block: false,
       channel: canUseGmail ? 'gmail' : 'manual',
       own_data_confirmed: false,
     },
@@ -106,9 +109,25 @@ export function DataStep({ url, organization, onBack, onCreated }: DataStepProps
         <legend className="text-sm font-medium text-slate-800">D'où viennent ces données ?</legend>
         <Checkbox label="J'ai publié ces informations moi-même" {...register('self_published')} />
         <Checkbox label="J'ai (ou j'ai eu) un compte sur ce site" {...register('has_account')} />
-        <p className="text-xs text-slate-500">Si vous cochez l'une de ces cases, la lettre ajoutera le retrait de votre consentement (art. 17.1.b).</p>
+        <SelectField
+          label="Sur quelle base l'organisme traite-t-il ces données ?"
+          options={PROCESSING_BASES.map((value) => ({ value, label: PROCESSING_BASIS_LABELS[value] }))}
+          {...register('processing_basis')}
+        />
+        <p className="text-xs text-slate-500">
+          Elle figure dans la politique de confidentialité du site. Les motifs de la lettre en dépendent : retrait du consentement
+          seulement pour le consentement, opposition (art. 21.1) seulement pour l'intérêt légitime ou l'intérêt public. Si vous ne
+          savez pas, la lettre demande à l'organisme de l'indiquer.
+        </p>
+        <Checkbox label="Ces données servent à de la prospection (publicité, démarchage)" {...register('marketing')} />
       </fieldset>
       )}
+
+      <Checkbox
+        label="Ajouter un paragraphe sur la vérification d'identité (art. 12.6) : l'organisme ne peut exiger qu'une preuve nécessaire et proportionnée"
+        {...register('identity_block')}
+      />
+
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium text-slate-800">Comment envoyer la demande ?</legend>

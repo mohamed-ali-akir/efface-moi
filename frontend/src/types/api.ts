@@ -10,7 +10,20 @@ export type Channel = 'gmail' | 'manual'
 
 export type DataType = 'name' | 'email' | 'phone' | 'postal_address' | 'photo' | 'birth_date' | 'employer' | 'other'
 
-export type LegalGround = 'art17_1_a' | 'art17_1_b' | 'art17_1_c' | 'art17_1_d' | 'art17_1_e' | 'art17_1_f'
+export type LegalGround =
+  | 'art17_1_a'
+  | 'art17_1_b'
+  | 'art17_1_c'
+  | 'art17_1_c_prospection'
+  | 'art17_1_d'
+  | 'art17_1_e'
+  | 'art17_1_f'
+
+/** Base légale du traitement déclarée par l'utilisateur (art. 6.1) : elle décide des motifs de la lettre. */
+export type ProcessingBasis = 'consent' | 'contract' | 'legal_obligation' | 'public_interest' | 'legitimate_interest' | 'unknown'
+
+/** Moyen d'envoi : e-mail et formulaire sont reçus le jour même, un courrier à la date de l'accusé. */
+export type SendMethod = 'email' | 'form' | 'post'
 
 export type OrganizationCategory =
   | 'directory'
@@ -36,6 +49,8 @@ export type EventType =
   | 'erasure_verified'
   | 'erasure_still_present'
   | 'verification_impossible'
+  | 'reception_recorded'
+  | 'reception_reminder'
 
 /** Droit exercé (V2) : la V1 ne gérait que l'effacement. */
 export type RequestKind = 'erasure' | 'access' | 'rectification' | 'restriction'
@@ -50,6 +65,7 @@ export type RequestAction =
   | 'edit'
   | 'send'
   | 'mark_sent'
+  | 'record_reception'
   | 'reminder'
   | 'respond'
   | 'complaint'
@@ -120,9 +136,15 @@ export interface ErasureRequest {
   channel: Channel
   data_types: DataType[]
   legal_grounds: LegalGround[]
+  processing_basis: ProcessingBasis
+  marketing: boolean
+  identity_block: boolean
   subject: string
   body: string
   sent_at: string | null
+  send_method: SendMethod | null
+  /** Date de réception par l'organisme : point de départ du délai. Null pour un courrier sans accusé saisi. */
+  received_at: string | null
   due_at: string | null
   verification: VerificationStatus | null
   next_check_at: string | null

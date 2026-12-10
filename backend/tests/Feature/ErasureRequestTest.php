@@ -24,12 +24,12 @@ function validPayload(array $overrides = []): array
 it('crée un brouillon avec lettre générée, fondements suggérés et événement "created"', function () {
     $user = User::factory()->create();
 
-    $response = $this->actingAs($user)->postJson('/api/requests', validPayload(['has_account' => true]))
+    $response = $this->actingAs($user)->postJson('/api/requests', validPayload(['has_account' => true, 'processing_basis' => 'legitimate_interest', 'marketing' => true]))
         ->assertCreated()
         ->assertJson([
             'status' => 'draft',
             'channel' => 'gmail',
-            'legal_grounds' => ['art17_1_c', 'art17_1_b'],
+            'legal_grounds' => ['art17_1_c', 'art17_1_c_prospection'],
             'available_actions' => ['edit', 'send', 'delete'],
         ]);
 

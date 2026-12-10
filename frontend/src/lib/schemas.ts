@@ -114,6 +114,9 @@ export const dataStepSchema = z
     details: z.string().trim(),
     self_published: z.boolean(),
     has_account: z.boolean(),
+    processing_basis: z.enum(['consent', 'contract', 'legal_obligation', 'public_interest', 'legitimate_interest', 'unknown']),
+    marketing: z.boolean(),
+    identity_block: z.boolean(),
     channel: z.enum(['gmail', 'manual']),
     own_data_confirmed: z.boolean().refine((checked) => checked, 'Vous devez confirmer que la demande concerne vos propres données.'),
   })

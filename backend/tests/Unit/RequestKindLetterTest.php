@@ -75,6 +75,6 @@ it('ne propose les motifs de l\'art. 17 et ses avertissements que pour l\'efface
 
     expect($access->legalGrounds)->toBe([])
         ->and($access->warnings)->toBe([])
-        ->and($erasure->legalGrounds)->toBe([LegalGround::Objection])
+        ->and($erasure->legalGrounds)->toBe([LegalGround::NoLongerNecessary])
         ->and(array_column($erasure->warnings, 'code'))->toBe(['freedom_of_expression']);
 });
