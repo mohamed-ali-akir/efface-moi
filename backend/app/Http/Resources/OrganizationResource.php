@@ -12,15 +12,19 @@ class OrganizationResource extends JsonResource
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        // Coordonnées saisies par un autre utilisateur et jamais vérifiées : masquées (voir contactsTrustedBy).
+        $trusted = $this->contactsTrustedBy($request->user());
+
         return [
             'id' => $this->id,
             'name' => $this->name,
             'domain' => $this->domain,
             'category' => $this->category,
             'category_label' => $this->category->label(),
-            'privacy_email' => $this->privacy_email,
-            'privacy_form_url' => $this->privacy_form_url,
-            'dpo_name' => $this->dpo_name,
+            'privacy_email' => $trusted ? $this->privacy_email : null,
+            'privacy_form_url' => $trusted ? $this->privacy_form_url : null,
+            'dpo_name' => $trusted ? $this->dpo_name : null,
+            'contacts_hidden' => ! $trusted,
             'verified' => $this->isVerified(),
             // Ajouté par un utilisateur (et non par le seeder) : contacts à prendre avec prudence.
             'user_created' => $this->user_created,

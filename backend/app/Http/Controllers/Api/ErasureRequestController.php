@@ -15,6 +15,7 @@ use App\Http\Requests\UpdateErasureRequestRequest;
 use App\Http\Resources\ErasureRequestResource;
 use App\Models\ErasureRequest;
 use App\Models\Organization;
+use App\Services\LegalAdvisor;
 use App\Services\LetterGenerator;
 use App\Services\Letters\LetterData;
 use Illuminate\Http\JsonResponse;
@@ -84,11 +85,22 @@ class ErasureRequestController extends Controller
     /**
      * Modifier un brouillon (texte, données, fondements, canal).
      */
-    public function update(UpdateErasureRequestRequest $request, ErasureRequest $erasureRequest, LetterGenerator $letters): ErasureRequestResource
+    public function update(UpdateErasureRequestRequest $request, ErasureRequest $erasureRequest, LetterGenerator $letters, LegalAdvisor $advisor): ErasureRequestResource
     {
         abort_unless($erasureRequest->isDraft(), 409, 'Seul un brouillon peut être modifié.');
 
         $erasureRequest->fill($request->safe()->except('regenerate_letter'));
+
+        // Base légale ou prospection changée sans motifs fournis : les motifs suivent la nouvelle base,
+        // sinon un retrait du consentement ou une opposition devenus faux resteraient dans la lettre.
+        if ($erasureRequest->isDirty(['processing_basis', 'marketing']) && ! $request->has('legal_grounds')) {
+            $erasureRequest->legal_grounds = collect($advisor->advise(
+                $erasureRequest->organization,
+                $erasureRequest->kind,
+                $erasureRequest->processing_basis,
+                $erasureRequest->marketing,
+            )->legalGrounds);
+        }
 
         if ($request->boolean('regenerate_letter')) {
             $letter = $letters->initial(LetterData::fromRequest($erasureRequest));

@@ -28,6 +28,37 @@ choisissent plus aucun motif.
 | Prospection déclarée, quelle que soit la base | Opposition à la prospection (21.2) et effacement (17.1.c) | L'art. 21.2 ouvre l'opposition à la prospection sans condition ; l'art. 21.3 oblige à cesser le traitement. |
 
 Le serveur refuse (erreur 422) un motif incompatible avec la base déclarée, même si l'agent le coche à la main.
+Si l'agent change la base légale ou la prospection d'un brouillon sans choisir de motifs, le serveur recalcule les
+motifs selon le tableau ci-dessus.
+
+**Base « obligation légale » (6.1.c)** : l'art. 17.3.b permet à l'organisme de refuser l'effacement si la loi
+l'oblige à conserver les données. La lettre demande quand même l'effacement des données qui ne sont plus nécessaires
+(17.1.a), mais l'agent doit s'attendre à ce refus, et vérifier que l'obligation invoquée couvre bien ces données.
+
+## Motifs que l'agent ajoute lui-même
+
+Ces motifs ne dépendent pas de la base légale. L'application ne les propose jamais seule : ils supposent un fait que
+seul l'agent peut établir. Ils restent disponibles dans l'éditeur, quelle que soit la base.
+
+| Motif | Article | Quand le cocher |
+|---|---|---|
+| Traitement illicite | 17.1.d | Le traitement n'a aucune base légale valable ou viole le RGPD (par exemple, publication sans information ni base). |
+| Obligation légale d'effacer | 17.1.e | Une loi impose à l'organisme d'effacer ces données (par exemple, un délai de conservation légal expiré). |
+| Données collectées quand la personne était mineure | 17.1.f | Les données ont été collectées dans le cadre d'un service en ligne proposé à un enfant (art. 8.1). |
+| Données plus nécessaires | 17.1.a | Toujours possible : les données ne sont plus nécessaires aux finalités annoncées. |
+
+## Articles cités par les autres lettres
+
+| Lettre ou bloc | Articles | Ce qu'ils fondent |
+|---|---|---|
+| Accès | 15 | Droit d'obtenir la confirmation du traitement, une copie des données et les informations de l'art. 15.1. |
+| Rectification | 16 | Droit de faire corriger des données inexactes ou compléter des données incomplètes. |
+| Limitation | 18 (et 18.2) | Droit de geler le traitement pendant une contestation ; 18.2 limite alors l'usage des données à leur conservation, sauf exceptions. |
+| Effacement, rectification, limitation | 19 | L'organisme doit notifier la mesure aux destinataires des données. |
+| Toutes | 12.3 | Délai de réponse d'un mois, prolongeable de deux mois, à compter de la réception. |
+| Toutes (bloc optionnel) | 12.6 | Vérification d'identité limitée au doute raisonnable. |
+| Toutes | 77 | Droit d'introduire une réclamation auprès de la CNIL sans réponse satisfaisante. |
+| Effacement, base inconnue | 13.1.c et 14.1.c | L'organisme doit indiquer la base légale du traitement. |
 
 ## Phrases retirées
 

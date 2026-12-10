@@ -41,7 +41,7 @@
     <table>
         <tr><th>Nom</th><td>{{ $request->organization->name }}</td></tr>
         <tr><th>Site</th><td>{{ $request->organization->domain }}</td></tr>
-        @if ($request->organization->privacy_email)
+        @if ($request->organization->privacy_email && $request->organization->contactsTrustedBy($request->user))
             <tr><th>Contact données personnelles</th><td>{{ $request->organization->privacy_email }}</td></tr>
         @endif
         <tr><th>Page concernée</th><td>{{ $request->url }}</td></tr>

@@ -290,7 +290,7 @@ class ErasureRequest extends Model
      */
     public function awaitsReceptionDate(): bool
     {
-        return $this->status === RequestStatus::Sent && $this->received_at === null;
+        return in_array($this->status, RequestStatus::awaitingResponse(), true) && $this->received_at === null;
     }
 
     /**
@@ -300,7 +300,7 @@ class ErasureRequest extends Model
      */
     public function scopeMissingReceptionDate(Builder $query, int $days): void
     {
-        $query->where('status', RequestStatus::Sent)->whereNull('received_at')->where('sent_at', '<', now()->subDays($days));
+        $query->whereIn('status', RequestStatus::awaitingResponse())->whereNull('received_at')->where('sent_at', '<', now()->subDays($days));
     }
 
     /**

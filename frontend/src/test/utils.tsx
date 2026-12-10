@@ -30,6 +30,7 @@ export function makeOrganization(overrides: Partial<Organization> = {}): Organiz
     verified: true,
     user_created: false,
     gmail_allowed: true,
+    contacts_hidden: false,
     ...overrides,
   }
 }

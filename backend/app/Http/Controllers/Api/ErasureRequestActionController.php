@@ -79,12 +79,15 @@ class ErasureRequestActionController extends Controller
     public function reception(RecordReceptionRequest $request, ErasureRequest $erasureRequest, DeadlineCalculator $deadlines): ErasureRequestResource
     {
         abort_unless($erasureRequest->awaitsReceptionDate(), 409, 'La date de réception de cette demande est déjà connue.');
-        $receivedAt = Carbon::parse($request->input('received_at'));
+        $receivedAt = $request->receivedAt();
 
         DB::transaction(function () use ($erasureRequest, $receivedAt, $deadlines) {
             $erasureRequest->forceFill([
                 'received_at' => $receivedAt,
-                'due_at' => $deadlines->initialDueAt($receivedAt),
+                // Prolongation déjà annoncée : 3 mois depuis la réception, sinon 1 mois (art. 12.3).
+                'due_at' => $erasureRequest->status === RequestStatus::Extended
+                    ? $deadlines->extendedDueAt($receivedAt)
+                    : $deadlines->initialDueAt($receivedAt),
             ])->save();
             $erasureRequest->recordEvent(EventType::ReceptionRecorded, ['received_at' => $receivedAt->toDateString()]);
         });
@@ -122,10 +125,10 @@ class ErasureRequestActionController extends Controller
         match ($request->string('outcome')->toString()) {
             'accepted' => $erasureRequest->transitionTo(RequestStatus::Accepted, [], $payload),
             'refused' => $erasureRequest->transitionTo(RequestStatus::Refused, [], $payload),
-            // Prolongation annoncée : le délai passe à 3 mois après la réception (art. 12.3) ; à défaut
-            // d'accusé de réception connu, après l'envoi.
+            // Prolongation annoncée : le délai passe à 3 mois après la réception (art. 12.3). Courrier sans
+            // date de réception : pas d'échéance tant qu'elle n'est pas saisie (calculée alors par reception()).
             'extended' => $erasureRequest->transitionTo(RequestStatus::Extended, [
-                'due_at' => $deadlines->extendedDueAt($erasureRequest->received_at ?? $erasureRequest->sent_at ?? throw new LogicException('Demande prolongée sans date d\'envoi.')),
+                'due_at' => $erasureRequest->received_at === null ? null : $deadlines->extendedDueAt($erasureRequest->received_at),
             ], $payload),
             // Inatteignable : StoreResponseRequest n'accepte que les valeurs ci-dessus.
             default => throw new LogicException('Réponse inconnue.'),
@@ -153,8 +156,10 @@ class ErasureRequestActionController extends Controller
      * Vérification manuelle de l'effacement (en file d'attente : la lecture d'une page peut être lente).
      * Une par heure et par demande, pour ne pas solliciter le site de l'organisme.
      */
-    public function verify(ErasureRequest $erasureRequest): JsonResponse
+    public function verify(Request $request, ErasureRequest $erasureRequest): JsonResponse
     {
+        // Lecture d'une page extérieure par le serveur : réservée, comme l'envoi et le scanner, aux comptes vérifiés.
+        abort_unless($request->user()?->hasVerifiedEmail() === true, 403, 'Vérifiez votre adresse e-mail avant de lancer une vérification.');
         abort_unless($erasureRequest->canBeVerified(), 409, 'Seul un effacement accepté peut être vérifié.');
 
         $key = 'verify-erasure:'.$erasureRequest->id;
