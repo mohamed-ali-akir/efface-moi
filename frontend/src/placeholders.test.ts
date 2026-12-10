@@ -22,8 +22,6 @@ describe('Exemples de saisie', () => {
   })
 
   it.each(Object.entries(sources))("%s n'utilise que des domaines réservés", (_, source) => {
-    for (const domain of domainsInPlaceholders(source)) {
-      expect(domain, domain).toMatch(RESERVED)
-    }
+    expect(domainsInPlaceholders(source).filter((domain) => !RESERVED.test(domain))).toEqual([])
   })
 })

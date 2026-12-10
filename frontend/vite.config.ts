@@ -26,5 +26,7 @@ export default defineConfig({
     css: false,
     // Remet à zéro les compteurs d'appels des fonctions factices entre deux tests.
     clearMocks: true,
+    // Un test sans aucune assertion échoue : il ne peut pas passer pour une preuve (GRILLE.md, règle 9).
+    expect: { requireAssertions: true },
   },
 })
