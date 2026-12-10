@@ -3,3 +3,6 @@
 Thumbs.db
 .idea/
 .vscode/
+
+# Sortie de scripts/grille.py
+reports/
