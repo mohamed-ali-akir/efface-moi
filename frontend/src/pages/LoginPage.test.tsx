@@ -15,7 +15,7 @@ beforeEach(() => {
 
 describe('Connexion et mode démo', () => {
   it('hors démo : liens d\'inscription et de mot de passe oublié, pas de bandeau', async () => {
-    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false })
+    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false, mode: 'particulier', registration_open: true })
     renderWithProviders(<LoginPage />, { route: '/login' })
 
     expect(await screen.findByRole('link', { name: 'Créer un compte' })).toBeInTheDocument()
@@ -25,8 +25,8 @@ describe('Connexion et mode démo', () => {
   })
 
   it('en démo : bandeau et entrée en un clic, sans identifiants ni formulaire', async () => {
-    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true })
-    vi.mocked(authApi.enterDemo).mockResolvedValue({ id: 1, name: 'Camille Démo', email: 'demo@example.test', email_verified: true, google_email: null })
+    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true, mode: 'particulier', registration_open: false })
+    vi.mocked(authApi.enterDemo).mockResolvedValue({ id: 1, name: 'Camille Démo', email: 'demo@example.test', email_verified: true, role: 'agent', google_email: null })
     const user = userEvent.setup()
     renderWithProviders(<LoginPage />, { route: '/login' })
 
@@ -42,7 +42,7 @@ describe('Connexion et mode démo', () => {
   })
 
   it('en démo : un refus (trop de tentatives) s\'affiche', async () => {
-    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true })
+    vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: true, mode: 'particulier', registration_open: false })
     vi.mocked(authApi.enterDemo).mockRejectedValue(new Error('refus'))
     const user = userEvent.setup()
     renderWithProviders(<LoginPage />, { route: '/login' })

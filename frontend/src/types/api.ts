@@ -81,6 +81,8 @@ export interface User {
   name: string
   email: string
   email_verified: boolean
+  /** Rôle dans l'instance (mode structure) ; « agent » en mode particulier. */
+  role: UserRole
   google_email: string | null
 }
 
@@ -254,6 +256,17 @@ export interface GuidedCheck {
 }
 
 /** GET /api/meta : informations publiques (mode démo). */
+export type UserRole = 'admin' | 'agent'
+
+export interface Invitation {
+  email: string
+  role: UserRole
+  expires_at: string
+}
+
 export interface Meta {
   demo: boolean
+  mode: 'particulier' | 'structure'
+  /** Fermée en démo et en mode structure (entrée par invitation seulement). */
+  registration_open: boolean
 }

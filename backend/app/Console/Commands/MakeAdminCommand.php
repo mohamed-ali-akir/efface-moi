@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Enums\UserRole;
+use App\Models\User;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
+
+/**
+ * Installation d'une instance structure : donne le rôle admin au premier compte (créé en mode particulier,
+ * ou déjà existant). Ensuite, les admins invitent l'équipe depuis l'application.
+ */
+#[Signature('team:admin {email : adresse du compte à promouvoir}')]
+#[Description('Donne le rôle administrateur à un compte existant et le réactive')]
+class MakeAdminCommand extends Command
+{
+    public function handle(): int
+    {
+        $user = User::where('email', (string) $this->argument('email'))->first();
+        if ($user === null) {
+            $this->error('Aucun compte pour cette adresse.');
+
+            return self::FAILURE;
+        }
+
+        $user->forceFill(['role' => UserRole::Admin, 'deactivated_at' => null])->save();
+        // Pas d'adresse dans la sortie (elle peut finir dans des journaux).
+        $this->info("Compte n°{$user->id} : administrateur actif.");
+
+        return self::SUCCESS;
+    }
+}

@@ -82,6 +82,13 @@ return [
     'demo_email' => 'demo@example.test',
 
     /*
+     * « particulier » : chacun crée son compte et gère ses propres demandes.
+     * « structure » : instance d'une association ou d'un cabinet ; inscription publique fermée, les agents
+     * sont invités par un admin (voir config/team.php et `php artisan team:admin`).
+     */
+    'mode' => env('APP_MODE', 'particulier') === 'structure' ? 'structure' : 'particulier',
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

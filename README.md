@@ -189,6 +189,17 @@ Guide pas à pas (VPS Ubuntu, Nginx, PHP-FPM, MySQL, HTTPS, worker, cron, sauveg
 Démo publique sur alwaysdata, dans un sous-dossier : [deploy/alwaysdata/README.md](deploy/alwaysdata/README.md).
 Résumé des réglages de production : [docs/CONFIGURATION.md](docs/CONFIGURATION.md#mise-en-production).
 
+### Instance d'une structure (`APP_MODE=structure`)
+
+Pour une association ou un cabinet, `APP_MODE=structure` ferme l'inscription publique. Les comptes ont un rôle
+`admin` ou `agent` :
+
+1. Créez le premier compte, puis donnez-lui le rôle admin : `php artisan team:admin <e-mail>`.
+2. L'admin invite les agents (`POST /api/admin/invitations`). Le lien reçu par e-mail ne sert qu'une fois et expire
+   après `TEAM_INVITATION_DAYS` jours (7 par défaut) ; seule son empreinte est gardée en base.
+3. L'admin peut désactiver un agent : sa session est fermée à son appel suivant. L'instance garde toujours au moins
+   un admin actif.
+
 ## Contacts des organismes : vérification manuelle obligatoire
 
 `backend/database/seeders/OrganizationSeeder.php` contient une trentaine de sites français (nom, domaine, catégorie)

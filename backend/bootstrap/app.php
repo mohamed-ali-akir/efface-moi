@@ -2,6 +2,8 @@
 
 use App\Exceptions\InvalidTransitionException;
 use App\Http\Middleware\BlockInDemo;
+use App\Http\Middleware\EnsureUserHasRole;
+use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -43,7 +45,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo('/login');
 
         // Routes désactivées en mode démo (inscription, Gmail, suppression du compte de démo…).
-        $middleware->alias(['not-in-demo' => BlockInDemo::class]);
+        $middleware->alias([
+            'not-in-demo' => BlockInDemo::class,
+            // Compte désactivé : session fermée et 403 (mode structure).
+            'active' => EnsureUserIsActive::class,
+            'role' => EnsureUserHasRole::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

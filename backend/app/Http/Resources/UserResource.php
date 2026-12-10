@@ -17,6 +17,7 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'email_verified' => $this->hasVerifiedEmail(),
+            'role' => $this->role,
             // Jamais le jeton : seulement l'adresse Gmail connectée (ou null).
             'google_email' => $this->googleAccount?->email,
         ];

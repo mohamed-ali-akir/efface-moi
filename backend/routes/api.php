@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\Admin\TeamController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DemoController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Api\FindingController;
 use App\Http\Controllers\Api\FindingRequestController;
 use App\Http\Controllers\Api\GoogleAccountController;
 use App\Http\Controllers\Api\GuidedCheckController;
+use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\MetaController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\PasswordResetController;
@@ -42,7 +44,23 @@ Route::get('/email/verify/{user}/{hash}', [EmailVerificationController::class, '
 
 // --- Utilisateurs connectés -------------------------------------------------
 // Limiteur "authenticated" (AppServiceProvider) : 120 requêtes par minute et par compte.
-Route::middleware(['auth:sanctum', 'throttle:authenticated'])->group(function () {
+// Invitation d'un agent (mode structure) : lien à usage unique reçu par e-mail.
+Route::middleware('throttle:guest-forms')->group(function () {
+    Route::get('/invitations/{token}', [InvitationController::class, 'show']);
+    Route::post('/invitations/{token}/accept', [InvitationController::class, 'accept']);
+});
+
+// "active" : un compte désactivé par un admin perd sa session au premier appel.
+Route::middleware(['auth:sanctum', 'active', 'throttle:authenticated'])->group(function () {
+    // Administration de l'équipe : réservée aux admins.
+    Route::prefix('/admin')->middleware('role:admin')->name('admin.')->controller(TeamController::class)->group(function () {
+        Route::get('/users', 'index')->name('users.index');
+        Route::patch('/users/{user}', 'update')->name('users.update');
+        Route::post('/users/{user}/deactivate', 'deactivate')->name('users.deactivate');
+        Route::post('/users/{user}/reactivate', 'reactivate')->name('users.reactivate');
+        Route::post('/invitations', 'invite')->name('invitations.store');
+    });
+
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])

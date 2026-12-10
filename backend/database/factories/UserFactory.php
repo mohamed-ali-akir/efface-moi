@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -42,6 +43,11 @@ class UserFactory extends Factory
             [$first, $last] = array_pad(explode(' ', $user->name, 2), 2, '');
             $user->profile()->create(['first_name' => $first, 'last_name' => $last]);
         });
+    }
+
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => ['role' => UserRole::Admin]);
     }
 
     /**

@@ -1,5 +1,16 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { enterDemo, fetchUser, login, logout, register, resendVerificationEmail, type LoginInput, type RegisterInput } from '../../api/auth'
+import {
+  acceptInvitation,
+  enterDemo,
+  fetchUser,
+  login,
+  logout,
+  register,
+  resendVerificationEmail,
+  type AcceptInvitationInput,
+  type LoginInput,
+  type RegisterInput,
+} from '../../api/auth'
 import type { User } from '../../types/api'
 
 /*
@@ -74,4 +85,12 @@ export function useLogout() {
 
 export function useResendVerification() {
   return useMutation({ mutationFn: () => resendVerificationEmail() })
+}
+
+export function useAcceptInvitation(token: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: AcceptInvitationInput) => acceptInvitation(token, input),
+    onSuccess: (user) => startSession(queryClient, user),
+  })
 }

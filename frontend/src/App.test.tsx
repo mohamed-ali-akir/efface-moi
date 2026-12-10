@@ -9,7 +9,7 @@ vi.mock('./api/auth')
 vi.mock('./api/meta')
 
 beforeEach(() => {
-  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false })
+  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false, mode: 'particulier', registration_open: true })
 })
 
 describe('Page « Ce que nous faisons de vos données »', () => {
@@ -34,7 +34,7 @@ describe('Page « Ce que nous faisons de vos données »', () => {
   })
 
   it('garde le menu habituel pour un utilisateur connecté', async () => {
-    vi.mocked(authApi.fetchUser).mockResolvedValue({ id: 1, name: 'Camille Martin', email: 'camille@exemple.test', email_verified: true, google_email: null })
+    vi.mocked(authApi.fetchUser).mockResolvedValue({ id: 1, name: 'Camille Martin', email: 'camille@exemple.test', email_verified: true, role: 'agent', google_email: null })
     renderWithProviders(<App />, { route: '/privacy' })
 
     expect(await screen.findByRole('heading', { name: 'Ce que nous faisons de vos données' })).toBeInTheDocument()

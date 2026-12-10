@@ -7,6 +7,7 @@ import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { InvitationPage } from './pages/InvitationPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 
 /*
@@ -41,6 +42,7 @@ export function App() {
 
       {/* Accessible connecté ou non : le lien arrive par e-mail. */}
       <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+      <Route path="/invitations/:token" element={<InvitationPage />} />
 
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>

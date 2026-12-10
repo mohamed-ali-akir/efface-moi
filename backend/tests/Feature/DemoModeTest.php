@@ -39,13 +39,13 @@ it('lit APP_DEMO comme un vrai booléen : « no », « off », « 0 » ou vide n
 ]);
 
 it('indique le mode démo au front, sans aucun identifiant', function () {
-    $this->getJson('/api/meta')->assertOk()->assertExactJson(['demo' => true]);
+    $this->getJson('/api/meta')->assertOk()->assertExactJson(['demo' => true, 'mode' => 'particulier', 'registration_open' => false]);
 });
 
 it('indique au front que le mode démo est désactivé', function () {
     config(['app.demo' => false]);
 
-    $this->getJson('/api/meta')->assertOk()->assertExactJson(['demo' => false]);
+    $this->getJson('/api/meta')->assertOk()->assertExactJson(['demo' => false, 'mode' => 'particulier', 'registration_open' => true]);
 });
 
 it('bloque l\'inscription, le mot de passe oublié, Gmail, le profil et la suppression du compte', function (string $method, string $uri) {

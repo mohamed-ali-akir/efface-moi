@@ -15,10 +15,10 @@ import { USER_KEY, useLogin } from './useAuth'
 vi.mock('../../api/auth')
 vi.mock('../../api/meta')
 
-const camille: User = { id: 2, name: 'Camille', email: 'camille@test', email_verified: true, google_email: null }
+const camille: User = { id: 2, name: 'Camille', email: 'camille@test', email_verified: true, role: 'agent', google_email: null }
 
 beforeEach(() => {
-  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false })
+  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: false, mode: 'particulier', registration_open: true })
 })
 
 describe('Session', () => {

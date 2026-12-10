@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
  * l'utilisateur ne serait pas reconnu. Le groupe "web" démarre TOUJOURS la session.
  * On y range donc toutes les routes atteintes par navigation (liens, redirections).
  */
-Route::prefix('api')->middleware('auth')->group(function () {
+Route::prefix('api')->middleware(['auth', 'active'])->group(function () {
     Route::get('/auth/google/redirect', [GoogleAccountController::class, 'redirect'])->middleware('not-in-demo');
     Route::get('/auth/google/callback', [GoogleAccountController::class, 'callback'])->middleware('not-in-demo');
 

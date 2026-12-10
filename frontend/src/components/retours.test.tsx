@@ -20,10 +20,10 @@ vi.mock('../api/account')
 vi.mock('../api/auth')
 vi.mock('../api/meta')
 
-const camille: User = { id: 1, name: 'Camille', email: 'camille@example.test', email_verified: false, google_email: null }
+const camille: User = { id: 1, name: 'Camille', email: 'camille@example.test', email_verified: false, role: 'agent', google_email: null }
 
 function demo(on: boolean) {
-  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: on })
+  vi.mocked(metaApi.fetchMeta).mockResolvedValue({ demo: on, mode: 'particulier', registration_open: !on })
 }
 
 beforeEach(() => {
@@ -87,7 +87,7 @@ describe('Erreurs signalées au lieu d\'un clic sans effet', () => {
   })
 
   it('Gmail déconnecté : le message « Gmail est connecté » du retour de Google disparaît', async () => {
-    vi.mocked(authApi.fetchUser).mockResolvedValueOnce({ ...camille, email_verified: true, google_email: 'camille@gmail.test' }).mockResolvedValue({ ...camille, email_verified: true })
+    vi.mocked(authApi.fetchUser).mockResolvedValueOnce({ ...camille, email_verified: true, role: 'agent', google_email: 'camille@gmail.test' }).mockResolvedValue({ ...camille, email_verified: true })
     vi.mocked(accountApi.disconnectGoogle).mockResolvedValue(undefined)
     const user = userEvent.setup()
     renderWithProviders(<GmailConnection />, { route: '/settings?google=connected' })
