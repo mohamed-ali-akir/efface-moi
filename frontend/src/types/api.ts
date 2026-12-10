@@ -105,6 +105,8 @@ export interface Organization {
   user_created: boolean
   /** false : adresse saisie par un autre utilisateur et non vérifiée, l'application n'y écrit pas seule. */
   gmail_allowed: boolean
+  /** Coordonnées saisies par un autre utilisateur, non vérifiées : masquées par le serveur. */
+  contacts_hidden: boolean
 }
 
 export interface ResolveResult {

@@ -91,11 +91,17 @@ class Organization extends Model
      */
     public function acceptsGmailFrom(User $user): bool
     {
-        if ($this->privacy_email === null) {
-            return false;
-        }
+        return $this->privacy_email !== null && $this->contactsTrustedBy($user);
+    }
 
-        return ! $this->user_created || $this->isVerified() || $this->created_by === $user->id;
+    /**
+     * Les coordonnées (e-mail, formulaire, DPO) peuvent-elles être montrées à cet utilisateur ?
+     * Non si un autre utilisateur les a saisies et que personne ne les a vérifiées : ce serait laisser
+     * n'importe qui détourner vers sa propre adresse les demandes (et les pièces) des autres.
+     */
+    public function contactsTrustedBy(?User $user): bool
+    {
+        return ! $this->user_created || $this->isVerified() || ($user !== null && $this->created_by === $user->id);
     }
 
     /**

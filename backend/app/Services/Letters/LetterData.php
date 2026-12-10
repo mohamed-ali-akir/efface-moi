@@ -66,7 +66,8 @@ final readonly class LetterData
             postalAddress: $profile->postal_address,
             phone: $profile->phone,
             organizationName: $organization->name,
-            dpoName: $organization->dpo_name,
+            // Nom du DPO saisi par un autre utilisateur et non vérifié : jamais repris dans la lettre.
+            dpoName: $organization->contactsTrustedBy($user) ? $organization->dpo_name : null,
             url: $url,
             dataTypes: $dataTypes,
             legalGrounds: $legalGrounds,
