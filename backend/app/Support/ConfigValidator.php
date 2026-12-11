@@ -49,7 +49,16 @@ class ConfigValidator
             $problems[] = 'APP_DEBUG doit valoir false : sinon une erreur affiche le code et la configuration aux visiteurs.';
         }
 
+        $mode = config('app.mode');
+        if (! in_array($mode, ['particulier', 'structure'], true)) {
+            $problems[] = 'APP_MODE doit valoir « structure » ou « particulier » (valeur actuelle : « '.(is_scalar($mode) ? (string) $mode : '?').' »).';
+        }
+
         if (config('app.mode') === 'structure') {
+            if (config('app.demo') === true) {
+                $problems[] = 'APP_DEMO doit valoir false en mode structure : la démo ouvre un compte partagé sans mot de passe.';
+            }
+
             $identity = [
                 'name' => ['STRUCTURE_NAME', 'nom de la structure, cité dans les lettres et les pages légales'],
                 'address' => ['STRUCTURE_ADDRESS', 'adresse postale, exigée dans les mentions légales'],

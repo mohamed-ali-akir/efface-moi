@@ -15,7 +15,7 @@ class MetaController extends Controller
         // Aucun identifiant : en démo, on entre par le bouton « Essayer la démo » (POST /api/demo).
         return response()->json([
             'demo' => (bool) config('app.demo'),
-            'mode' => config('app.mode'),
+            'mode' => config('app.mode') === 'structure' ? 'structure' : 'particulier',
             // Fermée en démo (compte partagé) et en mode structure (invitation seulement).
             'registration_open' => ! config('app.demo') && config('app.mode') !== 'structure',
             // Envoi par le SMTP de l'instance : les lettres partent de l'adresse de la structure, sans Gmail.

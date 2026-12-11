@@ -86,7 +86,10 @@ return [
      * « structure » : instance d'une association ou d'un cabinet ; inscription publique fermée, les agents
      * sont invités par un admin (voir config/team.php et `php artisan team:admin`).
      */
-    'mode' => env('APP_MODE', 'particulier') === 'structure' ? 'structure' : 'particulier',
+    // Valeur brute : une faute de frappe (« struture ») ne doit pas ouvrir en silence l'inscription publique.
+    // ConfigValidator la refuse au démarrage en production ; ailleurs, tout ce qui n'est pas « structure »
+    // se comporte comme « particulier ».
+    'mode' => (string) env('APP_MODE', 'particulier'),
 
     /*
     |--------------------------------------------------------------------------

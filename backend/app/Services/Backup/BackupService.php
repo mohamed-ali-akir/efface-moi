@@ -93,6 +93,18 @@ class BackupService
                 .'version de l\'application que celle qui a sauvegardé, puis recommencez.');
         }
 
+        // Avant toute écriture : un fichier de l'archive ne peut viser qu'un des dossiers sauvegardés
+        // (pas de « .. », pas de chemin absolu, pas le dossier des sauvegardes lui-même).
+        $directories = array_map(fn ($d) => rtrim((string) $d, '/').'/', (array) config('backup.file_directories'));
+        foreach (array_keys($data['files']) as $path) {
+            $path = (string) $path;
+            $allowed = ! str_contains($path, '..') && ! str_contains($path, '\\') && ! str_starts_with($path, '/')
+                && collect($directories)->contains(fn (string $d) => str_starts_with($path, $d) && strlen($path) > strlen($d));
+            if (! $allowed) {
+                throw new RuntimeException('Sauvegarde refusée : fichier hors des dossiers sauvegardés ('.$path.').');
+            }
+        }
+
         $tables = array_values(array_filter(array_keys($data['tables']), fn (string $t) => $t !== 'migrations'));
         $order = $this->insertionOrder($tables);
         $rows = 0;
