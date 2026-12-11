@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Pas de route /storage/{path} : aucun fichier privé (mandats compris) n'est servi par URL.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

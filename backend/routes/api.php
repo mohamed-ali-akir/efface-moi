@@ -55,7 +55,7 @@ Route::middleware('throttle:guest-forms')->group(function () {
 // "active" : un compte désactivé par un admin perd sa session au premier appel.
 Route::middleware(['auth:sanctum', 'active', 'throttle:authenticated'])->group(function () {
     // Administration de l'équipe : réservée aux admins.
-    Route::prefix('/admin')->middleware('role:admin')->name('admin.')->controller(TeamController::class)->group(function () {
+    Route::prefix('/admin')->middleware(['verified', 'role:admin'])->name('admin.')->controller(TeamController::class)->group(function () {
         Route::get('/users', 'index')->name('users.index');
         Route::patch('/users/{user}', 'update')->name('users.update');
         Route::post('/users/{user}/deactivate', 'deactivate')->name('users.deactivate');
@@ -72,51 +72,54 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:authenticated'])->group(f
     // Démo : le profil du compte partagé (l'identité qui signe toutes les lettres) ne se modifie pas.
     Route::put('/profile', [ProfileController::class, 'update'])->middleware('not-in-demo');
 
-    Route::get('/organizations/resolve', [OrganizationController::class, 'resolve']);
-    Route::get('/organizations', [OrganizationController::class, 'index']);
-    Route::post('/organizations', [OrganizationController::class, 'store']);
+    // Espace de travail : adresse e-mail vérifiée exigée (le compte, lui, reste accessible pour la vérifier).
+    Route::middleware('verified')->group(function () {
+        Route::get('/organizations/resolve', [OrganizationController::class, 'resolve']);
+        Route::get('/organizations', [OrganizationController::class, 'index']);
+        Route::post('/organizations', [OrganizationController::class, 'store']);
 
-    Route::get('/dashboard', DashboardController::class);
+        Route::get('/dashboard', DashboardController::class);
 
-    Route::get('/requests', [ErasureRequestController::class, 'index']);
-    Route::post('/requests', [ErasureRequestController::class, 'store']);
-    // "can:view,erasureRequest" appelle ErasureRequestPolicy::view() AVANT le contrôleur
-    // (et avant la validation) : la demande d'un autre utilisateur renvoie toujours 403.
-    Route::get('/requests/{erasureRequest}', [ErasureRequestController::class, 'show'])->can('view', 'erasureRequest');
-    Route::patch('/requests/{erasureRequest}', [ErasureRequestController::class, 'update'])->can('update', 'erasureRequest');
-    Route::delete('/requests/{erasureRequest}', [ErasureRequestController::class, 'destroy'])->can('delete', 'erasureRequest');
+        Route::get('/requests', [ErasureRequestController::class, 'index']);
+        Route::post('/requests', [ErasureRequestController::class, 'store']);
+        // "can:view,erasureRequest" appelle ErasureRequestPolicy::view() AVANT le contrôleur
+        // (et avant la validation) : la demande d'un autre utilisateur renvoie toujours 403.
+        Route::get('/requests/{erasureRequest}', [ErasureRequestController::class, 'show'])->can('view', 'erasureRequest');
+        Route::patch('/requests/{erasureRequest}', [ErasureRequestController::class, 'update'])->can('update', 'erasureRequest');
+        Route::delete('/requests/{erasureRequest}', [ErasureRequestController::class, 'destroy'])->can('delete', 'erasureRequest');
 
-    // Actions qui font avancer la demande dans la machine à états.
-    Route::controller(ErasureRequestActionController::class)
-        ->prefix('/requests/{erasureRequest}')
-        ->middleware('can:update,erasureRequest')
-        ->group(function () {
-            // E-mail vérifié, Gmail connecté et limite d'envois : vérifiés dans le contrôleur
-            // (la relance en canal manuel n'a pas besoin de Gmail).
-            Route::post('/send', 'send');
-            Route::post('/reminder', 'reminder');
-            Route::post('/mark-sent', 'markSent');
-            Route::post('/reception', 'reception');
-            Route::post('/responses', 'response');
-            Route::post('/complaint', 'complaint');
-            Route::post('/close', 'close');
-            Route::post('/verify', 'verify');
-        });
+        // Actions qui font avancer la demande dans la machine à états.
+        Route::controller(ErasureRequestActionController::class)
+            ->prefix('/requests/{erasureRequest}')
+            ->middleware('can:update,erasureRequest')
+            ->group(function () {
+                // E-mail vérifié, Gmail connecté et limite d'envois : vérifiés dans le contrôleur
+                // (la relance en canal manuel n'a pas besoin de Gmail).
+                Route::post('/send', 'send');
+                Route::post('/reminder', 'reminder');
+                Route::post('/mark-sent', 'markSent');
+                Route::post('/reception', 'reception');
+                Route::post('/responses', 'response');
+                Route::post('/complaint', 'complaint');
+                Route::post('/close', 'close');
+                Route::post('/verify', 'verify');
+            });
 
-    // Scanner (V2) : recherche des données publiques du titulaire du compte.
-    Route::get('/scans', [ScanController::class, 'index']);
-    Route::post('/scans', [ScanController::class, 'store']);
-    Route::get('/scans/{scan}', [ScanController::class, 'show'])->can('view', 'scan');
-    Route::get('/findings', [FindingController::class, 'index']);
-    Route::patch('/findings/{finding}', [FindingController::class, 'update'])->can('update', 'finding');
-    Route::post('/findings/requests', [FindingRequestController::class, 'store']);
-    Route::get('/guided-checks', GuidedCheckController::class);
+        // Scanner (V2) : recherche des données publiques du titulaire du compte.
+        Route::get('/scans', [ScanController::class, 'index']);
+        Route::post('/scans', [ScanController::class, 'store']);
+        Route::get('/scans/{scan}', [ScanController::class, 'show'])->can('view', 'scan');
+        Route::get('/findings', [FindingController::class, 'index']);
+        Route::patch('/findings/{finding}', [FindingController::class, 'update'])->can('update', 'finding');
+        Route::post('/findings/requests', [FindingRequestController::class, 'store']);
+        Route::get('/guided-checks', GuidedCheckController::class);
+    });
 
     Route::delete('/google-account', [GoogleAccountController::class, 'destroy'])->middleware('not-in-demo');
     Route::delete('/me', [AccountController::class, 'destroy'])->middleware('not-in-demo');
 
     // Mode structure : dossiers d'usagers et mandats (404 en mode particulier).
-    Route::middleware('structure')->group(function () {
+    Route::middleware(['verified', 'structure'])->group(function () {
         Route::get('/beneficiaries', [BeneficiaryController::class, 'index']);
         Route::post('/beneficiaries', [BeneficiaryController::class, 'store']);
         Route::middleware('can:manage,beneficiary')->group(function () {
