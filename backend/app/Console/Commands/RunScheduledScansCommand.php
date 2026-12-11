@@ -50,7 +50,8 @@ class RunScheduledScansCommand extends Command
             ->select('id')
             ->lazyById()
             ->each(function (User $user) use (&$count) {
-                RunScanJob::dispatch($user->scans()->create(['trigger' => ScanTrigger::Scheduled]));
+                RunScanJob::dispatch($user->scans()->create(['trigger' => ScanTrigger::Scheduled]))
+                    ->delay(now()->addSeconds($count * (int) config('scanner.scan.scheduled_spacing_seconds')));
                 $count++;
             });
 

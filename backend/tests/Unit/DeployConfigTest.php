@@ -45,3 +45,26 @@ it('le déploiement alwaysdata cite le dossier distant dans la commande ssh', fu
         ->and($script)->toContain("REMOTE_DIR_Q=\$(printf '%q' \"\$REMOTE_DIR\")")
         ->and($script)->not->toMatch('/ssh "\$SSH_TARGET" "[^"]*\$REMOTE_DIR[ \/&]/');
 });
+
+it('[B1.d] fournit un service systemd par worker : mail puis default, et scans', function () {
+    $mail = deployFile('rgpd-queue.service');
+    $scans = deployFile('rgpd-queue-scans.service');
+
+    expect($mail)->toMatch('/^ExecStart=.*queue:work --queue=mail,default /m')
+        ->and($scans)->toMatch('/^ExecStart=.*queue:work --queue=scans /m')
+        // Un scan peut durer 10 min : seul le worker des scans a un délai long.
+        ->and($scans)->toMatch('/--timeout=650/')
+        ->and($mail)->not->toMatch('/--timeout=650/')
+        ->and($mail)->toContain('Restart=always')->and($scans)->toContain('Restart=always');
+})->group('B1.d');
+
+it('[B1.d] documente l\'installation des deux workers, sur un serveur et sur alwaysdata', function () {
+    $readme = deployFile('README.md');
+    $alwaysdata = deployFile('alwaysdata/README.md');
+
+    expect($readme)->toContain('rgpd-queue-scans.service')
+        ->and($readme)->toContain('enable --now rgpd-queue rgpd-queue-scans')
+        ->and($alwaysdata)->toContain('queue:work --queue=mail,default')
+        ->and($alwaysdata)->toContain('queue:work --queue=scans')
+        ->and($alwaysdata)->toContain('schedule:run');
+})->group('B1.d');

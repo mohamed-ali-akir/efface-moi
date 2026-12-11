@@ -15,6 +15,12 @@ class VerifyEmail extends Notification implements ShouldQueue
 {
     use Queueable;
 
+    public function __construct()
+    {
+        // E-mail : file « mail », traitée sans attendre les scans.
+        $this->onQueue('mail');
+    }
+
     /** Compte supprimé avant le passage du worker : le job est abandonné sans erreur. */
     public bool $deleteWhenMissingModels = true;
 

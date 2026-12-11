@@ -1,0 +1,39 @@
+# Worker de la file « scans » (recherches, vérifications d'effacement, jusqu'à 10 min chacune), relancé par systemd.
+# Installation :
+#   sudo cp deploy/rgpd-queue-scans.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now rgpd-queue-scans
+# Journal : journalctl -u rgpd-queue-scans -f
+
+[Unit]
+Description=Efface-moi : worker de la file « scans »
+After=network.target mysql.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/rgpd-app/backend
+# --max-time : le worker redémarre toutes les heures (libère la mémoire) ; systemd le relance.
+# --timeout=650 : un scan peut durer jusqu'à 600 s (RunScanJob) ; DB_QUEUE_RETRY_AFTER=700 dans le .env.
+ExecStart=/usr/bin/php artisan queue:work --queue=scans --sleep=3 --tries=3 --timeout=650 --max-time=3600
+Restart=always
+RestartSec=5
+
+# Durcissement : le worker lit des pages web venues d'Internet (scanner, vérification d'effacement).
+# S'il était détourné, il ne pourrait ni devenir root, ni écrire ailleurs que dans les dossiers
+# de Laravel, ni lire les dossiers personnels. Vérifier après installation : systemd-analyze security rgpd-queue
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/www/rgpd-app/backend/storage /var/www/rgpd-app/backend/bootstrap/cache
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+# Réseau : IPv4/IPv6 (Gmail, sites lus) et sockets Unix (MySQL local).
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

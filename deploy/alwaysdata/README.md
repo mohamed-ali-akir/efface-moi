@@ -16,6 +16,20 @@ L'offre gratuite (1 Go de disque, 256 Mo de RAM, 0,25 CPU) impose trois choix :
 | Une seule adresse `akir.alwaysdata.net`, déjà prise par StagePilot | Un 2ᵉ site sur le chemin `/efface-moi` |
 | Peu de CPU | Le front est construit sur le PC ; SQLite au lieu de MySQL |
 
+## Instance d'une structure sur alwaysdata (offre payante)
+
+L'offre gratuite n'a pas de service permanent : la démo exécute les jobs pendant la requête (`QUEUE_CONNECTION=sync`).
+Une instance de structure a besoin de la file d'attente et de deux workers, déclarés dans l'administration
+d'alwaysdata, rubrique **Avancé > Services** (un service = une commande relancée automatiquement) :
+
+| Service | Commande | Répertoire |
+|---|---|---|
+| `efface-moi-mail` | `php artisan queue:work --queue=mail,default --sleep=3 --tries=3 --timeout=120 --max-time=3600` | `~/efface-moi` |
+| `efface-moi-scans` | `php artisan queue:work --queue=scans --sleep=3 --tries=3 --timeout=650 --max-time=3600` | `~/efface-moi` |
+
+Et dans **Avancé > Tâches planifiées**, chaque minute : `php ~/efface-moi/artisan schedule:run`. Dans le `.env` :
+`QUEUE_CONNECTION=database` et `DB_QUEUE_RETRY_AFTER=700`. Après chaque déploiement, redémarrer les deux services.
+
 Fichiers de ce dossier :
 
 | Fichier | Rôle |

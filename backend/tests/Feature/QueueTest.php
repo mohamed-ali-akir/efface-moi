@@ -23,7 +23,7 @@ beforeEach(function () {
 
 function traiterLaFile(): void
 {
-    Artisan::call('queue:work', ['--once' => true, '--stop-when-empty' => true]);
+    Artisan::call('queue:work', ['--once' => true, '--stop-when-empty' => true, '--queue' => 'mail,scans,default']);
 }
 
 it('abandonne sans erreur l\'envoi d\'une demande supprimée avant le passage du worker', function () {

@@ -115,6 +115,8 @@ it('[C3.b] n\'écrit jamais d\'e-mail, de nom ni d\'IP en clair dans le journal'
     $beneficiary = Beneficiary::factory()->for($agent)->create(['first_name' => 'Nadia', 'last_name' => 'Benali', 'email' => 'nadia.secret@exemple.test']);
 
     // Scénario qui touche chaque type d'événement, avec des données personnelles partout.
+    // Taille actuelle de chaque journal applicatif : seules les lignes écrites pendant ce test seront relues.
+    $logOffsets = collect(glob(storage_path('logs/*.log')) ?: [])->mapWithKeys(fn (string $f) => [$f => (int) filesize($f)]);
     $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.77']);
     fromSpa()->postJson('/api/login', ['email' => 'agent.secret@asso.test', 'password' => 'faux']);
     fromSpa()->postJson('/api/login', ['email' => 'agent.secret@asso.test', 'password' => 'password']);
@@ -135,9 +137,12 @@ it('[C3.b] n\'écrit jamais d\'e-mail, de nom ni d\'IP en clair dans le journal'
     expect(SecurityEvent::whereNotNull('ip_hash')->value('ip_hash'))->toBe(SecurityLog::fingerprint('203.0.113.77'));
 
     // Les journaux applicatifs (storage/logs) non plus.
-    $logs = collect(glob(storage_path('logs/*.log')) ?: [])->map(fn (string $f) => (string) file_get_contents($f))->implode("\n");
+    clearstatcache();
+    $logs = collect(glob(storage_path('logs/*.log')) ?: [])
+        ->map(fn (string $f) => (string) file_get_contents($f, offset: $logOffsets[$f] ?? 0))
+        ->implode("\n");
     foreach (['admin.secret', 'agent.secret', 'invite.secret', 'nadia.secret', 'Benali'] as $personal) {
-        expect($logs)->not->toContain($personal);
+        expect(str_contains($logs, $personal))->toBeFalse("« {$personal} » écrit dans storage/logs");
     }
 })->group('C3.b');
 

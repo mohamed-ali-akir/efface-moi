@@ -24,7 +24,11 @@ class ResetPassword extends Notification implements ShouldBeEncrypted, ShouldQue
     /** Compte supprimé avant le passage du worker : le job est abandonné sans erreur. */
     public bool $deleteWhenMissingModels = true;
 
-    public function __construct(public string $token) {}
+    public function __construct(public string $token)
+    {
+        // E-mail : file « mail », traitée sans attendre les scans.
+        $this->onQueue('mail');
+    }
 
     /** @return list<string> */
     public function via(object $notifiable): array
