@@ -85,6 +85,24 @@ sans `/` final). Une autre valeur donne des liens qui mènent ailleurs, et des l
 (signature invalide). Après tout changement de `APP_URL` : `php artisan config:cache` puis
 `sudo systemctl restart rgpd-queue rgpd-queue-scans` (les workers gardent l'ancienne configuration en mémoire).
 
+### Installer une structure
+
+```bash
+php artisan migrate --force
+php artisan structure:install     # identité, SMTP, premier admin : chaque valeur est demandée
+php artisan config:cache
+php artisan structure:check       # configuration complète + e-mail de test à STRUCTURE_CONTACT_EMAIL
+```
+
+`structure:install` écrit dans le `.env` l'identité (`STRUCTURE_NAME`, `STRUCTURE_ADDRESS`,
+`STRUCTURE_CONTACT_EMAIL`, `STRUCTURE_DPO_EMAIL`), `APP_MODE=structure` et les réglages SMTP (`MAIL_*`,
+`MAIL_SENDER=smtp`), puis crée le premier admin, qui reçoit un lien pour choisir son mot de passe. Il refuse
+une valeur manquante ou invalide, et un second admin (les suivants s'invitent depuis l'application).
+
+En production, une requête web n'est pas servie tant que la configuration est incomplète : l'erreur, dans
+`storage/logs/laravel.log`, liste chaque variable à renseigner (identité, `APP_URL` en https, `APP_DEBUG=false`,
+`APP_KEY`, SMTP). `structure:check` affiche la même liste sans bloquer.
+
 ### Supervision
 
 `GET /up` renvoie `200` et `{"status":"ok"}` seulement si la base répond, si le planificateur a battu depuis
