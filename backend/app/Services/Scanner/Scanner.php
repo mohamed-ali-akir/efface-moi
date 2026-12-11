@@ -5,11 +5,15 @@ namespace App\Services\Scanner;
 use App\Enums\ScanStatus;
 use App\Enums\ScanTrigger;
 use App\Models\Scan;
+use App\Models\User;
 use App\Notifications\ScanCompleted;
+use App\Notifications\ScannerSourceDown;
 use App\Services\Identity\Identity;
 use App\Services\Scanner\Sources\ScanSource;
 use App\Services\Scanner\Sources\SourceSkippedException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Throwable;
 
 /**
@@ -20,6 +24,9 @@ use Throwable;
  */
 class Scanner
 {
+    /** Échecs consécutifs d'une même source au-delà desquels les admins sont prévenus (une fois). */
+    public const SOURCE_ALERT_AFTER = 3;
+
     /**
      * @param  iterable<ScanSource>  $sources  sources déclarées dans AppServiceProvider
      */
@@ -56,12 +63,14 @@ class Scanner
                 $found = $source->scan($identity);
                 $candidates = [...$candidates, ...$found];
                 $report[$key] = ['status' => 'ok', 'found' => count($found)];
+                Cache::forget(self::failuresKey($key));
             } catch (SourceSkippedException) {
                 $report[$key] = ['status' => 'skipped'];
             } catch (Throwable $e) {
                 // Journal : la source et le type d'erreur seulement, jamais l'identité recherchée.
                 Log::warning('Source du scanner en échec', ['source' => $key, 'error' => $e::class, 'scan' => $scan->id]);
                 $report[$key] = ['status' => 'failed', 'error' => class_basename($e)];
+                $this->countFailure($key, class_basename($e));
             }
         }
 
@@ -81,5 +90,24 @@ class Scanner
         if ($scan->trigger === ScanTrigger::Scheduled && $new > 0) {
             $scan->user->notify(new ScanCompleted($scan));
         }
+    }
+
+    /**
+     * Compte les échecs consécutifs de la source (remis à zéro au premier succès). Au 3e, les admins
+     * opérationnels reçoivent une alerte ; pas d'autre alerte tant que la source n'a pas refonctionné.
+     */
+    private function countFailure(string $key, string $error): void
+    {
+        // add() d'abord : certains magasins (base de données) n'incrémentent pas une clé absente.
+        Cache::add(self::failuresKey($key), 0, now()->addDays(30));
+        $failures = (int) Cache::increment(self::failuresKey($key));
+        if ($failures === self::SOURCE_ALERT_AFTER) {
+            Notification::send(User::operationalAdmins()->get(), new ScannerSourceDown($key, $failures, $error));
+        }
+    }
+
+    private static function failuresKey(string $key): string
+    {
+        return 'scanner-source-failures:'.$key;
     }
 }

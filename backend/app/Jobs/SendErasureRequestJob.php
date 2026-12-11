@@ -10,6 +10,7 @@ use App\Models\ErasureRequest;
 use App\Services\DeadlineCalculator;
 use App\Services\LetterGenerator;
 use App\Services\Mail\GoogleAccountDisconnectedException;
+use App\Services\Mail\MailRejectedException;
 use App\Services\Mail\MailSender;
 use App\Services\Mail\MailSendingFailedException;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -99,6 +100,12 @@ class SendErasureRequestJob implements ShouldBeUnique, ShouldQueue
             $this->stopSending($request);
             $request->user->googleAccount?->delete();
             $request->recordEvent(EventType::SendFailed, ['kind' => $this->kind, 'reason' => 'google_disconnected']);
+
+            return;
+        } catch (MailRejectedException $exception) {
+            // Refus définitif du serveur SMTP : rien n'est parti, et réessayer donnerait le même refus.
+            $this->stopSending($request);
+            $request->recordEvent(EventType::SendFailed, ['kind' => $this->kind, 'reason' => 'smtp_rejected', 'smtp_code' => $exception->smtpCode]);
 
             return;
         } catch (MailSendingFailedException $exception) {

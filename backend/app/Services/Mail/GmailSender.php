@@ -47,6 +47,11 @@ class GmailSender implements MailSender
             'raw' => $this->base64UrlEncode($email->toString()),
         ]);
 
+        // Quota Gmail dépassé (403 rateLimitExceeded ou userRateLimitExceeded, ou 429) : temporaire, le job
+        // retente plus tard. Surtout pas une révocation : le compte reste connecté.
+        if ($response->status() === 429 || ($response->status() === 403 && $this->isRateLimit($response->json()))) {
+            throw new MailSendingFailedException('Quota Gmail dépassé (HTTP '.$response->status().').');
+        }
         if ($response->status() === 401 || $response->status() === 403) {
             throw new GoogleAccountDisconnectedException('Gmail a refusé l\'envoi (accès révoqué ou scope manquant).');
         }
@@ -55,6 +60,28 @@ class GmailSender implements MailSender
         }
 
         return (string) $response->json('id');
+    }
+
+    /** Raisons d'erreur Gmail qui signalent un quota, pas un accès retiré. */
+    private const RATE_LIMIT_REASONS = ['rateLimitExceeded', 'userRateLimitExceeded'];
+
+    /**
+     * Gmail décrit l'erreur dans error.errors[].reason (format v1) ou error.details[].reason (format récent).
+     */
+    private function isRateLimit(mixed $json): bool
+    {
+        if (! is_array($json) || ! is_array($json['error'] ?? null)) {
+            return false;
+        }
+        $entries = [...(is_array($json['error']['errors'] ?? null) ? $json['error']['errors'] : []),
+            ...(is_array($json['error']['details'] ?? null) ? $json['error']['details'] : [])];
+        foreach ($entries as $entry) {
+            if (is_array($entry) && in_array($entry['reason'] ?? null, self::RATE_LIMIT_REASONS, true)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function accessToken(string $refreshToken): string
