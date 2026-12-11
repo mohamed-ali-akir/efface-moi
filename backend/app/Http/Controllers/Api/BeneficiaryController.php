@@ -40,7 +40,16 @@ class BeneficiaryController extends Controller
 
     public function update(BeneficiaryRequest $request, Beneficiary $beneficiary): BeneficiaryResource
     {
-        $beneficiary->update($request->validated());
+        $beneficiary->fill($request->validated());
+
+        // Le mandat a été signé par cette personne : changer son nom le ferait valoir pour quelqu'un d'autre.
+        abort_if(
+            $beneficiary->isDirty(['first_name', 'last_name']) && $beneficiary->mandates()->whereNull('revoked_at')->exists(),
+            409,
+            'Le mandat en cours a été signé sous cette identité : révoquez-le avant de changer le nom, puis téléversez le mandat de la personne concernée.',
+        );
+
+        $beneficiary->save();
 
         return new BeneficiaryResource($beneficiary->load('mandates'));
     }

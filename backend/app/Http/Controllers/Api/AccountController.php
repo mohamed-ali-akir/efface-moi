@@ -92,6 +92,8 @@ class AccountController extends Controller
             DB::table('sessions')->where('user_id', $user->id)->delete();
             // Cette table n'a pas de clé étrangère (elle est indexée par e-mail) : pas de cascade automatique.
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+            // Dossiers d'usagers effacés par Eloquent : la cascade SQL ne supprimerait pas les fichiers de mandat.
+            $user->beneficiaries()->get()->each->purge();
             $user->delete();
         });
 

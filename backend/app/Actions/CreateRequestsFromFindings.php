@@ -59,6 +59,10 @@ class CreateRequestsFromFindings
 
                 // Recherche faite au nom d'un usager : la demande lui revient, sous mandat en vigueur.
                 $beneficiary = $finding->scan?->beneficiary;
+                // Mode structure : jamais de demande sans usager (scan purgé, ou résultat d'une recherche de l'agent).
+                if (config('app.mode') === 'structure' && $beneficiary === null) {
+                    return ['reason' => 'beneficiary_required'];
+                }
                 if ($beneficiary !== null && ! $beneficiary->hasValidMandate()) {
                     return ['reason' => 'mandate_invalid'];
                 }
