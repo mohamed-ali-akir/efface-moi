@@ -149,7 +149,7 @@ Conseil : pour chaque fichier, essaie d'expliquer à voix haute ce que fait chaq
 - *Scope minimal* : `gmail.send` permet d'envoyer, pas de lire (lecture = scope « restreint », audit de sécurité payant).
 - *Job asynchrone* : la requête HTTP répond 202 tout de suite ; le worker envoie, avec 3 essais espacés.
   `ShouldBeUnique` évite deux envois en cas de double clic. `SerializesModels` ne met que l'id en file.
-- *RateLimiter* : 10 envois par 24 h et par utilisateur.
+- *RateLimiter* : `DAILY_SEND_LIMIT` envois par 24 h et par utilisateur (10 par défaut), plus `DAILY_SEND_LIMIT_INSTANCE` pour toute l'instance.
 
 **Questions possibles**
 - *Et si l'utilisateur révoque l'accès chez Google ?* `invalid_grant` → `GoogleAccountDisconnectedException` →

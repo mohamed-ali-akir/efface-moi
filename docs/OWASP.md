@@ -173,7 +173,7 @@ Aucun constat. *Vigilance* : si les lettres devaient un jour être affichées en
 
 - Machine à états unique (`RequestStatus::allowedTransitions()`, `ErasureRequest::transitionTo()`), testée
   (`tests/Unit/RequestStatusTest.php`).
-- Limites métier : 10 envois Gmail par jour (`ErasureRequestActionController.php:31`), 4 scans par mois, une
+- Limites métier : envois par jour configurables (`DAILY_SEND_LIMIT` par agent, `DAILY_SEND_LIMIT_INSTANCE` pour l'instance), 4 scans par mois, une
   vérification manuelle par heure et par demande, case « mes propres données » obligatoire.
 - Envoi Gmail refusé vers une adresse saisie par un autre utilisateur et non vérifiée
   (`Organization::acceptsGmailFrom`, appliqué à la création `CreateDraftRequest.php:50` et à l'envoi

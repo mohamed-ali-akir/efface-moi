@@ -5,9 +5,13 @@ import { Card } from '../components/ui/Card'
 import { PageHeader } from '../components/ui/PageHeader'
 import { DeleteAccount } from '../features/settings/DeleteAccount'
 import { GmailConnection } from '../features/settings/GmailConnection'
+import { useMeta } from '../features/meta/useMeta'
 import { ProfileForm } from '../features/settings/ProfileForm'
 
 export function SettingsPage() {
+  // SMTP de l'instance : les lettres partent de l'adresse de la structure, la connexion Gmail ne sert pas.
+  const smtp = useMeta().data?.sender?.channel === 'smtp'
+
   return (
     <>
       <PageHeader title="Paramètres" />
@@ -15,9 +19,11 @@ export function SettingsPage() {
         <Card title="Mon identité">
           <ProfileForm />
         </Card>
-        <Card title="Connexion Gmail">
-          <GmailConnection />
-        </Card>
+        {!smtp && (
+          <Card title="Connexion Gmail">
+            <GmailConnection />
+          </Card>
+        )}
         <Card title="Mes données">
           <div className="space-y-3 text-sm text-slate-600">
             <p>

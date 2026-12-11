@@ -1,7 +1,6 @@
 <?php
 
 use App\Enums\RequestStatus;
-use App\Http\Controllers\Api\ErasureRequestActionController;
 use App\Jobs\SendErasureRequestJob;
 use App\Models\ErasureRequest;
 use App\Models\User;
@@ -66,14 +65,14 @@ it('exige un compte Gmail connecté', function () {
 
 it('limite les envois Gmail à 10 par jour', function () {
     $user = verifiedUserWithGmail();
-    $requests = ErasureRequest::factory()->for($user)->count(ErasureRequestActionController::DAILY_GMAIL_LIMIT + 1)->create();
+    $requests = ErasureRequest::factory()->for($user)->count(config('services.daily_send_limit') + 1)->create();
 
-    foreach ($requests->take(ErasureRequestActionController::DAILY_GMAIL_LIMIT) as $request) {
+    foreach ($requests->take(config('services.daily_send_limit')) as $request) {
         $this->actingAs($user)->postJson("/api/requests/{$request->id}/send")->assertAccepted();
     }
 
     $this->actingAs($user)->postJson("/api/requests/{$requests->last()->id}/send")->assertTooManyRequests();
-    expect(fakeSender()->sent)->toHaveCount(ErasureRequestActionController::DAILY_GMAIL_LIMIT);
+    expect(fakeSender()->sent)->toHaveCount(config('services.daily_send_limit'));
 });
 
 it('enregistre un échec et déconnecte Gmail si Google a révoqué l\'accès', function () {

@@ -18,6 +18,10 @@ class MetaController extends Controller
             'mode' => config('app.mode'),
             // Fermée en démo (compte partagé) et en mode structure (invitation seulement).
             'registration_open' => ! config('app.demo') && config('app.mode') !== 'structure',
+            // Envoi par le SMTP de l'instance : les lettres partent de l'adresse de la structure, sans Gmail.
+            'sender' => ! config('app.demo') && config('services.mail_sender') === 'smtp'
+                ? ['channel' => 'smtp', 'address' => config('mail.from.address')]
+                : ['channel' => 'gmail', 'address' => null],
         ]);
     }
 }
