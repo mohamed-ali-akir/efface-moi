@@ -14,6 +14,7 @@ const DOT_COLORS: Partial<Record<EventType, string>> = {
 const SEND_FAILURE_MESSAGES: Record<string, string> = {
   google_disconnected: 'L\'accès à Gmail a été retiré : reconnectez Gmail dans les paramètres.',
   gmail_error: 'Gmail n\'a pas pu envoyer le message. Réessayez plus tard.',
+  smtp_error: 'Envoi échoué : le serveur d\'envoi de la structure n\'a pas accepté le message après plusieurs essais. Réessayez plus tard.',
   uncertain:
     'L\'envoi a été interrompu : Gmail a peut-être quand même envoyé la lettre. Vérifiez vos messages envoyés dans Gmail avant de réessayer, pour ne pas l\'envoyer deux fois.',
 }

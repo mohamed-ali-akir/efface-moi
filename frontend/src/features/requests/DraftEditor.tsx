@@ -14,6 +14,7 @@ import { groundAllowed } from '../../lib/grounds'
 import { LEGAL_GROUNDS, LEGAL_GROUND_LABELS, SEND_METHODS, SEND_METHOD_LABELS } from '../../lib/labels'
 import type { ErasureRequestDetail, LegalGround, SendMethod } from '../../types/api'
 import { useUser } from '../auth/useAuth'
+import { useMeta } from '../meta/useMeta'
 import { countSendFailures } from './sending'
 import { useMarkSent, useSendRequest, useUpdateRequest } from './useRequests'
 
@@ -35,6 +36,7 @@ interface LetterValues {
 /** Aperçu modifiable de la lettre, avertissements juridiques et envoi d'un brouillon. */
 export function DraftEditor({ request, onSent }: DraftEditorProps) {
   const { data: user } = useUser()
+  const meta = useMeta()
   const update = useUpdateRequest(request.id)
   const send = useSendRequest(request.id)
   const markSent = useMarkSent(request.id)
@@ -89,7 +91,10 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
   }
 
   const organization = request.organization
-  const gmailReady = user?.email_verified && user.google_email
+  // SMTP de l'instance : la lettre part de l'adresse de la structure, aucun compte Gmail à relier.
+  const smtp = meta.data?.sender?.channel === 'smtp'
+  const senderAddress = smtp ? meta.data?.sender?.address : user?.google_email
+  const gmailReady = user?.email_verified && (smtp || user.google_email)
   const actionError = update.error ?? send.error ?? markSent.error
 
   return (
@@ -166,18 +171,18 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
         {request.channel === 'gmail' ? (
           <div className="space-y-3 text-sm">
             <p>
-              La lettre sera envoyée depuis <strong>{user?.google_email ?? 'votre adresse Gmail'}</strong> à{' '}
+              La lettre sera envoyée depuis <strong>{senderAddress ?? 'votre adresse Gmail'}</strong> à{' '}
               <strong>{organization.privacy_email}</strong>. Le délai légal d'un mois commencera à courir.
             </p>
             {!user?.email_verified && <Alert tone="warning">Vérifiez d'abord votre adresse e-mail (lien reçu à l'inscription).</Alert>}
-            {user?.email_verified && !user.google_email && (
+            {user?.email_verified && !smtp && !user.google_email && (
               <Alert tone="warning">
                 Connectez votre compte Gmail dans les <Link to="/settings" className="font-semibold underline">paramètres</Link>.
               </Alert>
             )}
             <div className="flex flex-wrap gap-2">
               <Button disabled={!gmailReady || isDirty} loading={send.isPending} onClick={() => sendWith(send.mutate, undefined)}>
-                Envoyer depuis Gmail
+                {smtp ? 'Envoyer par e-mail' : 'Envoyer depuis Gmail'}
               </Button>
               <Button variant="ghost" loading={update.isPending} onClick={() => update.mutate({ channel: 'manual' })}>
                 Je préfère l'envoyer moi-même
@@ -219,7 +224,7 @@ export function DraftEditor({ request, onSent }: DraftEditorProps) {
               </Button>
               {gmailReady && gmailPossible(organization) && (
                 <Button variant="ghost" loading={update.isPending} onClick={() => update.mutate({ channel: 'gmail' })}>
-                  Envoyer plutôt depuis Gmail
+                  {smtp ? 'Envoyer plutôt par e-mail' : 'Envoyer plutôt depuis Gmail'}
                 </Button>
               )}
             </div>

@@ -41,7 +41,19 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
-    // Implémentation de MailSender utilisée pour envoyer les demandes : "fake" ou "gmail"
+    // Implémentation de MailSender utilisée pour envoyer les demandes : "fake", "gmail" (compte Gmail de
+    // chaque utilisateur) ou "smtp" (serveur SMTP de l'instance, réglages MAIL_*, adresse de la structure).
     'mail_sender' => env('MAIL_SENDER', 'fake'),
+
+    'smtp_sender' => [
+        // Adresse de réponse des lettres envoyées par SMTP (vide : les réponses vont à MAIL_FROM_ADDRESS).
+        'reply_to' => env('MAIL_REPLY_TO'),
+        // Copie (Cc) de chaque lettre à l'agent qui l'envoie.
+        'copy_agent' => (bool) env('MAIL_COPY_AGENT', false),
+    ],
+
+    // Quotas d'envoi quotidiens (demandes + relances) : par agent, et pour toute l'instance (0 = aucun).
+    'daily_send_limit' => (int) env('DAILY_SEND_LIMIT', 10),
+    'daily_send_limit_instance' => (int) env('DAILY_SEND_LIMIT_INSTANCE', 0),
 
 ];

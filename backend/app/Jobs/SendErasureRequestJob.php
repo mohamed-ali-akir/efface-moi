@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Envoie une demande (ou une relance) depuis le Gmail de l'utilisateur.
+ * Envoie une demande (ou une relance) par e-mail : Gmail de l'utilisateur ou SMTP de l'instance (MAIL_SENDER).
  *
  * Exécuté par le worker ("php artisan queue:work"), donc hors de la requête HTTP :
  * l'utilisateur n'attend pas la réponse de Google, et en cas d'erreur réseau
@@ -108,7 +108,7 @@ class SendErasureRequestJob implements ShouldBeUnique, ShouldQueue
         // Toute autre erreur à partir d'ici laisse le marqueur en place : le prochain essai saura
         // que la lettre est peut-être partie.
         // Mode démo : l'envoi est simulé (FakeSender), et l'historique de la demande le dit.
-        $payload = ['channel' => 'gmail', 'message_id' => $messageId] + (config('app.demo') ? ['simulated' => true] : []);
+        $payload = ['channel' => self::channelName(), 'message_id' => $messageId] + (config('app.demo') ? ['simulated' => true] : []);
         DB::transaction(function () use ($request, $payload, $deadlines) {
             if ($this->kind === self::REMINDER) {
                 $request->recordEvent(EventType::ReminderSent, $payload);
@@ -140,7 +140,16 @@ class SendErasureRequestJob implements ShouldBeUnique, ShouldQueue
         // Marqueur encore posé : le dernier essai a échoué APRÈS avoir lancé l'envoi.
         $uncertain = $request->sending_started_at !== null;
         $this->stopSending($request);
-        $request->recordEvent(EventType::SendFailed, ['kind' => $this->kind, 'reason' => $uncertain ? 'uncertain' : 'gmail_error']);
+        $request->recordEvent(EventType::SendFailed, [
+            'kind' => $this->kind,
+            'reason' => $uncertain ? 'uncertain' : (self::channelName() === 'smtp' ? 'smtp_error' : 'gmail_error'),
+        ]);
+    }
+
+    /** Canal réel de l'envoi, conservé dans l'historique : SMTP de l'instance ou Gmail de l'utilisateur. */
+    private static function channelName(): string
+    {
+        return config('services.mail_sender') === 'smtp' && ! config('app.demo') ? 'smtp' : 'gmail';
     }
 
     /**

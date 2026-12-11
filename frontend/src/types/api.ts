@@ -271,4 +271,6 @@ export interface Meta {
   mode: 'particulier' | 'structure'
   /** Fermée en démo et en mode structure (entrée par invitation seulement). */
   registration_open: boolean
+  /** Envoi automatique : Gmail de chaque utilisateur, ou SMTP de l'instance depuis l'adresse de la structure. */
+  sender?: { channel: 'gmail' | 'smtp'; address: string | null }
 }

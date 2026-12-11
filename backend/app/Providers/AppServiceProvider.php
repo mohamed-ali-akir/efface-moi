@@ -7,6 +7,7 @@ use App\Services\Demo\DemoScanSource;
 use App\Services\Mail\FakeSender;
 use App\Services\Mail\GmailSender;
 use App\Services\Mail\MailSender;
+use App\Services\Mail\SmtpSender;
 use App\Services\Scanner\Scanner;
 use App\Services\Scanner\Sources\CompanyRegistrySource;
 use App\Services\Scanner\Sources\WebSearchSource;
@@ -39,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
         // En démo, jamais d'envoi réel, quelle que soit la configuration.
         $this->app->singleton(MailSender::class, fn () => match (config('app.demo') ? 'fake' : config('services.mail_sender')) {
             'gmail' => new GmailSender,
+            'smtp' => new SmtpSender,
             default => new FakeSender,
         });
 

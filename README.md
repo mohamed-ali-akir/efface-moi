@@ -215,6 +215,16 @@ Dossiers d'usagers et mandats (API seulement pour l'instant, sans écran dans le
 - `GET /api/beneficiaries/{id}/export` rend tout ce qui concerne l'usager (mandats et fichiers compris) ;
   `DELETE /api/beneficiaries/{id}` efface ses demandes, leur historique, ses recherches, ses mandats et leurs fichiers.
 
+Envoi par le serveur SMTP de la structure (`MAIL_SENDER=smtp`, Gmail devient inutile) :
+
+- réglages `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` ; chaque lettre part de
+  `MAIL_FROM_ADDRESS` au nom de `STRUCTURE_NAME`, avec `MAIL_REPLY_TO` s'il est renseigné et, si
+  `MAIL_COPY_AGENT=true`, une copie à l'agent qui l'envoie ;
+- le `Message-ID` de chaque lettre est gardé dans l'historique de la demande ;
+- un refus du serveur est retenté deux fois (après 1 puis 5 minutes), puis l'historique affiche « Envoi échoué » ;
+- quotas quotidiens (demandes et relances) : `DAILY_SEND_LIMIT` par agent (10 par défaut) et
+  `DAILY_SEND_LIMIT_INSTANCE` pour toute la structure (0 = aucun plafond).
+
 ## Contacts des organismes : vérification manuelle obligatoire
 
 `backend/database/seeders/OrganizationSeeder.php` contient une trentaine de sites français (nom, domaine, catégorie)

@@ -29,9 +29,6 @@ use LogicException;
  */
 class ErasureRequestActionController extends Controller
 {
-    /** Anti-abus : 10 envois Gmail (demandes + relances) par jour et par utilisateur. */
-    public const DAILY_GMAIL_LIMIT = 10;
-
     /**
      * Canal gmail : met le job en file. Le statut passera à "sent" quand le worker aura envoyé.
      */
@@ -40,7 +37,7 @@ class ErasureRequestActionController extends Controller
         abort_unless($erasureRequest->isDraft(), 409, 'Cette demande a déjà été envoyée.');
         abort_unless($erasureRequest->channel === Channel::Gmail, 409, 'Cette demande est à envoyer vous-même (canal manuel).');
         $this->ensureMandate($erasureRequest);
-        $this->ensureCanSendWithGmail($request->user(), $erasureRequest);
+        $this->ensureCanSendByEmail($request->user(), $erasureRequest);
 
         SendErasureRequestJob::dispatch($erasureRequest);
 
@@ -106,7 +103,7 @@ class ErasureRequestActionController extends Controller
         $this->ensureMandate($erasureRequest);
 
         if ($erasureRequest->channel === Channel::Gmail) {
-            $this->ensureCanSendWithGmail($request->user(), $erasureRequest);
+            $this->ensureCanSendByEmail($request->user(), $erasureRequest);
             SendErasureRequestJob::dispatch($erasureRequest, SendErasureRequestJob::REMINDER);
 
             return $this->detail($erasureRequest)->response()->setStatusCode(202);
@@ -175,23 +172,31 @@ class ErasureRequestActionController extends Controller
     }
 
     /**
-     * Vérifications communes à tout envoi via Gmail.
+     * Vérifications communes à tout envoi automatique (Gmail de l'utilisateur ou SMTP de l'instance).
      */
-    private function ensureCanSendWithGmail(User $user, ErasureRequest $erasureRequest): void
+    private function ensureCanSendByEmail(User $user, ErasureRequest $erasureRequest): void
     {
         abort_unless($user->hasVerifiedEmail(), 403, 'Vérifiez votre adresse e-mail avant d\'envoyer une demande.');
-        abort_if($user->googleAccount === null, 422, 'Connectez votre compte Gmail dans les paramètres avant d\'envoyer.');
+        // Par le SMTP de l'instance, la lettre part de l'adresse de la structure : pas de compte Gmail à relier.
+        abort_if(config('services.mail_sender') !== 'smtp' && $user->googleAccount === null, 422, 'Connectez votre compte Gmail dans les paramètres avant d\'envoyer.');
         abort_if($erasureRequest->organization->privacy_email === null, 422, 'Cet organisme n\'a pas d\'adresse e-mail de contact.');
         // Dernier contrôle avant l'envoi : le brouillon a pu être créé avant que la règle n'existe.
         abort_unless($erasureRequest->organization->acceptsGmailFrom($user), 422, Organization::UNTRUSTED_CONTACT_MESSAGE);
 
-        $key = 'gmail-send:'.$user->id;
+        // Quotas quotidiens (demandes + relances), réglés par instance : par agent, et pour toute l'instance
+        // (réputation de l'adresse d'envoi partagée ; 0 = pas de plafond global).
+        $limit = (int) config('services.daily_send_limit');
+        abort_if(RateLimiter::tooManyAttempts('mail-send:'.$user->id, $limit), 429, "Limite de {$limit} envois par jour atteinte. Réessayez demain.");
+        $instanceLimit = (int) config('services.daily_send_limit_instance');
         abort_if(
-            RateLimiter::tooManyAttempts($key, self::DAILY_GMAIL_LIMIT),
+            $instanceLimit > 0 && RateLimiter::tooManyAttempts('mail-send:instance', $instanceLimit),
             429,
-            'Limite de '.self::DAILY_GMAIL_LIMIT.' envois par jour atteinte. Réessayez demain.',
+            "Limite de {$instanceLimit} envois par jour atteinte pour la structure. Réessayez demain.",
         );
-        RateLimiter::hit($key, 60 * 60 * 24);
+        RateLimiter::hit('mail-send:'.$user->id, 60 * 60 * 24);
+        if ($instanceLimit > 0) {
+            RateLimiter::hit('mail-send:instance', 60 * 60 * 24);
+        }
     }
 
     /** Mode structure : aucun envoi (lettre, relance, envoi manuel) sans mandat en vigueur. */
