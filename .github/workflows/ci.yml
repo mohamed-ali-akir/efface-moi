@@ -50,6 +50,23 @@ jobs:
           test "$(git rev-list --count HEAD)" -gt 1
           "$RUNNER_TEMP/gitleaks" git --redact --no-banner --exit-code 1 --log-opts="--all" .
 
+      # Déploiement par versions (deploy/release/) : banc dans un dossier temporaire, php et composer simulés.
+      - name: '[D3.a] Déploiement par versions : deux versions dans releases/, current sur la dernière'
+        working-directory: .
+        run: bash deploy/release/test-deploy.sh a
+      - name: '[D3.b] Déploiement par versions : migrations avant la bascule'
+        working-directory: .
+        run: bash deploy/release/test-deploy.sh b
+      - name: '[D3.c] Déploiement par versions : échec : l ancienne version reste servie'
+        working-directory: .
+        run: bash deploy/release/test-deploy.sh c
+      - name: '[D3.d] Déploiement par versions : retour arrière'
+        working-directory: .
+        run: bash deploy/release/test-deploy.sh d
+      - name: '[D3.e] Déploiement par versions : distinct du déploiement de la démo'
+        working-directory: .
+        run: bash deploy/release/test-deploy.sh e
+
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: '8.4'
