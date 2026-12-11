@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\Admin\SecurityEventController;
 use App\Http\Controllers\Api\Admin\TeamController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BeneficiaryController;
@@ -61,6 +62,10 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:authenticated'])->group(f
         Route::post('/users/{user}/deactivate', 'deactivate')->name('users.deactivate');
         Route::post('/users/{user}/reactivate', 'reactivate')->name('users.reactivate');
         Route::post('/invitations', 'invite')->name('invitations.store');
+    });
+    Route::prefix('/admin')->middleware(['verified', 'role:admin'])->name('admin.')->controller(SecurityEventController::class)->group(function () {
+        Route::get('/security-events', 'index')->name('security-events.index');
+        Route::get('/security-events/export', 'export')->name('security-events.export');
     });
 
     Route::post('/logout', [AuthController::class, 'logout']);

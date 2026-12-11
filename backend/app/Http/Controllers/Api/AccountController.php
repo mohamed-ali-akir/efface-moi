@@ -14,6 +14,7 @@ use App\Models\ErasureRequest;
 use App\Models\Organization;
 use App\Models\User;
 use App\Services\Mail\GoogleTokenRevoker;
+use App\Services\SecurityLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -32,6 +33,7 @@ class AccountController extends Controller
     public function export(Request $request): JsonResponse
     {
         $user = $request->user()->load('profile', 'googleAccount');
+        app(SecurityLog::class)->record(SecurityLog::EXPORTED, $user, $user);
         // Mêmes relations que la page de détail : organisme, historique et vérifications d'effacement.
         $requests = $user->erasureRequests()->with(ErasureRequest::DETAIL_RELATIONS)->get();
         // Toutes ces demandes sont à $user, déjà chargé avec son profil : sans cela, chaque texte de relance
@@ -95,6 +97,7 @@ class AccountController extends Controller
             // Dossiers d'usagers effacés par Eloquent : la cascade SQL ne supprimerait pas les fichiers de mandat.
             $user->beneficiaries()->get()->each->purge();
             $user->delete();
+            app(SecurityLog::class)->record(SecurityLog::DELETED, $user, $user);
         });
 
         $request->session()->invalidate();

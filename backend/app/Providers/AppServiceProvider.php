@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use App\Services\Demo\DemoScanSource;
 use App\Services\Mail\FakeSender;
 use App\Services\Mail\GmailSender;
@@ -13,8 +14,11 @@ use App\Services\Search\FakeSearchProvider;
 use App\Services\Search\NullSearchProvider;
 use App\Services\Search\SearchProvider;
 use App\Services\Search\SearxngSearchProvider;
+use App\Services\SecurityLog;
 use App\Services\Web\DnsHostResolver;
 use App\Services\Web\HostResolver;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -58,6 +62,19 @@ class AppServiceProvider extends ServiceProvider
     {
         // Les API Resources renvoient l'objet directement, sans l'envelopper dans { "data": ... }.
         JsonResource::withoutWrapping();
+
+        // Journal de sécurité : connexions réussies et échouées (adresse visée réduite à une empreinte).
+        Event::listen(Login::class, function (Login $event) {
+            if ($event->user instanceof User) {
+                app(SecurityLog::class)->record(SecurityLog::LOGIN, $event->user);
+            }
+        });
+        Event::listen(Failed::class, function (Failed $event) {
+            $email = $event->credentials['email'] ?? null;
+            app(SecurityLog::class)->record(SecurityLog::LOGIN_FAILED, null, null, [
+                'email_hash' => is_string($email) ? SecurityLog::fingerprint($email) : null,
+            ]);
+        });
 
         /*
          * Mode démo : aucune notification ni aucun e-mail de l'application ne part (alerte de délai, fin de
