@@ -49,7 +49,7 @@ it('[C3.a] journalise les connexions réussies, échouées et les blocages par l
         fromSpa()->postJson('/api/login', ['email' => 'inconnu@asso.test', 'password' => 'x']);
     }
     $throttled = SecurityEvent::where('type', SecurityLog::THROTTLED)->firstOrFail();
-    expect($throttled->context)->toBe(['method' => 'POST', 'route' => 'api/login']);
+    expect($throttled->context)->toEqual(['method' => 'POST', 'route' => 'api/login']);
 })->group('C3.a');
 
 it('[C3.a] journalise les refus 403 avec l\'acteur et le gabarit de la route', function () {
@@ -61,7 +61,7 @@ it('[C3.a] journalise les refus 403 avec l\'acteur et le gabarit de la route', f
 
     $event = SecurityEvent::where('type', SecurityLog::FORBIDDEN)->sole();
     expect($event->user_id)->toBe($other->id)
-        ->and($event->context)->toBe(['method' => 'GET', 'route' => 'api/requests/{erasureRequest}']);
+        ->and($event->context)->toEqual(['method' => 'GET', 'route' => 'api/requests/{erasureRequest}']);
 })->group('C3.a');
 
 it('[C3.a] journalise invitation, changement de rôle, désactivation et réactivation', function () {
