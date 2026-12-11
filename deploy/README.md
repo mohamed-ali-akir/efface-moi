@@ -85,6 +85,18 @@ sans `/` final). Une autre valeur donne des liens qui mènent ailleurs, et des l
 (signature invalide). Après tout changement de `APP_URL` : `php artisan config:cache` puis
 `sudo systemctl restart rgpd-queue rgpd-queue-scans` (les workers gardent l'ancienne configuration en mémoire).
 
+### Supervision
+
+`GET /up` renvoie `200` et `{"status":"ok"}` seulement si la base répond, si le planificateur a battu depuis
+moins de 5 min (tâche `heartbeat`, chaque minute) et si chaque worker de `MONITORING_WORKERS` a battu depuis moins
+de 5 min ; sinon `503`, avec le composant en cause (`stale (412 s)`, `never`, `unreachable`). À brancher sur une
+sonde externe (UptimeRobot, Uptime Kuma…) qui prévient quand la réponse n'est plus 200.
+
+Les admins de la structure reçoivent un e-mail quand un job épuise ses essais (une fois par heure et par job) et
+quand une source du scanner échoue 3 scans de suite. Avec `MONITORING_WEBHOOK_URL`, la même alerte part en JSON
+(`type`, `context`, `at`) vers ce webhook. Les compteurs (envois et échecs des dernières 24 h, files en attente,
+jobs en échec, état des battements) sont lisibles par un admin sur `GET /api/admin/monitoring`.
+
 ## 6. Google OAuth en production
 
 Dans la Google Cloud Console, ajouter l'URI de redirection `https://efface-moi.example/api/auth/google/callback`
@@ -130,6 +142,7 @@ entrent par le bouton « Essayer la démo » (sans mot de passe), et le compte d
 - [ ] Connexion Gmail → retour sur Paramètres avec « Gmail est connecté »
 - [ ] Envoi d'une demande de test vers votre propre adresse : statut « Envoyée » après quelques secondes
 - [ ] `systemctl status rgpd-queue rgpd-queue-scans` : les deux actifs
+- [ ] `curl -s https://efface-moi.example/up` : `{"status":"ok", …}` après 1 min (premier battement du planificateur)
 - [ ] `php artisan schedule:list` : les tâches planifiées apparaissent (délais, vérifications, scans mensuels, purges)
 - [ ] Page « Mes données en ligne » → « Lancer ma première recherche » : le rapport s'affiche après quelques minutes
 - [ ] `APP_DEBUG=false` : une URL inexistante sous `/api` renvoie une erreur JSON sans détail technique

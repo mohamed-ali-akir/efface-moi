@@ -3,11 +3,14 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Notifications\JobFailedAlert;
 use App\Services\Demo\DemoScanSource;
 use App\Services\Mail\FakeSender;
 use App\Services\Mail\GmailSender;
 use App\Services\Mail\MailSender;
 use App\Services\Mail\SmtpSender;
+use App\Services\Monitoring\AdminAlerter;
+use App\Services\Monitoring\Heartbeat;
 use App\Services\Scanner\Scanner;
 use App\Services\Scanner\Sources\CompanyRegistrySource;
 use App\Services\Scanner\Sources\WebSearchSource;
@@ -25,7 +28,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Notifications\Events\NotificationSending;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\Looping;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -64,6 +70,23 @@ class AppServiceProvider extends ServiceProvider
     {
         // Les API Resources renvoient l'objet directement, sans l'envelopper dans { "data": ... }.
         JsonResource::withoutWrapping();
+
+        /*
+         * Supervision. Chaque worker bat à chaque tour de boucle (écrit au plus toutes les 30 s), sous le nom
+         * de ses files (« mail,default », « scans ») : /up vérifie chaque groupe de monitoring.workers.
+         * Un job qui a épuisé ses essais alerte les admins (e-mail, webhook), une fois par heure et par job.
+         */
+        Queue::looping(fn (Looping $event) => Heartbeat::workerLoop($event->queue));
+        Queue::failing(function (JobFailed $event) {
+            $job = class_basename($event->job->resolveName());
+            $queue = $event->job->getQueue();
+            app(AdminAlerter::class)->alert(
+                'job_failed',
+                ['job' => $job, 'queue' => $queue, 'error' => class_basename($event->exception)],
+                new JobFailedAlert($job, $queue, class_basename($event->exception)),
+                dedupKey: $job,
+            );
+        });
 
         // Journal de sécurité : connexions réussies et échouées (adresse visée réduite à une empreinte).
         Event::listen(Login::class, function (Login $event) {

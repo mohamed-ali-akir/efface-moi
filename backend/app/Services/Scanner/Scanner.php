@@ -5,15 +5,14 @@ namespace App\Services\Scanner;
 use App\Enums\ScanStatus;
 use App\Enums\ScanTrigger;
 use App\Models\Scan;
-use App\Models\User;
 use App\Notifications\ScanCompleted;
 use App\Notifications\ScannerSourceDown;
 use App\Services\Identity\Identity;
+use App\Services\Monitoring\AdminAlerter;
 use App\Services\Scanner\Sources\ScanSource;
 use App\Services\Scanner\Sources\SourceSkippedException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Notification;
 use Throwable;
 
 /**
@@ -94,7 +93,8 @@ class Scanner
 
     /**
      * Compte les échecs consécutifs de la source (remis à zéro au premier succès). Au 3e, les admins
-     * opérationnels reçoivent une alerte ; pas d'autre alerte tant que la source n'a pas refonctionné.
+     * opérationnels reçoivent une alerte (e-mail, et webhook s'il est configuré) ; pas d'autre alerte tant que
+     * la source n'a pas refonctionné.
      */
     private function countFailure(string $key, string $error): void
     {
@@ -102,7 +102,11 @@ class Scanner
         Cache::add(self::failuresKey($key), 0, now()->addDays(30));
         $failures = (int) Cache::increment(self::failuresKey($key));
         if ($failures === self::SOURCE_ALERT_AFTER) {
-            Notification::send(User::operationalAdmins()->get(), new ScannerSourceDown($key, $failures, $error));
+            app(AdminAlerter::class)->alert(
+                'scanner_source_down',
+                ['source' => $key, 'failures' => $failures, 'error' => $error],
+                new ScannerSourceDown($key, $failures, $error),
+            );
         }
     }
 

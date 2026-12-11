@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\InvalidTransitionException;
+use App\Http\Controllers\HealthController;
 use App\Http\Middleware\BlockInDemo;
 use App\Http\Middleware\EnsureStructureMode;
 use App\Http\Middleware\EnsureUserHasRole;
@@ -12,13 +13,18 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
-        health: '/up',
+        // Contrôle de santé : hors des groupes « web » et « api » (pas de session, donc lisible base en panne).
+        // 503 si la base, le planificateur ou un worker ne répond plus (HealthCheck).
+        then: function () {
+            Route::get('/up', HealthController::class)->name('health');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Mode SPA de Sanctum : les requêtes venant du front (domaines "stateful")

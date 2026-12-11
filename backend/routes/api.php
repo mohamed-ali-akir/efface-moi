@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\Admin\MonitoringController;
 use App\Http\Controllers\Api\Admin\OrganizationModerationController;
 use App\Http\Controllers\Api\Admin\SecurityEventController;
 use App\Http\Controllers\Api\Admin\TeamController;
@@ -73,6 +74,8 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:authenticated'])->group(f
         Route::get('/security-events', 'index')->name('security-events.index');
         Route::get('/security-events/export', 'export')->name('security-events.export');
     });
+    // Supervision : compteurs d'envois, files en attente, jobs en échec, battements.
+    Route::get('/admin/monitoring', MonitoringController::class)->middleware(['verified', 'role:admin'])->name('admin.monitoring');
 
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
