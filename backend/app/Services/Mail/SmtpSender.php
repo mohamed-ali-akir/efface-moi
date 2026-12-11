@@ -37,7 +37,12 @@ class SmtpSender implements MailSender
                 $message->getSymfonyMessage()->getHeaders()->addIdHeader('Message-ID', $messageId);
             });
         } catch (TransportExceptionInterface $exception) {
-            // Le serveur SMTP a refusé ou n'a pas répondu : le job retente, puis l'historique dit « envoi échoué ».
+            // Code SMTP 5xx (adresse inconnue, message refusé) : refus définitif, inutile de réessayer.
+            $code = (int) $exception->getCode();
+            if ($code >= 500 && $code < 600) {
+                throw new MailRejectedException($code);
+            }
+            // 4xx (boîte pleine, serveur occupé) ou pas de réponse : le job retente, puis l'historique dit « envoi échoué ».
             throw new MailSendingFailedException('Le serveur SMTP n\'a pas pu envoyer le message.', previous: $exception);
         }
 
