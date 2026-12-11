@@ -1,9 +1,13 @@
 <?php
 
+use App\Services\Monitoring\Heartbeat;
 use Illuminate\Support\Facades\Schedule;
 
 // Le serveur lance "php artisan schedule:run" chaque minute (une ligne de cron),
 // et Laravel exécute les tâches ci-dessous au bon moment.
+
+// Battement du planificateur, chaque minute : /up répond 503 s'il n'a pas battu depuis 5 min (cron arrêté).
+Schedule::call(fn () => Heartbeat::beat(Heartbeat::SCHEDULER))->everyMinute()->name('heartbeat');
 
 // Vérification quotidienne des délais légaux (art. 12.3).
 // L'application tourne en UTC : on précise le fuseau pour que "8 h" soit 8 h à Paris.
