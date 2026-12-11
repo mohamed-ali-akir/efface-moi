@@ -74,7 +74,8 @@ class ErasureVerifier
             return [$outcome, $e->failure, $e->status, []];
         }
 
-        $identity = Identity::forUser($request->user);
+        // Demande faite au nom d'un usager : on cherche ses données à lui, pas celles de l'agent.
+        $identity = $request->beneficiary !== null ? Identity::forBeneficiary($request->beneficiary) : Identity::forUser($request->user);
         $requested = $request->data_types->values()->all();
 
         // La relecture ne sait retrouver que le nom, l'e-mail et le téléphone (s'il est dans le profil).

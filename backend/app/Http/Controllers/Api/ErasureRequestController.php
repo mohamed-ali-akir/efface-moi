@@ -91,6 +91,12 @@ class ErasureRequestController extends Controller
     public function update(UpdateErasureRequestRequest $request, ErasureRequest $erasureRequest, LetterGenerator $letters, LegalAdvisor $advisor): ErasureRequestResource
     {
         abort_unless($erasureRequest->isDraft(), 409, 'Seul un brouillon peut être modifié.');
+        // Au nom d'un usager, la lettre n'est réécrite que sous mandat en vigueur (sinon elle perdrait la mention du mandat).
+        abort_if(
+            $request->boolean('regenerate_letter') && $erasureRequest->beneficiary !== null && ! $erasureRequest->beneficiary->hasValidMandate(),
+            409,
+            'Aucun mandat en vigueur pour cet usager : la lettre ne peut pas être régénérée.',
+        );
 
         $erasureRequest->fill($request->safe()->except('regenerate_letter'));
 
