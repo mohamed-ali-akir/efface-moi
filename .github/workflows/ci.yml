@@ -104,6 +104,9 @@ jobs:
       # ce script annule puis rejoue les migrations de chiffrement sur la vraie base, avec des données.
       - name: Migrations de chiffrement réversibles (MySQL, avec des données)
         run: bash tests/migration-reversible.sh
+      # Données créées, sauvegarde, base vidée, restauration, puis lecture d'une colonne chiffrée.
+      - name: '[D2.c] Sauvegarde puis restauration sur base vidée (MySQL)'
+        run: bash tests/backup-roundtrip.sh
 
   frontend:
     name: Frontend (tsc, eslint, vitest, build)

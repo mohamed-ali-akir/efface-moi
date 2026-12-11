@@ -103,6 +103,25 @@ En production, une requête web n'est pas servie tant que la configuration est i
 `storage/logs/laravel.log`, liste chaque variable à renseigner (identité, `APP_URL` en https, `APP_DEBUG=false`,
 `APP_KEY`, SMTP). `structure:check` affiche la même liste sans bloquer.
 
+### Sauvegardes
+
+```bash
+php artisan backup:key            # affiche BACKUP_KEY=… : à mettre dans le .env ET dans un coffre hors du serveur
+php artisan backup:run            # lancé aussi chaque nuit à 2 h 30 par le planificateur
+php artisan backup:restore        # la plus récente ; ou backup:restore <fichier> ; demande confirmation
+```
+
+Une sauvegarde contient toutes les tables (sauf cache, sessions, files d'attente et jetons de mot de passe) et les
+fichiers de mandat. Elle est compressée puis chiffrée par `BACKUP_KEY` (AES-256-GCM) dans
+`storage/app/private/backups/` ; seules les `BACKUP_KEEP` plus récentes (14 par défaut) sont gardées. Copiez ce
+dossier ailleurs (autre serveur, stockage objet) : une sauvegarde sur le même disque ne protège pas d'une panne.
+
+`APP_KEY` n'est **jamais** écrite dans la sauvegarde : les colonnes chiffrées y restent chiffrées par elle. Pour
+restaurer, il faut donc la même `APP_KEY` (vérifiée avant de toucher à quoi que ce soit), la `BACKUP_KEY` et le
+même schéma (`php artisan migrate` avec la même version de l'application). Gardez les deux clés hors du serveur.
+La CI vérifie à chaque commit, sur MySQL : données créées, sauvegarde, base vidée, restauration, lecture d'une
+colonne chiffrée (`backend/tests/backup-roundtrip.sh`).
+
 ### Supervision
 
 `GET /up` renvoie `200` et `{"status":"ok"}` seulement si la base répond, si le planificateur a battu depuis

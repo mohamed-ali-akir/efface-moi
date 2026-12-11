@@ -32,3 +32,8 @@ Schedule::command('model:prune')->daily();
 
 // Supprime les jetons de réinitialisation de mot de passe expirés (ils contiennent l'adresse e-mail).
 Schedule::command('auth:clear-resets')->daily();
+
+// Sauvegarde chiffrée de la base et des mandats, chaque nuit (hors démo, qui se réinitialise seule).
+if (! config('app.demo')) {
+    Schedule::command('backup:run')->dailyAt('02:30')->timezone(config('app.display_timezone'))->withoutOverlapping();
+}
