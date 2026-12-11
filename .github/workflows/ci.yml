@@ -71,7 +71,7 @@ jobs:
         with:
           php-version: '8.4'
           extensions: mbstring, pdo_sqlite, sqlite3, gd
-          coverage: none
+          coverage: pcov
 
       - name: Cache Composer
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -89,6 +89,15 @@ jobs:
         run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
       - name: Tests (SQLite en mémoire)
         run: vendor/bin/pest
+      # Seuils de GRILLE.md (E3) : jamais baissés. Couverture des lignes de app/ mesurée par pcov.
+      - name: '[E3.a] Couverture backend (pcov) au moins 85 % des lignes'
+        run: vendor/bin/pest --coverage --min=85
+      # Mutations sur le droit (LegalAdvisor), les délais (DeadlineCalculator), les politiques d'accès
+      # (App\Policies) et la garde SSRF (UrlGuard) : au moins 80 % des mutants tués par les tests.
+      - name: '[E3.c] Mutations (LegalAdvisor, DeadlineCalculator, Policies, UrlGuard) au moins 80 %'
+        run: >-
+          vendor/bin/pest --mutate --parallel --min=80
+          --class=App\\Services\\LegalAdvisor,App\\Services\\DeadlineCalculator,App\\Policies,App\\Services\\Web\\UrlGuard
 
   # Mêmes tests sur MySQL, la base de production (en local et dans le job précédent : SQLite en mémoire).
   backend-mysql:
@@ -168,5 +177,7 @@ jobs:
         run: npm run lint
       - name: Tests (vitest)
         run: npm test
+      - name: '[E3.b] Couverture frontend (v8) au moins 70 % des lignes'
+        run: npx vitest run --coverage.enabled --coverage.thresholds.lines=70
       - name: Build (vite)
         run: npx vite build

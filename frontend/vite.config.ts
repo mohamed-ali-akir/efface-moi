@@ -28,5 +28,13 @@ export default defineConfig({
     clearMocks: true,
     // Un test sans aucune assertion échoue : il ne peut pas passer pour une preuve (GRILLE.md, règle 9).
     expect: { requireAssertions: true },
+    // Couverture mesurée sur TOUT le code de src/ (pas seulement les fichiers qu'un test importe) ;
+    // le seuil est donné par la CI (--coverage.thresholds.lines).
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx', 'src/**/*.d.ts'],
+      reporter: ['text-summary'],
+    },
   },
 })
