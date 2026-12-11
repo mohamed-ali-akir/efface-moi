@@ -77,7 +77,8 @@ export function Layout() {
         {user && !user.email_verified && (
           <div className="mb-6">
             <Alert tone="warning" title="Vérifiez votre adresse e-mail">
-              Un lien vous a été envoyé à {user.email}. Sans vérification, l'envoi depuis Gmail est désactivé.{' '}
+              Un lien vous a été envoyé à {user.email}. Votre espace (demandes, recherches, organismes) s'ouvre une fois
+              l'adresse vérifiée ; d'ici là, seuls vos paramètres restent accessibles.{' '}
               {resend.isSuccess ? (
                 <strong>Nouveau lien envoyé.</strong>
               ) : (
@@ -91,9 +92,16 @@ export function Layout() {
           </div>
         )}
         {/* Outlet : emplacement où React Router affiche la page de la route courante. */}
-        <Suspense fallback={<Spinner />}>
-          <Outlet />
-        </Suspense>
+        {/* Adresse non vérifiée : l'API refuse tout sauf le compte (403), on n'affiche donc que les paramètres. */}
+        {user && !user.email_verified && pathname !== '/settings' ? (
+          <p className="text-sm text-slate-600">
+            <NavLink to="/settings" className="font-semibold text-indigo-600 hover:underline">Paramètres du compte</NavLink>
+          </p>
+        ) : (
+          <Suspense fallback={<Spinner />}>
+            <Outlet />
+          </Suspense>
+        )}
       </main>
 
       <footer className="border-t border-slate-200 bg-white">

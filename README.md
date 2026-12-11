@@ -230,6 +230,10 @@ trouve dans [docs/contacts-a-verifier.md](docs/contacts-a-verifier.md).
 
 L'application applique à ses propres utilisateurs les principes qu'elle les aide à faire respecter :
 
+- **Accès** : toute route de l'API exige une session, un compte actif et une adresse e-mail vérifiée, sauf une liste
+  blanche courte (connexion, inscription, invitation, démo, et les pages du compte qui servent à vérifier l'adresse,
+  exporter ou supprimer ses données). `tests/Feature/RouteInventoryTest.php` parcourt toutes les routes et échoue si
+  une route est ajoutée sans protection ; l'administration exige en plus `role:admin`.
 - **Minimisation** : seuls le nom et le prénom sont obligatoires (pour signer les lettres) ; adresse et téléphone sont facultatifs.
 - **Chiffrement** : profil (nom, prénom, adresse, téléphone), nom du compte, objet et texte des lettres, historique des
   demandes (dont la note de réponse), titres et extraits du scanner et jeton Google sont chiffrés en base (cast

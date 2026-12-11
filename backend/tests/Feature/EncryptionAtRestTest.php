@@ -28,6 +28,8 @@ it('stocke chiffrés le nom du compte, la lettre et la note de réponse', functi
         'password_confirmation' => 'mot-de-passe-long',
     ])->assertCreated()->assertJsonPath('name', 'Camille Martin');
     $user = User::where('email', 'camille@exemple.test')->sole();
+    // L'espace de travail exige une adresse vérifiée (lien reçu par e-mail, simulé ici).
+    $user->markEmailAsVerified();
 
     $id = $this->actingAs($user)->postJson('/api/requests', [
         'url' => 'https://annuaire.exemple.test/camille',
