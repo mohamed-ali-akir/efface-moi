@@ -104,6 +104,12 @@ export interface Organization {
   privacy_form_url: string | null
   dpo_name: string | null
   verified: boolean
+  /** Date de vérification du contact par un admin (ou par l'import CSV). */
+  verified_at?: string | null
+  /** Page officielle où le contact a été relevé. */
+  contact_source_url?: string | null
+  /** Vérifié depuis plus de 12 mois (réglable) : à revérifier. */
+  needs_reverification?: boolean
   user_created: boolean
   /** false : adresse saisie par un autre utilisateur et non vérifiée, l'application n'y écrit pas seule. */
   gmail_allowed: boolean

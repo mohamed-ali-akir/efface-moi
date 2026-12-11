@@ -26,6 +26,10 @@ class OrganizationResource extends JsonResource
             'dpo_name' => $trusted ? $this->dpo_name : null,
             'contacts_hidden' => ! $trusted,
             'verified' => $this->isVerified(),
+            'verified_at' => $this->verified_at?->toIso8601String(),
+            'contact_source_url' => $trusted ? $this->contact_source_url : null,
+            // Vérifié il y a plus de 12 mois (réglable) : le contact a pu changer.
+            'needs_reverification' => $this->needsReverification(),
             // Ajouté par un utilisateur (et non par le seeder) : contacts à prendre avec prudence.
             'user_created' => $this->user_created,
             // false : adresse saisie par un autre utilisateur et non vérifiée, l'envoi Gmail est refusé

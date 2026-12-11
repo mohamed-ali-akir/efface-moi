@@ -215,6 +215,17 @@ Dossiers d'usagers et mandats (API seulement pour l'instant, sans écran dans le
 - `GET /api/beneficiaries/{id}/export` rend tout ce qui concerne l'usager (mandats et fichiers compris) ;
   `DELETE /api/beneficiaries/{id}` efface ses demandes, leur historique, ses recherches, ses mandats et leurs fichiers.
 
+Annuaire modéré (API seulement pour l'instant) :
+
+- un contact (e-mail ou formulaire DPO) saisi par un agent reste « en attente » : les autres agents ne le voient pas,
+  et aucune lettre ne part automatiquement vers lui, même pour l'agent qui l'a saisi ;
+- seul un admin le valide (`POST /api/admin/organizations/{id}/verify`, avec la page officielle où il l'a relevé) ou
+  le refuse (`/reject`) ; `GET /api/admin/organizations?status=pending|to_reverify|verified` liste les contacts ;
+- un contact vérifié depuis plus de `ORGANIZATION_REVERIFY_MONTHS` mois (12 par défaut) est signalé « à revérifier » ;
+- `php artisan organizations:import contacts.csv` importe des contacts déjà vérifiés (en-tête
+  `name,domain,category,privacy_email,privacy_form_url,dpo_name,contact_source_url,verified_at`) ; une ligne sans
+  page source ou sans date de vérification est rejetée.
+
 Envoi par le serveur SMTP de la structure (`MAIL_SENDER=smtp`, Gmail devient inutile) :
 
 - réglages `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` ; chaque lettre part de

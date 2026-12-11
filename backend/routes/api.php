@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\Admin\OrganizationModerationController;
 use App\Http\Controllers\Api\Admin\SecurityEventController;
 use App\Http\Controllers\Api\Admin\TeamController;
 use App\Http\Controllers\Api\AuthController;
@@ -62,6 +63,11 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:authenticated'])->group(f
         Route::post('/users/{user}/deactivate', 'deactivate')->name('users.deactivate');
         Route::post('/users/{user}/reactivate', 'reactivate')->name('users.reactivate');
         Route::post('/invitations', 'invite')->name('invitations.store');
+    });
+    Route::prefix('/admin')->middleware(['verified', 'role:admin'])->name('admin.')->controller(OrganizationModerationController::class)->group(function () {
+        Route::get('/organizations', 'index')->name('organizations.index');
+        Route::post('/organizations/{organization}/verify', 'verify')->name('organizations.verify');
+        Route::post('/organizations/{organization}/reject', 'reject')->name('organizations.reject');
     });
     Route::prefix('/admin')->middleware(['verified', 'role:admin'])->name('admin.')->controller(SecurityEventController::class)->group(function () {
         Route::get('/security-events', 'index')->name('security-events.index');
