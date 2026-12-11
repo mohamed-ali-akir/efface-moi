@@ -31,7 +31,9 @@ class CheckDeadlinesCommand extends Command
         ErasureRequest::query()->pastDue()->with('user', 'organization')->lazyById()
             ->each(function (ErasureRequest $request) use (&$count) {
                 $request->transitionTo(RequestStatus::Overdue, [], ['due_at' => $request->due_at->toIso8601String()]);
-                $request->user->notify(new DeadlinePassed($request));
+                if ($request->user->isActive()) {
+                    $request->user->notify(new DeadlinePassed($request));
+                }
                 $count++;
             });
 
@@ -41,7 +43,9 @@ class CheckDeadlinesCommand extends Command
             ->with('user', 'organization')->lazyById()
             ->each(function (ErasureRequest $request) use (&$reminders) {
                 $request->recordEvent(EventType::ReceptionReminder);
-                $request->user->notify(new ReceptionDateMissing($request));
+                if ($request->user->isActive()) {
+                    $request->user->notify(new ReceptionDateMissing($request));
+                }
                 $reminders++;
             });
 

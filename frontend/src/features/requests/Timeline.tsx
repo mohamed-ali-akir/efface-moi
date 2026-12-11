@@ -40,6 +40,7 @@ export function Timeline({ events }: { events: RequestEvent[] }) {
             {event.type === 'send_failed' && (
               <p className="text-xs text-red-700">
                 {SEND_FAILURE_MESSAGES[String(event.payload.reason)] ?? SEND_FAILURE_MESSAGES.gmail_error}
+                {event.payload.reason === 'smtp_rejected' && typeof event.payload.smtp_code === 'number' && ` (code SMTP ${event.payload.smtp_code})`}
               </p>
             )}
             {note && <p className="mt-1 text-sm whitespace-pre-line text-slate-700">{note}</p>}

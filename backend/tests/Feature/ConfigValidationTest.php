@@ -2,6 +2,7 @@
 
 use App\Exceptions\InvalidConfigurationException;
 use App\Support\ConfigValidator;
+use Symfony\Component\Process\Process;
 
 /*
  * Validation de la configuration au démarrage en production. L'environnement est fourni par le test
@@ -80,8 +81,77 @@ it('[D4.b] le mode particulier (démo publique) n\'exige ni identité de structu
     expect(ConfigValidator::problems())->toBe([]);
 })->group('D4.b');
 
-it('[D4.b] le démarrage de l\'application appelle la validation (AppServiceProvider)', function () {
-    $source = (string) file_get_contents(app_path('Providers/AppServiceProvider.php'));
+/**
+ * Démarre l'application dans un AUTRE processus PHP, comme le ferait le serveur web (APP_RUNNING_IN_CONSOLE=false),
+ * avec l'environnement donné, et traite une requête GET. Rend [code HTTP, corps].
+ *
+ * @param  array<string, string>  $env
+ * @return array{0: int, 1: string}
+ */
+function bootHttp(string $uri, array $env): array
+{
+    $script = <<<'PHP'
+        require 'vendor/autoload.php';
+        $app = require 'bootstrap/app.php';
+        $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
+        $response = $kernel->handle(Illuminate\Http\Request::create($argv[1], 'GET', server: ['HTTP_ACCEPT' => 'application/json']));
+        echo $response->getStatusCode(), "\n", $response->getContent();
+        PHP;
 
-    expect($source)->toContain('ConfigValidator::guardBoot($this->app->isProduction(), $this->app->runningInConsole());');
+    $base = [
+        'APP_RUNNING_IN_CONSOLE' => 'false',
+        'APP_ENV' => 'production',
+        'APP_KEY' => 'base64:'.base64_encode(str_repeat('k', 32)),
+        'APP_URL' => 'https://efface-moi.asso-exemple.test',
+        'APP_DEBUG' => 'false',
+        'APP_MODE' => 'particulier',
+        'APP_DEMO' => 'false',
+        'MAIL_SENDER' => 'fake',
+        'DB_CONNECTION' => 'sqlite',
+        'DB_DATABASE' => ':memory:',
+        'CACHE_STORE' => 'array',
+        'SESSION_DRIVER' => 'array',
+        'QUEUE_CONNECTION' => 'sync',
+        'LOG_CHANNEL' => 'null',
+        // Pas de cache de configuration : le .env et les variables ci-dessus sont lus.
+        'APP_CONFIG_CACHE' => sys_get_temp_dir().'/absent-config-'.getmypid().'.php',
+    ];
+    $process = new Process([PHP_BINARY, '-r', $script, $uri], base_path(), array_merge($base, $env));
+    $process->run();
+    [$status, $body] = array_pad(explode("\n", $process->getOutput(), 2), 2, '');
+
+    return [(int) $status, $body.$process->getErrorOutput()];
+}
+
+it('[D4.b] démarrage réel en production : configuration valide servie, configuration incomplète refusée', function () {
+    // Témoin : configuration complète, la requête est servie.
+    [$status] = bootHttp('/api/meta', []);
+    expect($status)->toBe(200);
+
+    // APP_DEBUG=true en production : l'application refuse de servir (500), sans rien afficher de la configuration.
+    [$status, $body] = bootHttp('/api/meta', ['APP_DEBUG' => 'true']);
+    expect($status)->toBe(500)->and($body)->not->toContain('APP_KEY');
+
+    // Mode structure sans identité ni SMTP : refusée aussi.
+    [$status] = bootHttp('/api/meta', ['APP_MODE' => 'structure']);
+    expect($status)->toBe(500);
+
+    // Faute de frappe dans APP_MODE : refusée, au lieu d'ouvrir l'inscription publique en silence.
+    [$status] = bootHttp('/api/meta', ['APP_MODE' => 'struture']);
+    expect($status)->toBe(500);
+})->group('D4.b');
+
+it('[D4.b] APP_MODE inconnu ou vide refusé', function () {
+    foreach (['struture', '', 'production'] as $mode) {
+        config(['app.mode' => $mode]);
+        expect(implode(' ', ConfigValidator::problems()))->toContain('APP_MODE doit valoir');
+    }
+})->group('D4.b');
+
+it('[D4.b] APP_DEMO=true refusé en mode structure, et la démo n\'y existe pas', function () {
+    config(['app.demo' => true]);
+
+    expect(implode(' ', ConfigValidator::problems()))->toContain('APP_DEMO doit valoir false en mode structure')
+        ->and(fn () => ConfigValidator::guardBoot(production: true, console: false))->toThrow(InvalidConfigurationException::class);
+    $this->postJson('/api/demo')->assertNotFound();
 })->group('D4.b');

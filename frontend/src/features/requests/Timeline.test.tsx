@@ -20,6 +20,14 @@ describe('Historique : échecs d\'envoi', () => {
     expect(screen.getByText(/reconnectez Gmail/)).toBeInTheDocument()
   })
 
+  it('refus SMTP définitif : message et code SMTP affichés', () => {
+    const event = sendFailed('smtp_rejected')
+    event.payload.smtp_code = 550
+    render(<Timeline events={[event]} />)
+
+    expect(screen.getByText(/Envoi refusé définitivement/)).toHaveTextContent('(code SMTP 550)')
+  })
+
   it('raison inconnue : message d\'erreur Gmail générique', () => {
     render(<Timeline events={[sendFailed('autre')]} />)
 

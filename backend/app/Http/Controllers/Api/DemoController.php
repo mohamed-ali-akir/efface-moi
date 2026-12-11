@@ -20,7 +20,7 @@ class DemoController extends Controller
 {
     public function __invoke(Request $request): UserResource
     {
-        abort_unless((bool) config('app.demo'), 404);
+        abort_unless((bool) config('app.demo') && config('app.mode') !== 'structure', 404);
 
         $user = $this->demoUser() ?? $this->createDemoUser();
 

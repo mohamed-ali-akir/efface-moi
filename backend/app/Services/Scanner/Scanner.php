@@ -44,7 +44,9 @@ class Scanner
         // Recherche au nom d'un usager : seulement sous mandat en vigueur au moment de la recherche
         // (il a pu expirer ou être révoqué depuis la mise en file).
         $beneficiary = $scan->beneficiary;
-        if ($beneficiary !== null && ! $beneficiary->hasValidMandate()) {
+        // En mode structure, on ne cherche que pour un usager sous mandat : un scan « pour soi » resté en file
+        // (créé avant le passage en mode structure) échoue sans rien chercher.
+        if (($beneficiary === null && config('app.mode') === 'structure') || ($beneficiary !== null && ! $beneficiary->hasValidMandate())) {
             $scan->forceFill(['status' => ScanStatus::Failed, 'report' => ['mandate' => ['status' => 'failed', 'error' => 'MandateInvalid']], 'finished_at' => now()])->save();
 
             return;
