@@ -55,6 +55,7 @@ class Finding extends Model
             'source' => FindingSource::class,
             'status' => FindingStatus::class,
             // Titre, extrait et détails parlent de l'utilisateur : chiffrés en base.
+            'url' => 'encrypted',
             'title' => 'encrypted',
             'snippet' => 'encrypted',
             'meta' => 'encrypted:array',

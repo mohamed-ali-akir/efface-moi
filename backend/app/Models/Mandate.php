@@ -29,7 +29,7 @@ use Illuminate\Support\Str;
 #[Fillable(['signed_on', 'expires_on'])]
 class Mandate extends Model
 {
-    private const DISK = 'local';
+    public const DISK = 'local';
 
     protected function casts(): array
     {

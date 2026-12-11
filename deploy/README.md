@@ -130,6 +130,26 @@ La CI rejoue à chaque commit, dans un dossier temporaire : deux versions, migra
 composer ou des migrations, retour arrière, refus de la démo (`deploy/release/test-deploy.sh`). Le premier
 vrai déploiement attend l'hébergement de la structure.
 
+### Changer la clé de chiffrement (APP_KEY)
+
+Noms, lettres, historique, URL des demandes et des résultats, jetons Google et mandats sont chiffrés par
+`APP_KEY`. Pour la changer (fuite suspectée, départ d'un administrateur système) :
+
+```bash
+php artisan backup:run                      # 1. sauvegarde, avec l'ancienne clé
+php artisan key:generate --show             # 2. nouvelle clé, affichée
+# 3. dans le .env : APP_PREVIOUS_KEYS=<ancienne APP_KEY>  puis  APP_KEY=<nouvelle clé>
+php artisan config:cache
+php artisan security:reencrypt --dry-run    # 4. ce qui sera rechiffré
+php artisan security:reencrypt              # 5. tout est relu puis réécrit sous la nouvelle clé
+# 6. files d'attente vides (php artisan queue:monitor), puis retirer APP_PREVIOUS_KEYS du .env
+```
+
+Pendant l'opération, l'ancienne clé reste acceptée en lecture : le site continue de fonctionner. La commande
+est rejouable (ce qui est déjà sous la nouvelle clé est laissé) et échoue, sans rien abîmer, si une valeur
+n'est lisible avec aucune des clés. Les sauvegardes faites avant la rotation se restaurent avec l'ancienne
+`APP_KEY`.
+
 ### Sauvegardes
 
 ```bash

@@ -15,6 +15,7 @@ cd "$(dirname "$0")/.."
 
 ENCRYPT=database/migrations/2026_11_29_000003_encrypt_existing_personal_data.php
 WIDEN=database/migrations/2026_11_29_000002_widen_columns_for_encryption.php
+URLS=database/migrations/2026_12_11_000005_encrypt_urls.php
 
 # Exécute un bout de PHP dans l'application ; le script s'arrête si la vérification échoue.
 check() {
@@ -38,8 +39,19 @@ check "avant : la lettre est chiffrée en base, lisible par l'application" '
     echo (! str_contains($raw, "Camille") && str_contains($model->body, "Camille")) ? "OK" : "ECHEC";
 '
 
-echo "→ Retour en arrière des deux migrations de chiffrement"
-php artisan migrate:rollback --force --path="$ENCRYPT" --path="$WIDEN"
+check "avant : URL des demandes chiffrées, empreinte remplie" '
+    $raw = DB::table("erasure_requests")->orderBy("id")->first();
+    $model = App\Models\ErasureRequest::orderBy("id")->first();
+    echo (! str_starts_with($raw->url, "http") && str_starts_with($model->url, "http") && strlen((string) $raw->url_hash) === 64) ? "OK" : "ECHEC";
+'
+
+echo "→ Retour en arrière des trois migrations de chiffrement (URL, données, largeur des colonnes)"
+php artisan migrate:rollback --force --path="$URLS" --path="$ENCRYPT" --path="$WIDEN"
+
+check "après le retour en arrière : URL en clair, plus d empreinte" '
+    $urls = DB::table("erasure_requests")->pluck("url");
+    echo ($urls->isNotEmpty() && $urls->every(fn ($u) => str_starts_with($u, "http")) && ! Schema::hasColumn("erasure_requests", "url_hash")) ? "OK" : "ECHEC";
+'
 
 check "après le retour en arrière : nom, lettre et historique de nouveau en clair" '
     $name = DB::table("users")->where("email", config("app.demo_email"))->value("name");
@@ -59,6 +71,12 @@ check "après la migration : de nouveau chiffré, et rien n a été perdu" '
     $letters = $requests->every(fn ($r) => str_contains($r->body, "Camille") && $r->subject !== "");
     $notes = $requests->flatMap->events->contains(fn ($e) => ($e->payload["note"] ?? null) === "Fiche supprimée, confirmé par e-mail.");
     echo (! str_contains($raw, "Camille") && $user->name === "Camille Démo" && $requests->count() === 5 && $letters && $notes) ? "OK" : "ECHEC";
+'
+
+check "après la migration : URL de nouveau chiffrées, lisibles par l application" '
+    $requests = App\Models\ErasureRequest::all();
+    $raw = DB::table("erasure_requests")->pluck("url");
+    echo ($requests->every(fn ($r) => str_starts_with($r->url, "http")) && $raw->every(fn ($u) => ! str_starts_with($u, "http"))) ? "OK" : "ECHEC";
 '
 
 echo "✓ Migrations de chiffrement réversibles"
