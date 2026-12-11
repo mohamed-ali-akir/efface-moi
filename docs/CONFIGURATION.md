@@ -54,8 +54,11 @@ En résumé :
 - `TRUSTED_PROXIES` : vide si Nginx reçoit directement les visiteurs (cas du guide). Derrière un proxy ou un
   répartiteur de charge, y mettre ses seules adresses, sinon les limiteurs voient toutes les requêtes venir d'une IP.
 - `php artisan migrate --force` puis `php artisan db:seed --class=OrganizationSeeder --force`.
-- Worker permanent (systemd ou Supervisor) : `php artisan queue:work --tries=3 --timeout=650` (un scan peut durer
-  jusqu'à 10 minutes ; `DB_QUEUE_RETRY_AFTER=700` doit rester supérieur à ce délai, un test le vérifie).
+- Deux workers permanents (systemd ou services alwaysdata, voir `deploy/`) :
+  `php artisan queue:work --queue=mail,default --tries=3 --timeout=120` (lettres, e-mails du compte, alertes) et
+  `php artisan queue:work --queue=scans --tries=3 --timeout=650` (un scan peut durer jusqu'à 10 minutes ;
+  `DB_QUEUE_RETRY_AFTER=700` doit rester supérieur à ce délai, un test le vérifie). Un worker lancé sans `--queue`
+  ne lit que la file `default` : aucune lettre ne partirait.
 - Recherche web : `SEARCH_PROVIDER=searxng` et `SEARXNG_URL` (voir « Configurer la recherche web du scanner » ci-dessus). Sans cela, le scanner n'utilise que le registre des entreprises.
 - Cron : `* * * * * cd /var/www/rgpd-app/backend && php artisan schedule:run >> /dev/null 2>&1`.
 - Front : `cd frontend && npm ci && npm run build` (Nginx sert `frontend/dist`).

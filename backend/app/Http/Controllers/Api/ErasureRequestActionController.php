@@ -160,6 +160,8 @@ class ErasureRequestActionController extends Controller
         // Lecture d'une page extérieure par le serveur : réservée, comme l'envoi et le scanner, aux comptes vérifiés.
         abort_unless($request->user()?->hasVerifiedEmail() === true, 403, 'Vérifiez votre adresse e-mail avant de lancer une vérification.');
         abort_unless($erasureRequest->canBeVerified(), 409, 'Seul un effacement accepté peut être vérifié.');
+        $refusal = $erasureRequest->verificationRefusal();
+        abort_if($refusal !== null, 409, (string) $refusal);
 
         $key = 'verify-erasure:'.$erasureRequest->id;
         abort_if(RateLimiter::tooManyAttempts($key, 1), 429, 'Une vérification a déjà été lancée récemment. Réessayez plus tard.');

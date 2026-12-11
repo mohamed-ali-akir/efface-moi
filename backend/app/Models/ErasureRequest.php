@@ -154,6 +154,22 @@ class ErasureRequest extends Model
             : 'Aucun mandat en vigueur pour cet usager (absent, expiré ou révoqué) : envoi refusé.';
     }
 
+    /**
+     * Raison de refuser une vérification d'effacement (lecture de la page par le serveur), ou null si elle est
+     * permise : l'agent doit être actif et, en mode structure, l'usager sous mandat en vigueur. Une recherche au
+     * nom d'un usager sans mandat traite ses données sans base légale, même pour constater un effacement.
+     */
+    public function verificationRefusal(): ?string
+    {
+        if (! $this->user->isActive()) {
+            return 'Le compte de l\'agent qui suit cette demande est désactivé : vérification suspendue.';
+        }
+
+        return $this->mandateRefusal() === null
+            ? null
+            : 'Aucun mandat en vigueur pour cet usager (absent, expiré ou révoqué) : vérification refusée.';
+    }
+
     /** @return BelongsTo<Organization, $this> */
     public function organization(): BelongsTo
     {

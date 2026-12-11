@@ -13,26 +13,30 @@ use Throwable;
 /**
  * Prévient les admins opérationnels d'une panne : e-mail (file « mail »), et webhook si MONITORING_WEBHOOK_URL
  * est renseignée. Le contexte ne contient jamais de donnée personnelle : noms de jobs, de sources, de classes.
+ * En démo (APP_DEMO=true), rien ne sort : ni e-mail (bloqué par AppServiceProvider) ni webhook.
  */
 class AdminAlerter
 {
     /**
      * @param  string  $type  identifiant stable de l'alerte (« job_failed », « scanner_source_down »…)
      * @param  array<string, scalar>  $context
+     * @param  Notification|null  $mail  null : webhook seulement (l'e-mail aux admins est justement ce qui a échoué)
      * @param  string|null  $dedupKey  même clé = une seule alerte par délai monitoring.alert_cooldown_minutes
      * @return bool false si l'alerte a été retenue (déjà envoyée récemment)
      */
-    public function alert(string $type, array $context, Notification $mail, ?string $dedupKey = null): bool
+    public function alert(string $type, array $context, ?Notification $mail, ?string $dedupKey = null): bool
     {
         if ($dedupKey !== null
             && ! Cache::add('alert:'.$type.':'.$dedupKey, true, now()->addMinutes((int) config('monitoring.alert_cooldown_minutes')))) {
             return false;
         }
 
-        Notifier::send(User::operationalAdmins()->get(), $mail);
+        if ($mail !== null) {
+            Notifier::send(User::operationalAdmins()->get(), $mail);
+        }
 
         $url = config('monitoring.webhook_url');
-        if (is_string($url) && $url !== '') {
+        if (is_string($url) && $url !== '' && ! config('app.demo')) {
             try {
                 Http::timeout(5)->post($url, [
                     'app' => config('app.name'),

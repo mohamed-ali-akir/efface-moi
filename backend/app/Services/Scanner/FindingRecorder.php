@@ -12,7 +12,8 @@ use Illuminate\Database\UniqueConstraintViolationException;
 
 /**
  * Enregistre les résultats d'un scan sans doublon : une page déjà connue est mise à jour
- * (vue à nouveau, données détectées complétées), jamais recréée. La décision de l'utilisateur
+ * (vue à nouveau, données détectées complétées), jamais recréée. « Déjà connue » s'entend pour la même personne
+ * recherchée : une page qui cite deux usagers d'un même agent donne deux résultats distincts. La décision de l'utilisateur
  * ("pas moi", "ignorer") n'est jamais remise en question par un nouveau scan.
  */
 class FindingRecorder
@@ -38,7 +39,8 @@ class FindingRecorder
 
     private function recordOne(User $user, Scan $scan, string $hash, Candidate $candidate): bool
     {
-        $finding = $user->findings()->where('url_hash', $hash)->first();
+        $subject = self::subjectOf($scan);
+        $finding = $user->findings()->where('subject', $subject)->where('url_hash', $hash)->first();
 
         if ($finding === null) {
             try {
@@ -47,7 +49,7 @@ class FindingRecorder
                 return true;
             } catch (UniqueConstraintViolationException) {
                 // Course rare (deux scans simultanés) : l'autre a créé la ligne entre-temps, on la met à jour.
-                $finding = $user->findings()->where('url_hash', $hash)->firstOrFail();
+                $finding = $user->findings()->where('subject', $subject)->where('url_hash', $hash)->firstOrFail();
             }
         }
 
@@ -75,6 +77,8 @@ class FindingRecorder
             'last_seen_at' => now(),
         ]);
         $finding->user_id = $user->id;
+        $finding->beneficiary_id = $scan->beneficiary_id;
+        $finding->subject = self::subjectOf($scan);
         $finding->scan_id = $scan->id;
         $finding->save();
     }
@@ -97,6 +101,12 @@ class FindingRecorder
         }
 
         $finding->save();
+    }
+
+    /** Personne recherchée : l'utilisateur lui-même (« self ») ou l'usager du scan (« b:<id> »). */
+    public static function subjectOf(Scan $scan): string
+    {
+        return $scan->beneficiary_id === null ? 'self' : 'b:'.$scan->beneficiary_id;
     }
 
     /**

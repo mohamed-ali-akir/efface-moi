@@ -19,8 +19,12 @@ class VerifyErasuresCommand extends Command
     public function handle(): int
     {
         $count = 0;
-        ErasureRequest::query()->dueForVerification()->select('id')->lazyById()
+        // Agent désactivé ou usager sans mandat en vigueur : rien n'est mis en file (le job revérifie de toute façon).
+        ErasureRequest::query()->dueForVerification()->with(['user', 'beneficiary'])->lazyById()
             ->each(function (ErasureRequest $request) use (&$count) {
+                if ($request->verificationRefusal() !== null) {
+                    return;
+                }
                 VerifyErasureJob::dispatch($request);
                 $count++;
             });

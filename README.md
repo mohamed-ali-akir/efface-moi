@@ -58,7 +58,7 @@ navigateur ──► Nginx (un seul domaine)
                 ├── /              → build React (frontend/dist)
                 └── /api, /sanctum → Laravel (backend/public/index.php)
                                        ├── contrôleurs → services métier → modèles Eloquent → MySQL
-                                       └── jobs (envoi Gmail, scan, vérification) → table "jobs" ← worker (queue:work)
+                                       └── jobs (files mail, scans, default) → table "jobs" ← workers (queue:work)
 cron (chaque minute) → schedule:run → requests:check-deadlines (8 h), requests:verify-erasures (9 h),
                                       scans:run-scheduled (10 h), model:prune, demo:reset (chaque heure, démo seulement)
 ```
@@ -91,8 +91,9 @@ php artisan key:generate
 php artisan migrate --seed      # crée database/database.sqlite + organismes + compte de démo
 php artisan serve               # http://127.0.0.1:8000
 
-# Dans un 2e terminal : le worker qui exécute les envois Gmail, les scans et les vérifications
-cd backend; php artisan queue:work --timeout=650
+# Dans un 2e terminal : le worker de toutes les files (envois et e-mails sur « mail », scans et vérifications
+# sur « scans », le reste sur « default ») ; en production, deux workers séparés (deploy/README.md)
+cd backend; php artisan queue:work --queue=mail,scans,default --timeout=650
 
 # Dans un 3e terminal : le front
 cd frontend
@@ -233,7 +234,10 @@ Envoi par le serveur SMTP de la structure (`MAIL_SENDER=smtp`, Gmail devient inu
   `MAIL_FROM_ADDRESS` au nom de `STRUCTURE_NAME`, avec `MAIL_REPLY_TO` s'il est renseigné et, si
   `MAIL_COPY_AGENT=true`, une copie à l'agent qui l'envoie ;
 - le `Message-ID` de chaque lettre est gardé dans l'historique de la demande ;
-- un refus du serveur est retenté deux fois (après 1 puis 5 minutes), puis l'historique affiche « Envoi échoué » ;
+- un refus définitif du serveur (code SMTP 5xx : adresse inexistante, message refusé) n'est pas retenté :
+  l'historique affiche tout de suite « Envoi refusé définitivement », avec le seul code SMTP ;
+- une erreur temporaire (code 4xx, serveur muet) est retentée deux fois (après 1 puis 5 minutes), puis
+  l'historique affiche « Envoi échoué » ;
 - quotas quotidiens (demandes et relances) : `DAILY_SEND_LIMIT` par agent (10 par défaut) et
   `DAILY_SEND_LIMIT_INSTANCE` pour toute la structure (0 = aucun plafond).
 
