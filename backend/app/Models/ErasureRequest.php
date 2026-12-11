@@ -12,6 +12,7 @@ use App\Enums\RequestStatus;
 use App\Enums\SendMethod;
 use App\Enums\VerificationStatus;
 use App\Exceptions\InvalidTransitionException;
+use App\Services\Web\UrlNormalizer;
 use Database\Factories\ErasureRequestFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,6 +39,7 @@ use LogicException;
  * @property RequestKind $kind
  * @property string|null $details
  * @property string $url
+ * @property string|null $url_hash
  * @property Collection<int, DataType> $data_types
  * @property Collection<int, LegalGround> $legal_grounds
  * @property Channel $channel
@@ -90,6 +92,9 @@ class ErasureRequest extends Model
             'data_types' => AsEnumCollection::of(DataType::class),
             'legal_grounds' => AsEnumCollection::of(LegalGround::class),
             'kind' => RequestKind::class,
+            // L'adresse de la page dit souvent qui est la personne (profil, annonce) : chiffrée, empreinte
+            // url_hash (sha256 de l'URL normalisée) gardée en clair pour retrouver les doublons.
+            'url' => 'encrypted',
             'details' => 'encrypted',
             // La lettre contient le nom, l'adresse et le téléphone de l'utilisateur : chiffrée en base.
             'subject' => 'encrypted',
@@ -112,6 +117,12 @@ class ErasureRequest extends Model
 
     protected static function booted(): void
     {
+        static::saving(function (ErasureRequest $request) {
+            if ($request->isDirty('url') || $request->url_hash === null) {
+                $request->url_hash = app(UrlNormalizer::class)->hash((string) $request->url);
+            }
+        });
+
         // Garde-fou : toute modification du statut hors de transitionTo() est un bug.
         static::updating(function (ErasureRequest $request) {
             if ($request->isDirty('status') && ! $request->transitioning) {
