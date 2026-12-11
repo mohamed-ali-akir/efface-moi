@@ -9,6 +9,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -67,6 +68,17 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isActive(): bool
     {
         return $this->deactivated_at === null;
+    }
+
+    /**
+     * Admins qui peuvent réellement administrer : actifs ET adresse vérifiée (les routes /api/admin exigent
+     * « verified »). Un admin non vérifié ne compte donc pas pour la règle « au moins un admin actif ».
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeOperationalAdmins(Builder $query): void
+    {
+        $query->where('role', UserRole::Admin)->whereNull('deactivated_at')->whereNotNull('email_verified_at');
     }
 
     /** @return HasOne<Profile, $this> */

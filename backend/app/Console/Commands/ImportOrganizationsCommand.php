@@ -50,7 +50,14 @@ class ImportOrganizationsCommand extends Command
             if ($row === [null]) {
                 continue;
             }
-            $values = array_map(fn ($v) => ($v = trim((string) $v)) === '' ? null : $v, array_combine($header, array_pad($row, count($header), null)));
+            // Virgule non protégée par des guillemets, colonne oubliée : la ligne serait lue décalée.
+            if (count($row) !== count($header)) {
+                $rejected++;
+                $this->warn("Ligne {$line} rejetée : ".count($row).' colonnes au lieu de '.count($header).' (une valeur contenant une virgule doit être entre guillemets).');
+
+                continue;
+            }
+            $values = array_map(fn ($v) => ($v = trim((string) $v)) === '' ? null : $v, array_combine($header, $row));
 
             $validator = Validator::make($values, [
                 'name' => ['required', 'string', 'max:255'],

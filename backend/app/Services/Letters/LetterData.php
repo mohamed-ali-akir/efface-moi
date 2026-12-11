@@ -67,8 +67,9 @@ final readonly class LetterData
         return new self(
             firstName: $holder->first_name,
             lastName: $holder->last_name,
-            // Adresse d'envoi (et de réponse) : celle de l'agent, Gmail si connecté, sinon celle du compte.
-            email: $user->googleAccount->email ?? $user->email,
+            // Adresse de réponse citée dans la lettre. Par le SMTP de l'instance : celle de la structure (jamais l'adresse
+            // personnelle de l'agent). Sinon celle de l'expéditeur : Gmail si connecté, sinon celle du compte.
+            email: self::replyAddress($user),
             postalAddress: $holder->postal_address,
             phone: $holder->phone,
             organizationName: $organization->name,
@@ -84,6 +85,17 @@ final readonly class LetterData
             identityBlock: $identityBlock,
             mandate: $mandate !== null ? MandateInfo::from($user, $mandate) : null,
         );
+    }
+
+    private static function replyAddress(User $user): string
+    {
+        if (config('services.mail_sender') === 'smtp' && ! config('app.demo')) {
+            $replyTo = config('services.smtp_sender.reply_to');
+
+            return is_string($replyTo) && $replyTo !== '' ? $replyTo : (string) config('mail.from.address');
+        }
+
+        return $user->googleAccount->email ?? $user->email;
     }
 
     public static function fromRequest(ErasureRequest $request, ?CarbonImmutable $date = null): self

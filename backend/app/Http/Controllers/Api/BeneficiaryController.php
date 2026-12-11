@@ -16,13 +16,15 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
 /**
- * Dossiers d'usagers (mode structure) : chaque agent ne voit que les siens (BeneficiaryPolicy).
+ * Dossiers d'usagers (mode structure) : un agent voit et modifie les siens, un admin voit tous (BeneficiaryPolicy).
  */
 class BeneficiaryController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        $beneficiaries = $request->user()->beneficiaries()->with('mandates')->latest('id')->get();
+        // Un admin voit tous les dossiers de l'instance ; un agent, les siens.
+        $query = $request->user()->isAdmin() ? Beneficiary::query() : $request->user()->beneficiaries();
+        $beneficiaries = $query->with('mandates')->latest('id')->get();
 
         return BeneficiaryResource::collection($beneficiaries);
     }

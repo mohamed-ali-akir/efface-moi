@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DeleteAccountRequest;
 use App\Http\Resources\ErasureRequestResource;
@@ -78,7 +77,7 @@ class AccountController extends Controller
         // L'instance garde toujours au moins un admin actif : le dernier doit d'abord en nommer un autre.
         abort_if(
             $user->isAdmin() && $user->isActive()
-                && ! User::where('role', UserRole::Admin)->whereNull('deactivated_at')->whereKeyNot($user->id)->exists(),
+                && ! User::operationalAdmins()->whereKeyNot($user->id)->exists(),
             409,
             'Vous êtes le dernier administrateur actif : nommez-en un autre avant de supprimer votre compte.',
         );

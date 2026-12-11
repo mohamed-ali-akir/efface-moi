@@ -125,7 +125,9 @@ class Organization extends Model
      */
     public function contactsTrustedBy(?User $user): bool
     {
-        return ! $this->user_created || $this->isVerified() || ($user !== null && $this->created_by === $user->id);
+        // Un admin voit les coordonnées en attente : c'est lui qui doit les contrôler avant de les valider.
+        return ! $this->user_created || $this->isVerified()
+            || ($user !== null && ($this->created_by === $user->id || $user->isAdmin()));
     }
 
     /**

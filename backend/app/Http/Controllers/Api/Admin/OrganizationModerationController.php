@@ -48,7 +48,16 @@ class OrganizationModerationController extends Controller
             'contact_source_url' => ['required', 'url:https,http', 'max:2048'],
         ]);
 
-        $organization->forceFill($data + ['verified_at' => now(), 'verified_by' => $request->user()->id])->save();
+        // Le contact validé remplace entièrement celui en attente : un champ absent de la validation est effacé
+        // (sinon l'e-mail saisi par l'agent, jamais contrôlé, deviendrait « vérifié » avec le formulaire).
+        $organization->forceFill([
+            'privacy_email' => $data['privacy_email'] ?? null,
+            'privacy_form_url' => $data['privacy_form_url'] ?? null,
+            'dpo_name' => $data['dpo_name'] ?? null,
+            'contact_source_url' => $data['contact_source_url'],
+            'verified_at' => now(),
+            'verified_by' => $request->user()->id,
+        ])->save();
         $this->log->record(SecurityLog::CONTACT_VERIFIED, $request->user(), $organization);
 
         return new OrganizationResource($organization);

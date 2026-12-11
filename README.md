@@ -202,7 +202,8 @@ Pour une association ou un cabinet, `APP_MODE=structure` ferme l'inscription pub
 Dossiers d'usagers et mandats (API seulement pour l'instant, sans écran dans le front) :
 
 - l'agent crée le dossier de la personne qu'il aide (`POST /api/beneficiaries`) : identité et coordonnées chiffrées
-  en base, distinctes de son propre profil ; chaque agent ne voit que ses dossiers ;
+  en base, distinctes de son propre profil ; chaque agent ne voit et ne modifie que ses dossiers ; un admin les voit
+  tous (consultation, export, mandat), sans pouvoir les modifier, et chaque consultation de mandat est journalisée ;
 - il téléverse le mandat signé (`POST /api/beneficiaries/{id}/mandates` : PDF, date de signature, date de fin).
   Le fichier est chiffré avant d'être écrit sur le disque ; le mandat peut être révoqué ;
 - sans mandat en vigueur (absent, expiré ou révoqué), rien ne part : ni brouillon au nom de l'usager, ni envoi Gmail,
@@ -286,11 +287,10 @@ guidées pour les réseaux sociaux…) sont dans [docs/CHOIX-TECHNIQUES.md](docs
 
 ## Limites connues
 
-- Les organismes ajoutés par un utilisateur sont visibles par tous et ne sont pas modérés. Trois garde-fous : ils sont
-  signalés « Ajouté par un utilisateur » ; ils ne valent que pour leur domaine exact, jamais pour ses sous-domaines ;
-  et l'application n'envoie pas seule une lettre vers une adresse saisie par un autre utilisateur tant qu'elle n'est
-  pas vérifiée (l'envoi reste manuel, après contrôle de l'adresse sur le site). Une modération resterait nécessaire à
-  plus grande échelle.
+- Mode particulier : un organisme ajouté par un utilisateur est visible par tous, mais ses coordonnées restent
+  masquées aux autres tant qu'elles ne sont pas vérifiées, il ne vaut que pour son domaine exact, et l'application
+  n'envoie pas seule une lettre vers une adresse saisie par un autre utilisateur. La modération par un admin
+  (validation avec la page source) existe dans les deux modes, mais son écran n'est pas encore dans le front.
 - Le scanner ne voit que ce que le registre des entreprises et SearXNG indexent : un résultat absent ne prouve pas que
   les données ne sont publiées nulle part. Les homonymes restent possibles, d'où la confirmation manuelle.
 - La vérification de l'effacement compare le texte de la page : une donnée affichée en image ou chargée en JavaScript

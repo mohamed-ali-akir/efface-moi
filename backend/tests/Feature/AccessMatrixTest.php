@@ -9,16 +9,16 @@ use App\Models\Mandate;
 use App\Models\Organization;
 use App\Models\Scan;
 use App\Models\User;
+use App\Services\SecurityLog;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
 /*
  * Matrice d'accès (mode structure) : pour chaque ressource et chaque acteur, le code HTTP attendu.
  *
- * Acteurs : l'agent auteur, un autre agent, un admin (qui n'est pas l'auteur : il gère l'équipe, pas
- * les dossiers des usagers), un agent désactivé (même auteur), un agent dont l'adresse n'est pas
- * vérifiée, et un visiteur non connecté.
- * Le journal de sécurité n'existe pas encore (critère C3) : il rejoindra cette matrice avec lui.
+ * Acteurs : l'agent auteur, un autre agent, un admin (il voit tous les dossiers d'usagers de l'instance mais ne les
+ * modifie pas, et ne voit pas le travail des agents : demandes, recherches, résultats), l'auteur une fois désactivé,
+ * l'auteur dont l'adresse n'est plus vérifiée, et un visiteur non connecté.
  */
 
 beforeEach(function () {
@@ -27,9 +27,10 @@ beforeEach(function () {
 });
 
 /**
- * Jeu de données : un auteur et une ressource de chaque sorte lui appartenant.
+ * Jeu de données : un auteur et une ressource de chaque sorte lui appartenant, plus un organisme dont il a saisi
+ * le contact (en attente de vérification) et une ligne du journal de sécurité.
  *
- * @return array{author: User, beneficiary: Beneficiary, mandate: Mandate, request: ErasureRequest, scan: Scan, finding: Finding}
+ * @return array{author: User, beneficiary: Beneficiary, mandate: Mandate, request: ErasureRequest, scan: Scan, finding: Finding, organization: Organization}
  */
 function matrixWorld(): array
 {
@@ -56,8 +57,11 @@ function matrixWorld(): array
         'first_seen_at' => now(),
         'last_seen_at' => now(),
     ]);
+    $organization = new Organization(['name' => 'Annuaire ajouté', 'domain' => 'annuaire-ajoute.test', 'category' => 'directory', 'privacy_email' => 'dpo@annuaire-ajoute.test']);
+    $organization->forceFill(['created_by' => $author->id, 'user_created' => true])->save();
+    app(SecurityLog::class)->record(SecurityLog::LOGIN, $author);
 
-    return compact('author', 'beneficiary', 'mandate', 'request', 'scan', 'finding');
+    return compact('author', 'beneficiary', 'mandate', 'request', 'scan', 'finding', 'organization');
 }
 
 /** Acteur appelant, créé à partir de l'auteur. Null = visiteur non connecté. */
@@ -73,36 +77,44 @@ function matrixActor(string $actor, User $author): ?User
     };
 }
 
+const MATRIX_ACTORS = ['auteur', 'autre agent', 'admin', 'agent désactivé', 'agent non vérifié', 'invité'];
+
 /*
- * [ressource et action, méthode, URI (gabarit), corps, code attendu pour l'auteur]
- * Les autres acteurs ont un code fixe : autre agent et admin 403, désactivé 403, non vérifié 403, invité 401.
+ * [méthode, URI (gabarit), corps, codes attendus dans l'ordre de MATRIX_ACTORS :
+ *  auteur, autre agent, admin, agent désactivé, agent non vérifié, invité]
  */
-dataset('ressources', [
-    'usager : lire' => ['GET', '/api/beneficiaries/{beneficiary}', [], 200],
-    'usager : modifier' => ['PATCH', '/api/beneficiaries/{beneficiary}', ['phone' => '06 00 00 00 00'], 200],
-    'usager : exporter' => ['GET', '/api/beneficiaries/{beneficiary}/export', [], 200],
-    'usager : effacer' => ['DELETE', '/api/beneficiaries/{beneficiary}', [], 204],
-    'mandat : téléverser' => ['POST', '/api/beneficiaries/{beneficiary}/mandates', [], 422],
-    'mandat : consulter' => ['GET', '/api/beneficiaries/{beneficiary}/mandates/{mandate}', [], 200],
-    'mandat : révoquer' => ['POST', '/api/beneficiaries/{beneficiary}/mandates/{mandate}/revoke', [], 200],
-    'demande : lire' => ['GET', '/api/requests/{request}', [], 200],
-    'demande : modifier' => ['PATCH', '/api/requests/{request}', ['url' => 'https://annuaire.exemple.test/autre'], 200],
-    'demande : marquer envoyée' => ['POST', '/api/requests/{request}/mark-sent', ['send_method' => 'email'], 200],
-    'demande : supprimer' => ['DELETE', '/api/requests/{request}', [], 204],
-    'recherche : lire' => ['GET', '/api/scans/{scan}', [], 200],
-    'résultat : classer' => ['PATCH', '/api/findings/{finding}', ['status' => 'ignored'], 200],
-]);
+const MATRIX = [
+    'usager : lire' => ['GET', '/api/beneficiaries/{beneficiary}', [], [200, 403, 200, 403, 403, 401]],
+    'usager : lister' => ['GET', '/api/beneficiaries', [], [200, 200, 200, 403, 403, 401]],
+    'usager : modifier' => ['PATCH', '/api/beneficiaries/{beneficiary}', ['phone' => '06 00 00 00 00'], [200, 403, 403, 403, 403, 401]],
+    'usager : exporter' => ['GET', '/api/beneficiaries/{beneficiary}/export', [], [200, 403, 200, 403, 403, 401]],
+    'usager : effacer' => ['DELETE', '/api/beneficiaries/{beneficiary}', [], [204, 403, 403, 403, 403, 401]],
+    'mandat : téléverser' => ['POST', '/api/beneficiaries/{beneficiary}/mandates', [], [422, 403, 403, 403, 403, 401]],
+    'mandat : consulter' => ['GET', '/api/beneficiaries/{beneficiary}/mandates/{mandate}', [], [200, 403, 200, 403, 403, 401]],
+    'mandat : révoquer' => ['POST', '/api/beneficiaries/{beneficiary}/mandates/{mandate}/revoke', [], [200, 403, 403, 403, 403, 401]],
+    'demande : lire' => ['GET', '/api/requests/{request}', [], [200, 403, 403, 403, 403, 401]],
+    'demande : modifier' => ['PATCH', '/api/requests/{request}', ['url' => 'https://annuaire.exemple.test/autre'], [200, 403, 403, 403, 403, 401]],
+    'demande : marquer envoyée' => ['POST', '/api/requests/{request}/mark-sent', ['send_method' => 'email'], [200, 403, 403, 403, 403, 401]],
+    'demande : supprimer' => ['DELETE', '/api/requests/{request}', [], [204, 403, 403, 403, 403, 401]],
+    'recherche : lire' => ['GET', '/api/scans/{scan}', [], [200, 403, 403, 403, 403, 401]],
+    'résultat : classer' => ['PATCH', '/api/findings/{finding}', ['status' => 'ignored'], [200, 403, 403, 403, 403, 401]],
+    'organisme en attente : lister' => ['GET', '/api/organizations?search=Annuaire', [], [200, 200, 200, 403, 403, 401]],
+    'organisme en attente : liste de modération' => ['GET', '/api/admin/organizations?status=pending', [], [403, 403, 200, 403, 403, 401]],
+    'organisme en attente : valider' => ['POST', '/api/admin/organizations/{organization}/verify', ['privacy_email' => 'dpo@annuaire-ajoute.test', 'contact_source_url' => 'https://annuaire-ajoute.test/rgpd'], [403, 403, 200, 403, 403, 401]],
+    'organisme en attente : refuser' => ['POST', '/api/admin/organizations/{organization}/reject', [], [403, 403, 200, 403, 403, 401]],
+    'journal : consulter' => ['GET', '/api/admin/security-events', [], [403, 403, 200, 403, 403, 401]],
+    'journal : exporter' => ['GET', '/api/admin/security-events/export', [], [403, 403, 200, 403, 403, 401]],
+];
 
-dataset('acteurs', [
-    'auteur' => ['auteur', null],
-    'autre agent' => ['autre agent', 403],
-    'admin' => ['admin', 403],
-    'agent désactivé' => ['agent désactivé', 403],
-    'agent non vérifié' => ['agent non vérifié', 403],
-    'invité' => ['invité', 401],
-]);
+dataset('matrice', function () {
+    foreach (MATRIX as $action => [$method, $template, $body, $codes]) {
+        foreach (MATRIX_ACTORS as $i => $actor) {
+            yield "{$action} / {$actor}" => [$method, $template, $body, $actor, $codes[$i]];
+        }
+    }
+});
 
-it('[C2.a] répond le code attendu pour chaque ressource et chaque acteur', function (string $method, string $template, array $body, int $authorStatus, string $actor, ?int $expected) {
+it('[C2.a] répond le code attendu pour chaque ressource et chaque acteur', function (string $method, string $template, array $body, string $actor, int $expected) {
     $world = matrixWorld();
     $uri = strtr($template, [
         '{beneficiary}' => $world['beneficiary']->id,
@@ -110,35 +122,36 @@ it('[C2.a] répond le code attendu pour chaque ressource et chaque acteur', func
         '{request}' => $world['request']->id,
         '{scan}' => $world['scan']->id,
         '{finding}' => $world['finding']->id,
+        '{organization}' => $world['organization']->id,
     ]);
     $user = matrixActor($actor, $world['author']);
 
     $client = $user === null ? $this : $this->actingAs($user);
     $response = $client->json($method, $uri, $body);
 
-    expect($response->status())->toBe($expected ?? $authorStatus, "{$actor} → {$method} {$template}");
-})->with('ressources')->with('acteurs')->group('C2.a');
+    expect($response->getStatusCode())->toBe($expected, "{$actor} → {$method} {$template}");
+})->with('matrice')->group('C2.a');
 
-it('[C2.a] masque à un autre agent les coordonnées d\'un organisme en attente de vérification', function () {
-    $author = User::factory()->create(['email_verified_at' => now()]);
-    $other = User::factory()->create(['email_verified_at' => now()]);
-    Organization::factory()->create([
-        'name' => 'Annuaire ajouté',
-        'domain' => 'annuaire-ajoute.test',
-        'privacy_email' => 'dpo@annuaire-ajoute.test',
-        'created_by' => $author->id,
-        'user_created' => true,
-        'verified_at' => null,
-    ]);
+it('[C2.a] montre les coordonnées d\'un organisme en attente à son auteur et à l\'admin, pas aux autres agents', function () {
+    $world = matrixWorld();
 
     $find = fn (User $user) => collect($this->actingAs($user)->getJson('/api/organizations?search=Annuaire ajouté')->assertOk()->json())
         ->firstWhere('domain', 'annuaire-ajoute.test');
 
-    expect($find($author))->toMatchArray(['privacy_email' => 'dpo@annuaire-ajoute.test', 'contacts_hidden' => false])
-        ->and($find($other))->toMatchArray(['privacy_email' => null, 'contacts_hidden' => true]);
+    expect($find($world['author']))->toMatchArray(['privacy_email' => 'dpo@annuaire-ajoute.test', 'contacts_hidden' => false])
+        ->and($find(matrixActor('admin', $world['author'])))->toMatchArray(['privacy_email' => 'dpo@annuaire-ajoute.test', 'contacts_hidden' => false])
+        ->and($find(matrixActor('autre agent', $world['author'])))->toMatchArray(['privacy_email' => null, 'contacts_hidden' => true]);
+})->group('C2.a');
 
-    $this->app['auth']->forgetGuards();
-    $this->getJson('/api/organizations')->assertUnauthorized();
+it('[C2.a] laisse l\'admin lister tous les dossiers d\'usagers de l\'instance, et l\'agent les siens seulement', function () {
+    $world = matrixWorld();
+    $other = User::factory()->create(['email_verified_at' => now()]);
+    $others = Beneficiary::factory()->for($other)->create();
+    $admin = matrixActor('admin', $world['author']);
+
+    expect(collect($this->actingAs($admin)->getJson('/api/beneficiaries')->assertOk()->json())->pluck('id')->sort()->values()->all())
+        ->toBe(collect([$world['beneficiary']->id, $others->id])->sort()->values()->all());
+    $this->actingAs($other)->getJson('/api/beneficiaries')->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $others->id);
 })->group('C2.a');
 
 it('[C2.b] cloisonne : un agent ne voit ni ne modifie le dossier d\'un autre, même en listant', function () {

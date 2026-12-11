@@ -108,7 +108,7 @@ class TeamController extends Controller
 
     private function ensureAnotherActiveAdmin(User $user): void
     {
-        $others = User::where('role', UserRole::Admin)->whereNull('deactivated_at')->whereKeyNot($user->id)->count();
+        $others = User::operationalAdmins()->whereKeyNot($user->id)->count();
 
         if ($others === 0) {
             throw ValidationException::withMessages(['role' => 'L\'instance doit garder au moins un administrateur actif.']);
