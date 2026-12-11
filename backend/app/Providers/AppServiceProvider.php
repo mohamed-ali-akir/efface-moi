@@ -22,6 +22,7 @@ use App\Services\Search\SearxngSearchProvider;
 use App\Services\SecurityLog;
 use App\Services\Web\DnsHostResolver;
 use App\Services\Web\HostResolver;
+use App\Support\ConfigValidator;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -69,6 +70,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Production : configuration incomplète (identité, APP_URL, SMTP, APP_KEY…) = l'instance ne sert pas.
+        ConfigValidator::guardBoot($this->app->isProduction(), $this->app->runningInConsole());
+
         // Les API Resources renvoient l'objet directement, sans l'envelopper dans { "data": ... }.
         JsonResource::withoutWrapping();
 
