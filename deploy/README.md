@@ -103,6 +103,33 @@ En production, une requête web n'est pas servie tant que la configuration est i
 `storage/logs/laravel.log`, liste chaque variable à renseigner (identité, `APP_URL` en https, `APP_DEBUG=false`,
 `APP_KEY`, SMTP). `structure:check` affiche la même liste sans bloquer.
 
+### Mettre à jour sans coupure, et revenir en arrière
+
+Pour une instance de structure, le déploiement se fait par versions (`deploy/release/`) :
+
+```
+efface-moi/
+  releases/20261211-a1b2c3d/   une version complète (backend, front construit dans public/)
+  shared/.env                  configuration de l'instance (structure:install --env-file=shared/.env)
+  shared/storage/              mandats chiffrés, sauvegardes, journaux
+  current -> releases/…        version servie : le site pointe sur current/public
+```
+
+`deploy-release.sh` décompresse la version, la relie à `shared/`, installe les dépendances, lance les
+migrations et les caches **avant** de basculer `current` (rename atomique), puis relance les workers. Une
+erreur avant la bascule supprime la nouvelle version : l'ancienne reste servie, inchangée. `rollback.sh`
+resert la version précédente (le code seulement : les migrations doivent rester compatibles avec elle).
+Le script refuse un `.env` où `APP_DEMO` est activé : la démo a son propre déploiement.
+
+```bash
+SSH_TARGET=compte@ssh-compte.alwaysdata.net bash deploy/alwaysdata/deploy-structure.sh   # nouvelle version
+ssh compte@ssh-compte.alwaysdata.net 'cd efface-moi && DEPLOY_ROOT=$PWD bash rollback.sh' # retour arrière
+```
+
+La CI rejoue à chaque commit, dans un dossier temporaire : deux versions, migrations avant bascule, échec de
+composer ou des migrations, retour arrière, refus de la démo (`deploy/release/test-deploy.sh`). Le premier
+vrai déploiement attend l'hébergement de la structure.
+
 ### Sauvegardes
 
 ```bash

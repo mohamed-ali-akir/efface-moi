@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Déploie une nouvelle version de l'instance d'une STRUCTURE sur alwaysdata (offre payante), sans coupure :
+#   SSH_TARGET=compte@ssh-compte.alwaysdata.net REMOTE_DIR=efface-moi bash deploy/alwaysdata/deploy-structure.sh
+#
+# Le front est construit sur ce PC, l'archive (backend + front dans public/) est envoyée, puis
+# deploy/release/deploy-release.sh l'installe dans releases/ et bascule current après les migrations.
+# Retour arrière : ssh "$SSH_TARGET" 'DEPLOY_ROOT=efface-moi bash efface-moi/rollback.sh'
+# Ce n'est PAS le déploiement de la démo (deploy/alwaysdata/deploy.sh), qui écrase un seul dossier.
+set -euo pipefail
+
+SSH_TARGET="${SSH_TARGET:?SSH_TARGET manquant (compte@ssh-compte.alwaysdata.net)}"
+REMOTE_DIR="${REMOTE_DIR:-efface-moi}"
+case "$REMOTE_DIR" in ''|*[!A-Za-z0-9._/-]*) echo "REMOTE_DIR invalide : $REMOTE_DIR" >&2; exit 1 ;; esac
+
+cd "$(dirname "$0")/../.."
+if [ -n "$(git status --porcelain -- backend frontend deploy)" ]; then
+  echo "Des modifications ne sont pas commitées : commitez-les avant de déployer." >&2
+  exit 1
+fi
+
+RELEASE_ID="$(date -u +%Y%m%d%H%M%S)-$(git rev-parse --short HEAD)"
+BUILD="$(mktemp -d)"
+trap 'rm -rf "$BUILD"' EXIT
+
+echo "1/3 Archive de la version $RELEASE_ID (dernier commit, front construit dans public/)"
+mkdir -p "$BUILD/app"
+git archive HEAD backend | tar -x -C "$BUILD"
+(cd frontend && npm ci && npm run build -- --outDir "$BUILD/dist" --emptyOutDir)
+cp -r "$BUILD/backend/." "$BUILD/app/"
+cp -r "$BUILD/dist/." "$BUILD/app/public/"
+tar -C "$BUILD/app" -czf "$BUILD/release.tar.gz" .
+
+echo "2/3 Envoi sur $SSH_TARGET:$REMOTE_DIR"
+ssh "$SSH_TARGET" "mkdir -p $REMOTE_DIR"
+scp -q "$BUILD/release.tar.gz" deploy/release/deploy-release.sh deploy/release/rollback.sh "$SSH_TARGET:$REMOTE_DIR/"
+
+echo "3/3 Installation et bascule sur le serveur"
+ssh "$SSH_TARGET" "cd $REMOTE_DIR && DEPLOY_ROOT=\$PWD bash deploy-release.sh release.tar.gz $RELEASE_ID && rm -f release.tar.gz"
