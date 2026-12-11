@@ -8,6 +8,7 @@ use App\Http\Resources\TeamMemberResource;
 use App\Models\Invitation;
 use App\Models\User;
 use App\Notifications\InvitationSent;
+use App\Services\SecurityLog;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,6 +44,7 @@ class TeamController extends Controller
         $admin = $request->user();
         [$invitation, $token] = Invitation::issue($data['email'], UserRole::from($data['role']), $admin);
         Notification::route('mail', $data['email'])->notify(new InvitationSent($invitation, url('/invitations/'.$token)));
+        app(SecurityLog::class)->record(SecurityLog::INVITATION_SENT, $request->user(), $invitation, ['role' => $invitation->role->value]);
 
         // Le jeton n'est pas renvoyé : seul le destinataire de l'e-mail peut accepter.
         return response()->json([
@@ -63,6 +65,8 @@ class TeamController extends Controller
             $locked->forceFill(['role' => $role])->save();
         });
 
+        app(SecurityLog::class)->record(SecurityLog::ROLE_CHANGED, $request->user(), $user, ['role' => $role->value]);
+
         return new TeamMemberResource($user->fresh());
     }
 
@@ -75,12 +79,15 @@ class TeamController extends Controller
             $locked->forceFill(['deactivated_at' => $locked->deactivated_at ?? now()])->save();
         });
 
+        app(SecurityLog::class)->record(SecurityLog::USER_DEACTIVATED, request()->user(), $user);
+
         return new TeamMemberResource($user->fresh());
     }
 
     public function reactivate(User $user): TeamMemberResource
     {
         $user->forceFill(['deactivated_at' => null])->save();
+        app(SecurityLog::class)->record(SecurityLog::USER_REACTIVATED, request()->user(), $user);
 
         return new TeamMemberResource($user->fresh());
     }

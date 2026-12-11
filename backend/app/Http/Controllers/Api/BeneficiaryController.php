@@ -9,6 +9,7 @@ use App\Http\Resources\ErasureRequestResource;
 use App\Http\Resources\MandateResource;
 use App\Models\Beneficiary;
 use App\Models\Finding;
+use App\Services\SecurityLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -62,6 +63,7 @@ class BeneficiaryController extends Controller
     {
         $beneficiary->load(['mandates', 'erasureRequests.organization', 'erasureRequests.events', 'erasureRequests.checks', 'scans']);
 
+        app(SecurityLog::class)->record(SecurityLog::EXPORTED, request()->user(), $beneficiary);
         $findings = Finding::whereIn('scan_id', $beneficiary->scans->pluck('id'))->get();
 
         return response()->json([
@@ -96,6 +98,7 @@ class BeneficiaryController extends Controller
     public function destroy(Beneficiary $beneficiary): Response
     {
         $beneficiary->purge();
+        app(SecurityLog::class)->record(SecurityLog::DELETED, request()->user(), $beneficiary);
 
         return response()->noContent();
     }

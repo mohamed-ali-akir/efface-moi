@@ -5,6 +5,7 @@ use App\Http\Middleware\BlockInDemo;
 use App\Http\Middleware\EnsureStructureMode;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\LogSecurityResponses;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -23,6 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Mode SPA de Sanctum : les requêtes venant du front (domaines "stateful")
         // passent par la session + la vérification CSRF, comme une app web classique.
         $middleware->statefulApi();
+
+        // Journal de sécurité : chaque refus 403 et chaque blocage 429, sur l'API comme sur les routes web.
+        $middleware->prependToGroup('api', LogSecurityResponses::class);
+        $middleware->prependToGroup('web', LogSecurityResponses::class);
 
         /*
          * Proxys de confiance, pilotés par TRUSTED_PROXIES (adresses ou plages CIDR séparées par des virgules).

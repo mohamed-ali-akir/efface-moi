@@ -19,6 +19,7 @@ use App\Models\Organization;
 use App\Services\LegalAdvisor;
 use App\Services\LetterGenerator;
 use App\Services\Letters\LetterData;
+use App\Services\SecurityLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -133,6 +134,7 @@ class ErasureRequestController extends Controller
     {
         // L'historique part avec (clé étrangère en cascade).
         $erasureRequest->delete();
+        app(SecurityLog::class)->record(SecurityLog::DELETED, request()->user(), $erasureRequest);
 
         return response()->noContent();
     }
