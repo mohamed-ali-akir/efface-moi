@@ -53,7 +53,10 @@ class SendErasureRequestJob implements ShouldBeUnique, ShouldQueue
     public function __construct(
         public ErasureRequest $erasureRequest,
         public string $kind = self::INITIAL,
-    ) {}
+    ) {
+        // Envoi d'une lettre : file « mail », jamais derrière un scan de 10 minutes.
+        $this->onQueue('mail');
+    }
 
     /**
      * ShouldBeUnique : un double clic sur "Envoyer" ne met pas deux jobs en file.

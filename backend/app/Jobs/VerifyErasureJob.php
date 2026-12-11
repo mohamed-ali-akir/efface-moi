@@ -27,7 +27,10 @@ class VerifyErasureJob implements ShouldBeUnique, ShouldQueue
     public function __construct(
         public ErasureRequest $erasureRequest,
         public bool $manual = false,
-    ) {}
+    ) {
+        // Lecture d'une page extérieure, lente comme un scan : file « scans ».
+        $this->onQueue('scans');
+    }
 
     public function uniqueId(): string
     {

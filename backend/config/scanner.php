@@ -52,6 +52,9 @@ return [
         'abandoned_after_minutes' => 30,
         // Scan automatique (sur option) : intervalle minimal entre deux scans.
         'auto_interval_days' => 30,
+        // Scans planifiés étalés : le N-ième part N × cet écart (en secondes) après le premier, pour ne pas
+        // lancer toutes les recherches (et solliciter les mêmes sites) au même instant.
+        'scheduled_spacing_seconds' => (int) env('SCANNER_SCHEDULED_SPACING', 120),
         // Purge : résultats rejetés ou ignorés, et scans anciens.
         'dismissed_findings_retention_months' => 6,
         'scans_retention_months' => 12,

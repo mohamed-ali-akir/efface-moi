@@ -8,7 +8,8 @@ Fichiers de ce dossier :
 | Fichier | Rôle |
 |---|---|
 | `nginx.conf` | SPA à la racine, `/api` et `/sanctum` vers Laravel, sur le même domaine |
-| `rgpd-queue.service` | Worker de la file d'attente (envois Gmail, scans, vérifications), relancé par systemd ; `--timeout=650` car un scan peut durer 10 min |
+| `rgpd-queue.service` | Worker des files `mail` puis `default` (lettres, e-mails du compte, alertes), relancé par systemd ; `--timeout=120` |
+| `rgpd-queue-scans.service` | Worker de la file `scans` (recherches, vérifications d'effacement), relancé par systemd ; `--timeout=650` car un scan peut durer 10 min |
 | `crontab` | La ligne de cron qui lance le planificateur Laravel chaque minute |
 | `deploy.sh` | Mise à jour : `git pull`, dépendances, migrations, caches, build du front |
 | `alwaysdata/` | Variante pour la démo publique sur l'offre gratuite d'alwaysdata, dans un sous-dossier (voir son README) |
@@ -68,17 +69,21 @@ sudo nginx -t && sudo systemctl reload nginx
 ## 5. Worker et planificateur
 
 ```bash
-sudo cp /var/www/rgpd-app/deploy/rgpd-queue.service /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now rgpd-queue
+sudo cp /var/www/rgpd-app/deploy/rgpd-queue.service /var/www/rgpd-app/deploy/rgpd-queue-scans.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now rgpd-queue rgpd-queue-scans
 sudo crontab -u www-data /var/www/rgpd-app/deploy/crontab
 ```
 
-Les e-mails du compte (vérification de l'adresse, mot de passe oublié, alertes) passent eux aussi par la file
-d'attente : **sans worker actif, aucun n'arrive**. Leurs liens sont construits par le worker, hors de toute requête,
+Trois files : `mail` (lettres, relances, e-mails du compte : vérification, mot de passe oublié, invitation, alertes),
+`scans` (recherches et vérifications d'effacement, longues) et `default` (le reste). Deux workers : l'un traite `mail`
+puis `default`, l'autre `scans`, si bien qu'une lettre ou un e-mail de compte n'attend jamais la fin d'un scan. Les
+scans planifiés sont étalés (`SCANNER_SCHEDULED_SPACING` secondes entre deux, 120 par défaut).
+
+Les e-mails du compte passent par la file `mail` : **sans le worker `rgpd-queue` actif, aucun n'arrive**. Leurs liens sont construits par le worker, hors de toute requête,
 donc à partir de `APP_URL` seul : il doit valoir exactement l'adresse publique du site (`https://efface-moi.example`,
 sans `/` final). Une autre valeur donne des liens qui mènent ailleurs, et des liens de vérification signés refusés
 (signature invalide). Après tout changement de `APP_URL` : `php artisan config:cache` puis
-`sudo systemctl restart rgpd-queue` (le worker garde l'ancienne configuration en mémoire).
+`sudo systemctl restart rgpd-queue rgpd-queue-scans` (les workers gardent l'ancienne configuration en mémoire).
 
 ## 6. Google OAuth en production
 
@@ -124,7 +129,7 @@ entrent par le bouton « Essayer la démo » (sans mot de passe), et le compte d
 - [ ] Inscription → l'e-mail de vérification arrive (SMTP, via le worker) et son lien commence par `APP_URL` et fonctionne
 - [ ] Connexion Gmail → retour sur Paramètres avec « Gmail est connecté »
 - [ ] Envoi d'une demande de test vers votre propre adresse : statut « Envoyée » après quelques secondes
-- [ ] `systemctl status rgpd-queue` : actif
+- [ ] `systemctl status rgpd-queue rgpd-queue-scans` : les deux actifs
 - [ ] `php artisan schedule:list` : les tâches planifiées apparaissent (délais, vérifications, scans mensuels, purges)
 - [ ] Page « Mes données en ligne » → « Lancer ma première recherche » : le rapport s'affiche après quelques minutes
 - [ ] `APP_DEBUG=false` : une URL inexistante sous `/api` renvoie une erreur JSON sans détail technique

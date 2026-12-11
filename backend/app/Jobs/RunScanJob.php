@@ -28,7 +28,11 @@ class RunScanJob implements ShouldBeUnique, ShouldQueue
     /** Scan ou compte supprimé avant le passage du worker : le job est abandonné sans erreur. */
     public bool $deleteWhenMissingModels = true;
 
-    public function __construct(public Scan $scan) {}
+    public function __construct(public Scan $scan)
+    {
+        // Recherche longue (jusqu'à 10 min) : file « scans », traitée par son propre worker.
+        $this->onQueue('scans');
+    }
 
     public function uniqueId(): string
     {
