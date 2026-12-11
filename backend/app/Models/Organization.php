@@ -22,7 +22,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $privacy_email
  * @property string|null $privacy_form_url
  * @property string|null $dpo_name
+ * @property string|null $contact_source_url
  * @property Carbon|null $verified_at
+ * @property int|null $verified_by
  * @property bool $user_created
  * @property int|null $created_by
  */
@@ -37,6 +39,9 @@ class Organization extends Model
 
     /** Message affiché quand l'envoi Gmail est demandé pour un organisme sans adresse e-mail. */
     public const NO_CONTACT_MESSAGE = 'Cet organisme n\'a pas d\'adresse e-mail de contact : envoyez la demande vous-même.';
+
+    /** Mode structure : contact saisi par un agent, pas encore validé par un admin. */
+    public const PENDING_CONTACT_MESSAGE = 'Le contact de cet organisme attend la vérification d\'un administrateur : envoyez la demande vous-même, ou attendez qu\'il soit vérifié.';
 
     protected function casts(): array
     {
@@ -82,6 +87,17 @@ class Organization extends Model
         return $this->verified_at !== null;
     }
 
+    /** Contact vérifié il y a plus de ORGANIZATION_REVERIFY_MONTHS mois (12 par défaut) : à revérifier. */
+    public function needsReverification(): bool
+    {
+        return $this->verified_at !== null && $this->verified_at->lt(now()->subMonths(self::reverifyAfterMonths()));
+    }
+
+    public static function reverifyAfterMonths(): int
+    {
+        return (int) config('team.reverify_contacts_after_months');
+    }
+
     /**
      * L'application peut-elle écrire SEULE (envoi Gmail) à l'adresse de cet organisme pour cet utilisateur ?
      *
@@ -91,7 +107,15 @@ class Organization extends Model
      */
     public function acceptsGmailFrom(User $user): bool
     {
-        return $this->privacy_email !== null && $this->contactsTrustedBy($user);
+        if ($this->privacy_email === null) {
+            return false;
+        }
+
+        // Mode structure : envoi automatique seulement vers un contact vérifié par un admin, car la lettre part
+        // au nom d'un usager. Mode particulier : l'utilisateur peut aussi écrire à l'adresse qu'il a saisie
+        // lui-même, depuis son propre Gmail.
+        return $this->isVerified()
+            || (config('app.mode') !== 'structure' && $this->contactsTrustedBy($user));
     }
 
     /**
@@ -112,7 +136,7 @@ class Organization extends Model
     {
         return match (true) {
             $this->privacy_email === null => self::NO_CONTACT_MESSAGE,
-            ! $this->acceptsGmailFrom($user) => self::UNTRUSTED_CONTACT_MESSAGE,
+            ! $this->acceptsGmailFrom($user) => config('app.mode') === 'structure' ? self::PENDING_CONTACT_MESSAGE : self::UNTRUSTED_CONTACT_MESSAGE,
             default => null,
         };
     }

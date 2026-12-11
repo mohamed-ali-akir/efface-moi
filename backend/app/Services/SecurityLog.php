@@ -35,6 +35,10 @@ class SecurityLog
 
     public const MANDATE_REVOKED = 'mandate_revoked';
 
+    public const CONTACT_VERIFIED = 'contact_verified';
+
+    public const CONTACT_REJECTED = 'contact_rejected';
+
     public const EXPORTED = 'exported';
 
     public const DELETED = 'deleted';
