@@ -133,14 +133,18 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:authenticated'])->group(f
     Route::middleware(['verified', 'structure'])->group(function () {
         Route::get('/beneficiaries', [BeneficiaryController::class, 'index']);
         Route::post('/beneficiaries', [BeneficiaryController::class, 'store']);
-        Route::middleware('can:manage,beneficiary')->group(function () {
+        // Consultation : l'agent qui suit l'usager, ou un admin (il voit tous les dossiers de l'instance).
+        Route::middleware('can:view,beneficiary')->group(function () {
             Route::get('/beneficiaries/{beneficiary}', [BeneficiaryController::class, 'show']);
+            Route::get('/beneficiaries/{beneficiary}/export', [BeneficiaryController::class, 'export']);
+            Route::get('/beneficiaries/{beneficiary}/mandates/{mandate}', [MandateController::class, 'download']);
+        });
+        // Modification : l'agent qui suit l'usager seulement.
+        Route::middleware('can:manage,beneficiary')->group(function () {
             Route::patch('/beneficiaries/{beneficiary}', [BeneficiaryController::class, 'update']);
             Route::delete('/beneficiaries/{beneficiary}', [BeneficiaryController::class, 'destroy']);
-            Route::get('/beneficiaries/{beneficiary}/export', [BeneficiaryController::class, 'export']);
             Route::post('/beneficiaries/{beneficiary}/mandates', [MandateController::class, 'store']);
             Route::post('/beneficiaries/{beneficiary}/mandates/{mandate}/revoke', [MandateController::class, 'revoke']);
-            Route::get('/beneficiaries/{beneficiary}/mandates/{mandate}', [MandateController::class, 'download']);
         });
     });
 });

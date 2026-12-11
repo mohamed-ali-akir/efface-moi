@@ -121,7 +121,7 @@ it('[C3.b] n\'écrit jamais d\'e-mail, de nom ni d\'IP en clair dans le journal'
     $this->actingAs($admin)->postJson('/api/admin/invitations', ['email' => 'invite.secret@asso.test', 'role' => 'agent'])->assertCreated();
     $this->actingAs($admin)->postJson("/api/admin/users/{$agent->id}/deactivate")->assertOk();
     $this->actingAs($admin)->postJson("/api/admin/users/{$agent->id}/reactivate")->assertOk();
-    $this->actingAs($admin)->getJson("/api/beneficiaries/{$beneficiary->id}")->assertForbidden();
+    $this->actingAs(User::factory()->create(['email' => 'curieux.secret@asso.test']))->patchJson("/api/beneficiaries/{$beneficiary->id}", ['phone' => '01'])->assertForbidden();
     $mandateId = uploadMandate($agent, $beneficiary);
     $this->actingAs($agent)->get("/api/beneficiaries/{$beneficiary->id}/mandates/{$mandateId}")->assertOk();
     $this->actingAs($agent)->getJson("/api/beneficiaries/{$beneficiary->id}/export")->assertOk();
@@ -129,7 +129,7 @@ it('[C3.b] n\'écrit jamais d\'e-mail, de nom ni d\'IP en clair dans le journal'
 
     expect(SecurityEvent::count())->toBeGreaterThanOrEqual(9);
     $dump = json_encode(DB::table('security_events')->get(), JSON_UNESCAPED_UNICODE);
-    foreach (['admin.secret', 'agent.secret', 'invite.secret', 'nadia.secret', 'Admine', 'Secrète', 'Mystère', 'Nadia', 'Benali', '203.0.113.77'] as $personal) {
+    foreach (['admin.secret', 'agent.secret', 'invite.secret', 'nadia.secret', 'curieux.secret', 'Admine', 'Secrète', 'Mystère', 'Nadia', 'Benali', '203.0.113.77'] as $personal) {
         expect($dump)->not->toContain($personal);
     }
     expect(SecurityEvent::whereNotNull('ip_hash')->value('ip_hash'))->toBe(SecurityLog::fingerprint('203.0.113.77'));
