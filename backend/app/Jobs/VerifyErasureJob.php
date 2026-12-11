@@ -39,13 +39,17 @@ class VerifyErasureJob implements ShouldBeUnique, ShouldQueue
 
     public function handle(ErasureVerifier $verifier): void
     {
-        $request = $this->erasureRequest->fresh(['user.profile', 'user.googleAccount']);
+        $request = $this->erasureRequest->fresh(['user.profile', 'user.googleAccount', 'beneficiary']);
 
         // Demande supprimée ou clôturée entre-temps, ou vérification terminée (sauf revérification demandée à la main).
         if ($request === null || ! $request->canBeVerified()) {
             return;
         }
         if (! $this->manual && $request->verification !== VerificationStatus::Pending) {
+            return;
+        }
+        // Mandat révoqué ou agent désactivé depuis la mise en file : la page n'est pas lue.
+        if ($request->verificationRefusal() !== null) {
             return;
         }
 

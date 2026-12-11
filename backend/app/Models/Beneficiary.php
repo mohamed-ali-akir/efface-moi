@@ -84,7 +84,7 @@ class Beneficiary extends Model
     {
         DB::transaction(function () {
             $this->mandates()->get()->each->delete();
-            Finding::whereIn('scan_id', $this->scans()->select('id'))->delete();
+            Finding::where('beneficiary_id', $this->id)->orWhereIn('scan_id', $this->scans()->select('id'))->delete();
             Finding::whereIn('erasure_request_id', $this->erasureRequests()->select('id'))->delete();
             $this->scans()->delete();
             $this->erasureRequests()->delete();

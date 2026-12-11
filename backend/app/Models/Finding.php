@@ -19,6 +19,8 @@ use Illuminate\Support\Collection;
  *
  * @property int $id
  * @property int $user_id
+ * @property int|null $beneficiary_id usager recherché (mode structure), null si l'utilisateur s'est recherché lui-même
+ * @property string $subject « self » ou « b:<id> » : avec user_id et url_hash, la clé d'unicité du résultat
  * @property int|null $scan_id
  * @property FindingSource $source
  * @property string $url

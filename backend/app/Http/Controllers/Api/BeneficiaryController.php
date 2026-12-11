@@ -66,7 +66,7 @@ class BeneficiaryController extends Controller
         $beneficiary->load(['mandates', 'erasureRequests.organization', 'erasureRequests.events', 'erasureRequests.checks', 'scans']);
 
         app(SecurityLog::class)->record(SecurityLog::EXPORTED, request()->user(), $beneficiary);
-        $findings = Finding::whereIn('scan_id', $beneficiary->scans->pluck('id'))->get();
+        $findings = Finding::where('beneficiary_id', $beneficiary->id)->get();
 
         return response()->json([
             'exported_at' => now()->toIso8601String(),

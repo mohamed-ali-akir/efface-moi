@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Notifications\JobFailedAlert;
+use App\Notifications\ScannerSourceDown;
 use App\Services\Demo\DemoScanSource;
 use App\Services\Mail\FakeSender;
 use App\Services\Mail\GmailSender;
@@ -83,7 +84,11 @@ class AppServiceProvider extends ServiceProvider
             app(AdminAlerter::class)->alert(
                 'job_failed',
                 ['job' => $job, 'queue' => $queue, 'error' => class_basename($event->exception)],
-                new JobFailedAlert($job, $queue, class_basename($event->exception)),
+                // Échec d'une alerte elle-même (SMTP en panne) : pas de nouvel e-mail, qui échouerait à son tour
+                // et relancerait une alerte à chaque heure ; le webhook, s'il existe, prévient quand même.
+                in_array($event->job->resolveName(), [JobFailedAlert::class, ScannerSourceDown::class], true)
+                    ? null
+                    : new JobFailedAlert($job, $queue, class_basename($event->exception)),
                 dedupKey: $job,
             );
         });
