@@ -5,6 +5,13 @@ fiabilité et exploitation, produit et vérité de la documentation), puis revé
 
 Mesures exécutées le 10/12/2026 : Pest **442 tests verts** (via Herd), Vitest **146 tests verts** (22 fichiers).
 
+> **Suivi au 12/12/2026.** Corrigés depuis cet audit, avec leurs tests : B8 (délai compté depuis la
+> réception, `tests/Feature/DeadlineReceptionTest.php`), B9 (pouls du worker et du cron, alerte admin,
+> `Services/Monitoring/`, `tests/Feature/MonitoringTest.php`), I1 (journal de sécurité,
+> `Services/SecurityLog.php`, `tests/Feature/SecurityLogTest.php`), I3 (sauvegarde chiffrée et restauration
+> outillées, `Services/Backup/`, `tests/Feature/BackupTest.php`). Les autres constats ci-dessous restent à
+> relire avant d'en déduire l'état actuel du produit.
+
 ## Verdict
 
 Le cœur métier est solide et bien testé : machine à états, chiffrement en base, isolation entre comptes, garde SSRF,
