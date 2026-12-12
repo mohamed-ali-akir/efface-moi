@@ -103,8 +103,10 @@ class LetterGenerator
 
     private function formatDate(DateTimeInterface $date): string
     {
-        // "10 octobre 2026"
-        return Carbon::instance($date)->timezone(config('app.display_timezone'))->locale('fr')->isoFormat('D MMMM YYYY');
+        // "10 octobre 2026", et "1er septembre 2026" pour le premier du mois (usage français).
+        $local = Carbon::instance($date)->timezone(config('app.display_timezone'))->locale('fr');
+
+        return ($local->day === 1 ? '1er' : (string) $local->day).' '.$local->isoFormat('MMMM YYYY');
     }
 
     /**

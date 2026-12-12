@@ -89,6 +89,12 @@ jobs:
         run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
       - name: Tests (SQLite en mémoire)
         run: vendor/bin/pest
+      # Les lettres de référence sont régénérées : un modèle changé sans lettres commitées fait échouer la CI.
+      - name: '[B4.c] Lettres de référence régénérées identiques au dépôt'
+        run: |
+          php artisan letters:golden
+          git status --porcelain -- tests/Fixtures/lettres
+          test -z "$(git status --porcelain -- tests/Fixtures/lettres)"
       # Seuils de GRILLE.md (E3) : jamais baissés. Couverture des lignes de app/ mesurée par pcov.
       - name: '[E3.a] Couverture backend (pcov) au moins 85 % des lignes'
         run: vendor/bin/pest --coverage --min=85
