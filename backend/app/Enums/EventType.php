@@ -20,6 +20,8 @@ enum EventType: string
     case VerificationImpossible = 'verification_impossible';
     case ReceptionRecorded = 'reception_recorded';
     case ReceptionReminder = 'reception_reminder';
+    // L'e-mail d'alerte « délai dépassé » n'a pas pu partir : l'agent le voit dans l'historique de la demande.
+    case AlertFailed = 'alert_failed';
 
     /**
      * Événement enregistré automatiquement quand la demande entre dans un statut.
@@ -56,6 +58,7 @@ enum EventType: string
             self::VerificationImpossible => 'Vérification automatique impossible',
             self::ReceptionRecorded => 'Date de réception enregistrée : le délai légal court',
             self::ReceptionReminder => 'Rappel : date de réception du courrier à saisir',
+            self::AlertFailed => 'L\'e-mail d\'alerte n\'a pas pu partir : la demande reste à traiter',
         };
     }
 }

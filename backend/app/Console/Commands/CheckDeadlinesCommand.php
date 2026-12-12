@@ -10,6 +10,7 @@ use App\Notifications\ReceptionDateMissing;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Exécutée chaque jour (routes/console.php) : les demandes "sent" ou "extended"
@@ -30,10 +31,15 @@ class CheckDeadlinesCommand extends Command
         // lazyById : charge les demandes par paquets, sans tout mettre en mémoire.
         ErasureRequest::query()->pastDue()->with('user', 'organization')->lazyById()
             ->each(function (ErasureRequest $request) use (&$count) {
-                $request->transitionTo(RequestStatus::Overdue, [], ['due_at' => $request->due_at->toIso8601String()]);
-                if ($request->user->isActive()) {
-                    $request->user->notify(new DeadlinePassed($request));
-                }
+                // Une seule transaction : statut, ligne d'historique et mise en file de l'alerte. L'alerte ne part
+                // qu'après la validation (afterCommit) : jamais d'e-mail pour une transition annulée, et jamais de
+                // demande « délai dépassé » sans son historique si la mise en file échoue.
+                DB::transaction(function () use ($request) {
+                    $request->transitionTo(RequestStatus::Overdue, [], ['due_at' => $request->due_at->toIso8601String()]);
+                    if ($request->user->isActive()) {
+                        $request->user->notify((new DeadlinePassed($request))->afterCommit());
+                    }
+                });
                 $count++;
             });
 

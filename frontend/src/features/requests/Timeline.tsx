@@ -4,6 +4,7 @@ import type { EventType, RequestEvent } from '../../types/api'
 const DOT_COLORS: Partial<Record<EventType, string>> = {
   sent: 'bg-blue-500',
   send_failed: 'bg-red-500',
+  alert_failed: 'bg-red-500',
   overdue: 'bg-amber-500',
   response_accepted: 'bg-green-500',
   response_refused: 'bg-red-500',
