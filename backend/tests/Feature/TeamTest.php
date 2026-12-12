@@ -96,7 +96,8 @@ it('[A1.d] garde l\'inscription ouverte en mode particulier', function () {
         'first_name' => 'Camille', 'last_name' => 'Martin', 'email' => 'inconnu@exemple.test',
         'password' => 'un-mot-de-passe-solide', 'password_confirmation' => 'un-mot-de-passe-solide',
         'privacy_accepted' => true,
-    ])->assertCreated();
+    ])->assertAccepted();
+    expect(User::where('email', 'inconnu@exemple.test')->exists())->toBeTrue();
     $this->getJson('/api/meta')->assertJson(['registration_open' => true]);
 })->group('A1.d');
 

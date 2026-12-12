@@ -64,11 +64,7 @@ export function useEnterDemo() {
 }
 
 export function useRegister() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (input: RegisterInput) => register(input),
-    onSuccess: (user) => startSession(queryClient, user),
-  })
+  return useMutation({ mutationFn: (input: RegisterInput) => register(input) })
 }
 
 export function useLogout() {

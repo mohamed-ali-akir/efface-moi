@@ -32,14 +32,14 @@ cette vague ; chaque constat ci-dessous a une piste.
 
 | Id | Catégorie | Gravité | Résumé |
 |---|---|---|---|
-| M1 | A01 | Moyenne | Lecture web : l'IP réellement contactée n'est pas comparée à l'IP vérifiée |
+| M1 | A01 | Moyenne | Lecture web : l'IP réellement contactée n'est pas comparée à l'IP vérifiée (**fermé**) |
 | M2 | A01 | Moyenne | Démo : ce qu'un visiteur saisit est visible des visiteurs suivants |
 | M3 | A06 | Moyenne | Organismes ajoutés par un utilisateur, visibles par tous, sans modération |
 | M4 | A09 | Moyenne | Aucun journal d'événements de sécurité ni alerte |
-| F1 | A02 | Faible | En-tête `Permissions-Policy` absent |
+| F1 | A02 | Faible | En-tête `Permissions-Policy` absent (**fermé**) |
 | F2 | A03 | Faible | Pas de recherche de secrets ni d'analyse SAST dans la CI |
 | F3 | A04 | Faible | Rotation de `APP_KEY` non documentée |
-| F4 | A07 | Faible | L'inscription révèle si une adresse a déjà un compte |
+| F4 | A07 | Faible | L'inscription révèle si une adresse a déjà un compte (**fermé**) |
 | F5 | A07 | Faible | Pas de double authentification |
 | F6 | A08 | Faible | Release sans attestation de provenance |
 | F7 | A10 | Faible | Échec de `VerifyErasureJob` non signalé à l'utilisateur |
@@ -94,6 +94,9 @@ défense en profondeur.
 *Piste* : dans `SafeHttpClient`, lire l'IP de connexion (`on_stats` → `primary_ip`) et refuser la réponse si elle
 diffère de `$target->ip` ; refuser aussi dans `UrlGuard` les hôtes qui ne sont pas en ASCII. Test : un hôte dont la
 résolution « fake » diffère de l'IP contactée doit échouer avec `FetchFailure::UnsafeUrl`.
+*Fermé* : `SafeHttpClient` lit l'IP de connexion (`on_stats`, `primary_ip`) et jette la réponse si elle diffère de
+l'IP vérifiée ; `UrlGuard` refuse les noms d'hôte non ASCII (la forme `xn--` passe). Preuve :
+`backend/tests/Feature/OwaspHardeningTest.php` (`[C7.a]`, avec une vraie requête cURL vers un serveur local).
 
 **M2. Moyenne. Démo : ce qu'un visiteur saisit est visible des visiteurs suivants.**
 En mode démo, tous les visiteurs partagent le compte « Camille Démo » (`DemoController.php:25-27`). Une URL ou un
@@ -120,6 +123,9 @@ données ») avec un test Vitest sur ce texte ; à terme, un compte de démo par
 **F1. Faible. En-tête `Permissions-Policy` absent.** L'application n'utilise ni caméra, ni micro, ni géolocalisation.
 *Piste* : `Permissions-Policy: camera=(), microphone=(), geolocation=()` dans `nginx.conf` et `.htaccess`, et
 l'ajouter à la liste comparée par `DeployConfigTest`.
+*Fermé* : `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()` dans chaque bloc
+Nginx qui pose des en-têtes et dans le `.htaccess` de la démo. Preuve : `OwaspHardeningTest.php` (`[C7.b]`) et
+`DeployConfigTest.php`.
 
 ## A03 Défaillances de la chaîne d'approvisionnement logicielle
 
@@ -207,6 +213,10 @@ avertissement), avec un test Pest « contact masqué pour un autre utilisateur �
 **F4. Faible. L'inscription révèle si une adresse a déjà un compte** (règle `unique:users,email`,
 `RegisterRequest.php`). Limité par le limiteur `guest-forms`.
 *Piste* : répondre pareil dans les deux cas et prévenir le titulaire par e-mail.
+*Fermé* : plus de règle `unique` ; l'inscription répond 202 avec le même message, sans ouvrir de session, que
+l'adresse soit libre ou prise (avec le même coût de hachage). Adresse prise : rien n'est modifié et le titulaire
+reçoit `RegistrationAttempted`. On se connecte ensuite avec son mot de passe. Preuve : `OwaspHardeningTest.php`
+(`[C7.c]`).
 
 **F5. Faible. Pas de double authentification.** Le compte donne accès à un Gmail connecté (envoi seulement).
 *Piste* : TOTP facultatif (par exemple Laravel Fortify), exigé pour connecter Gmail.

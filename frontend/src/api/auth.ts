@@ -41,9 +41,13 @@ export async function enterDemo(): Promise<User> {
   return data
 }
 
-export async function register(input: RegisterInput): Promise<User> {
+/**
+ * Même réponse que l'adresse soit libre ou déjà prise (pas d'énumération des comptes) : aucune session n'est
+ * ouverte, on se connecte après avoir confirmé son adresse.
+ */
+export async function register(input: RegisterInput): Promise<{ message: string }> {
   await ensureCsrfCookie()
-  const { data } = await api.post<User>('/register', input)
+  const { data } = await api.post<{ message: string }>('/register', input)
   return data
 }
 

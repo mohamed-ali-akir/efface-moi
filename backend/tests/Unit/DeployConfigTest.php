@@ -13,7 +13,7 @@ function deployFile(string $path): string
 /** @return list<string> */
 function securityHeaders(): array
 {
-    return ['Strict-Transport-Security', 'Content-Security-Policy', 'X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy'];
+    return ['Strict-Transport-Security', 'Content-Security-Policy', 'X-Frame-Options', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy'];
 }
 
 it('Nginx transmet le contrôle de santé /up à Laravel', function () {

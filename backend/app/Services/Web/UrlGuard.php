@@ -41,6 +41,11 @@ class UrlGuard
         }
 
         $host = strtolower(trim($parts['host'], '[]'));
+        // Nom non ASCII (internationalisé, caractère ambigu) : cURL pourrait le lire autrement que parse_url()
+        // et résoudre lui-même un autre hôte que celui vérifié ici (OWASP-M1). Les noms en punycode (xn--) passent.
+        if (preg_match('/[^\x21-\x7e]/', $host) === 1) {
+            throw new UnsafeUrlException('Nom de domaine non ASCII refusé (utilisez sa forme xn--).');
+        }
         $ips = filter_var($host, FILTER_VALIDATE_IP) !== false ? [$host] : $this->resolver->resolve($host);
         if ($ips === []) {
             throw new UnsafeUrlException('Nom de domaine introuvable.');
