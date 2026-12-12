@@ -266,6 +266,15 @@ export interface GuidedCheck {
 /** GET /api/meta : informations publiques (mode démo). */
 export type UserRole = 'admin' | 'agent'
 
+/** Tableau de bord de la structure (GET /api/admin/dashboard) : identifiants de dossiers seulement. */
+export interface AdminDashboard {
+  agents: { id: number; name: string; role: UserRole; active: boolean; beneficiaries: number; open_requests: number; overdue_requests: number }[]
+  overdue: { request_id: number; beneficiary_id: number | null; agent_id: number; organization: string; due_at: string | null }[]
+  expiring_mandates: { mandate_id: number; beneficiary_id: number; agent_id: number; expires_on: string }[]
+  contacts_to_reverify: { id: number; name: string; verified_at: string | null }[]
+  expiring_days: number
+}
+
 export interface Invitation {
   email: string
   role: UserRole
