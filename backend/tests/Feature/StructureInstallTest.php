@@ -33,6 +33,8 @@ function installOptions(array $overrides = []): array
         '--address' => '3 rue des Lilas, 71100 Chalon-sur-Saône',
         '--contact' => 'contact@asso-exemple.test',
         '--dpo' => 'dpo@asso-exemple.test',
+        '--hosting-name' => 'Hébergeur Exemple SAS',
+        '--hosting-address' => '1 rue des Serveurs, 75000 Paris',
         '--admin-name' => 'Claire Martin',
         '--admin-email' => 'claire@asso-exemple.test',
         '--smtp-host' => 'smtp.asso-exemple.test',
@@ -111,6 +113,8 @@ it('[D4.a] demande chaque valeur quand aucune option n\'est donnée, le mot de p
         ->expectsQuestion('Adresse postale de la structure', $options['--address'])
         ->expectsQuestion('Adresse e-mail de contact des usagers', $options['--contact'])
         ->expectsQuestion('Adresse e-mail du DPO ou du référent RGPD', $options['--dpo'])
+        ->expectsQuestion('Hébergeur du site (raison sociale)', $options['--hosting-name'])
+        ->expectsQuestion('Adresse de l\'hébergeur', $options['--hosting-address'])
         ->expectsQuestion('Prénom et nom du premier admin', $options['--admin-name'])
         ->expectsQuestion('Adresse e-mail du premier admin', $options['--admin-email'])
         ->expectsQuestion('Serveur SMTP (ex. smtp-asso.alwaysdata.net)', $options['--smtp-host'])
@@ -134,6 +138,8 @@ function completeStructureConfig(): void
         'structure.address' => '3 rue des Lilas, 71100 Chalon-sur-Saône',
         'structure.contact_email' => 'contact@asso-exemple.test',
         'structure.dpo_email' => 'dpo@asso-exemple.test',
+        'structure.hosting.name' => 'Hébergeur Exemple SAS',
+        'structure.hosting.address' => '1 rue des Serveurs, 75000 Paris',
         'services.mail_sender' => 'smtp',
         'mail.default' => 'smtp',
         'mail.mailers.smtp.host' => 'smtp.asso-exemple.test',

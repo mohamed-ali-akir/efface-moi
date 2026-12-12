@@ -272,6 +272,15 @@ export interface Invitation {
   expires_at: string
 }
 
+/** Mentions légales et confidentialité d'une instance de structure (GET /api/legal), calculées depuis sa configuration. */
+export interface LegalDocuments {
+  operator: { name: string | null; address: string | null; contact_email: string | null; dpo_email: string | null; publication_director: string }
+  hosting: { name: string | null; address: string | null; country: string }
+  processings: { purpose: string; legal_basis: string; data: string; retention: string; recipients: string[] }[]
+  subprocessors: { name: string; role: string; country: string }[]
+  transfers: { name: string; country: string; safeguard: string }[]
+}
+
 export interface Meta {
   demo: boolean
   mode: 'particulier' | 'structure'

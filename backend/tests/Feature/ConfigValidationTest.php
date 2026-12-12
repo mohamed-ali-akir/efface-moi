@@ -19,6 +19,8 @@ beforeEach(function () {
         'structure.address' => '3 rue des Lilas, 71100 Chalon-sur-Saône',
         'structure.contact_email' => 'contact@asso-exemple.test',
         'structure.dpo_email' => 'dpo@asso-exemple.test',
+        'structure.hosting.name' => 'Hébergeur Exemple SAS',
+        'structure.hosting.address' => '1 rue des Serveurs, 75000 Paris',
         'services.mail_sender' => 'smtp',
         'mail.default' => 'smtp',
         'mail.mailers.smtp.host' => 'smtp.asso-exemple.test',

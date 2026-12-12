@@ -23,6 +23,8 @@ use Illuminate\Support\Str;
     {--address= : adresse postale}
     {--contact= : adresse e-mail de contact des usagers}
     {--dpo= : adresse e-mail du DPO ou du référent RGPD}
+    {--hosting-name= : hébergeur du site (raison sociale, pour les mentions légales)}
+    {--hosting-address= : adresse de l\'hébergeur}
     {--admin-name= : prénom et nom du premier admin}
     {--admin-email= : adresse e-mail du premier admin}
     {--smtp-host= : serveur SMTP}
@@ -41,6 +43,8 @@ class StructureInstallCommand extends Command
             'address' => $this->value('address', 'Adresse postale de la structure'),
             'contact' => $this->value('contact', 'Adresse e-mail de contact des usagers'),
             'dpo' => $this->value('dpo', 'Adresse e-mail du DPO ou du référent RGPD'),
+            'hosting_name' => $this->value('hosting-name', 'Hébergeur du site (raison sociale)'),
+            'hosting_address' => $this->value('hosting-address', 'Adresse de l\'hébergeur'),
             'admin_name' => $this->value('admin-name', 'Prénom et nom du premier admin'),
             'admin_email' => $this->value('admin-email', 'Adresse e-mail du premier admin'),
             'smtp_host' => $this->value('smtp-host', 'Serveur SMTP (ex. smtp-asso.alwaysdata.net)'),
@@ -55,6 +59,8 @@ class StructureInstallCommand extends Command
             'address' => ['required', 'string', 'max:255'],
             'contact' => ['required', 'email'],
             'dpo' => ['required', 'email'],
+            'hosting_name' => ['required', 'string', 'max:120'],
+            'hosting_address' => ['required', 'string', 'max:255'],
             'admin_name' => ['required', 'string', 'max:120'],
             'admin_email' => ['required', 'email'],
             'smtp_host' => ['required', 'string', 'max:255'],
@@ -64,6 +70,7 @@ class StructureInstallCommand extends Command
             'from' => ['required', 'email'],
         ], [], [
             'name' => '--name', 'address' => '--address', 'contact' => '--contact', 'dpo' => '--dpo',
+            'hosting_name' => '--hosting-name', 'hosting_address' => '--hosting-address',
             'admin_name' => '--admin-name', 'admin_email' => '--admin-email', 'smtp_host' => '--smtp-host',
             'smtp_port' => '--smtp-port', 'smtp_username' => '--smtp-username', 'smtp_password' => '--smtp-password', 'from' => '--from',
         ]);
@@ -92,6 +99,8 @@ class StructureInstallCommand extends Command
             'STRUCTURE_ADDRESS' => $values['address'],
             'STRUCTURE_CONTACT_EMAIL' => $values['contact'],
             'STRUCTURE_DPO_EMAIL' => $values['dpo'],
+            'STRUCTURE_HOSTING_NAME' => $values['hosting_name'],
+            'STRUCTURE_HOSTING_ADDRESS' => $values['hosting_address'],
             'MAIL_SENDER' => 'smtp',
             'MAIL_MAILER' => 'smtp',
             'MAIL_HOST' => $values['smtp_host'],

@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\FindingRequestController;
 use App\Http\Controllers\Api\GoogleAccountController;
 use App\Http\Controllers\Api\GuidedCheckController;
 use App\Http\Controllers\Api\InvitationController;
+use App\Http\Controllers\Api\LegalController;
 use App\Http\Controllers\Api\MandateController;
 use App\Http\Controllers\Api\MetaController;
 use App\Http\Controllers\Api\OrganizationController;
@@ -31,6 +32,7 @@ use Illuminate\Support\Facades\Route;
 // Limiteur "guest-forms" (AppServiceProvider) : 6 essais par minute et par formulaire, contre la force brute.
 // Public : le front y lit si l'application tourne en mode démo.
 Route::get('/meta', MetaController::class);
+Route::get('/legal', LegalController::class);
 
 // Mode démo uniquement (404 sinon) : entrée sans inscription sur le compte fictif partagé.
 // Limiteur "demo-entry" (AppServiceProvider) : 10 entrées par minute et par adresse IP.

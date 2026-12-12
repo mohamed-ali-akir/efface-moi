@@ -64,6 +64,8 @@ class ConfigValidator
                 'address' => ['STRUCTURE_ADDRESS', 'adresse postale, exigée dans les mentions légales'],
                 'contact_email' => ['STRUCTURE_CONTACT_EMAIL', 'adresse de contact des usagers'],
                 'dpo_email' => ['STRUCTURE_DPO_EMAIL', 'adresse du délégué à la protection des données ou du référent RGPD'],
+                'hosting.name' => ['STRUCTURE_HOSTING_NAME', 'hébergeur du site, exigé dans les mentions légales'],
+                'hosting.address' => ['STRUCTURE_HOSTING_ADDRESS', 'adresse de l\'hébergeur, exigée dans les mentions légales'],
             ];
             foreach ($identity as $key => [$variable, $role]) {
                 $value = config("structure.{$key}");

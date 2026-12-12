@@ -42,6 +42,10 @@ export function PublicLayout() {
       <footer className="border-t border-slate-200 bg-white">
         <div className="mx-auto max-w-5xl px-4 py-4">
           <LegalDisclaimer compact />
+          <nav className="mt-2 flex gap-4 text-xs" aria-label="Informations légales">
+            <Link to="/mentions-legales" className="text-slate-600 hover:underline">Mentions légales</Link>
+            <Link to="/privacy" className="text-slate-600 hover:underline">Données personnelles</Link>
+          </nav>
         </div>
       </footer>
     </div>
