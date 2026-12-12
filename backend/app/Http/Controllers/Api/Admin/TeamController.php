@@ -86,7 +86,7 @@ class TeamController extends Controller
 
     public function reactivate(User $user): TeamMemberResource
     {
-        $user->forceFill(['deactivated_at' => null])->save();
+        $user->forceFill(['deactivated_at' => null, 'inactivity_notified_at' => null])->save();
         app(SecurityLog::class)->record(SecurityLog::USER_REACTIVATED, request()->user(), $user);
 
         return new TeamMemberResource($user->fresh());

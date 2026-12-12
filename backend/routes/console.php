@@ -29,6 +29,8 @@ if (config('app.demo')) {
 // Conservation limitée : suppression des demandes clôturées depuis plus de 12 mois
 // (voir ErasureRequest::prunable()).
 Schedule::command('model:prune')->daily();
+// Comptes d'agents inutilisés : signalés aux admins, puis anonymisés (config/retention.php).
+Schedule::command('agents:review-inactive')->daily();
 
 // Supprime les jetons de réinitialisation de mot de passe expirés (ils contiennent l'adresse e-mail).
 Schedule::command('auth:clear-resets')->daily();

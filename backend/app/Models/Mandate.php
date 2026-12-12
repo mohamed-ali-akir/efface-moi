@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
@@ -29,6 +30,8 @@ use Illuminate\Support\Str;
 #[Fillable(['signed_on', 'expires_on'])]
 class Mandate extends Model
 {
+    use Prunable;
+
     public const DISK = 'local';
 
     protected function casts(): array
@@ -89,6 +92,21 @@ class Mandate extends Model
         $today = CarbonImmutable::today();
 
         return $this->revoked_at === null && $this->signed_on->lte($today) && $this->expires_on->gte($today);
+    }
+
+    /**
+     * Mandats expirés ou révoqués depuis retention.mandates_months : supprimés par model:prune, fichier compris
+     * (événement deleted).
+     *
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        $cutoff = now()->subMonths((int) config('retention.mandates_months'));
+
+        return static::query()->where(fn (Builder $q) => $q
+            ->whereDate('expires_on', '<', $cutoff->toDateString())
+            ->orWhere('revoked_at', '<', $cutoff));
     }
 
     /** @return 'valid'|'expired'|'revoked'|'pending' */
