@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { Alert } from '../components/ui/Alert'
 import { Button } from '../components/ui/Button'
 import { InputField } from '../components/ui/Field'
@@ -11,7 +11,6 @@ import { applyServerErrors, errorMessage } from '../lib/errors'
 import { registerSchema, type RegisterValues } from '../lib/schemas'
 
 export function RegisterPage() {
-  const navigate = useNavigate()
   const registerMutation = useRegister()
   const isDemo = useIsDemo()
   const {
@@ -22,10 +21,7 @@ export function RegisterPage() {
   } = useForm<RegisterValues>({ resolver: zodResolver(registerSchema) })
 
   const onSubmit = (values: RegisterValues) =>
-    registerMutation.mutate(values, {
-      onSuccess: () => navigate('/', { replace: true }),
-      onError: (error) => applyServerErrors(error, setError),
-    })
+    registerMutation.mutate(values, { onError: (error) => applyServerErrors(error, setError) })
 
   const serverError = registerMutation.isError && Object.keys(errors).length === 0
 
@@ -34,6 +30,14 @@ export function RegisterPage() {
     return (
       <AuthLayout title="Créer un compte" footer={<Link to="/login" className="font-semibold text-indigo-600 hover:underline">Se connecter avec le compte de démonstration</Link>}>
         <Alert>L'inscription est désactivée dans la démo.</Alert>
+      </AuthLayout>
+    )
+  }
+
+  if (registerMutation.isSuccess) {
+    return (
+      <AuthLayout title="Vérifiez votre boîte mail" footer={<Link to="/login" className="font-semibold text-indigo-600 hover:underline">Se connecter</Link>}>
+        <Alert tone="success">{registerMutation.data.message}</Alert>
       </AuthLayout>
     )
   }

@@ -15,7 +15,7 @@ it('inscrit un utilisateur, crée son profil chiffré et envoie le lien de véri
         'email' => 'camille@exemple.test',
         'password' => 'motdepasse-solide',
         'password_confirmation' => 'motdepasse-solide',
-    ])->assertCreated()->assertJson(['email' => 'camille@exemple.test', 'email_verified' => false]);
+    ])->assertAccepted()->assertJsonMissingPath('email');
 
     $user = User::where('email', 'camille@exemple.test')->firstOrFail();
     expect($user->profile->first_name)->toBe('Camille');
@@ -23,7 +23,8 @@ it('inscrit un utilisateur, crée son profil chiffré et envoie le lien de véri
     expect(DB::table('profiles')->value('first_name'))->not->toBe('Camille');
 
     Notification::assertSentTo($user, VerifyEmail::class);
-    $this->assertAuthenticatedAs($user);
+    // Pas de session ouverte : la réponse doit être la même que pour une adresse déjà prise (OWASP-F4).
+    $this->assertGuest();
 });
 
 it('refuse une inscription invalide', function () {

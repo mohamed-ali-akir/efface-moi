@@ -26,8 +26,9 @@ it('stocke chiffrés le nom du compte, la lettre et la note de réponse', functi
         'email' => 'camille@exemple.test',
         'password' => 'mot-de-passe-long',
         'password_confirmation' => 'mot-de-passe-long',
-    ])->assertCreated()->assertJsonPath('name', 'Camille Martin');
+    ])->assertAccepted();
     $user = User::where('email', 'camille@exemple.test')->sole();
+    expect($user->name)->toBe('Camille Martin');
     // L'espace de travail exige une adresse vérifiée (lien reçu par e-mail, simulé ici).
     $user->markEmailAsVerified();
 

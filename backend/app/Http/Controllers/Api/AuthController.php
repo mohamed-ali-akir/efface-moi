@@ -7,12 +7,14 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Notifications\RegistrationAttempted;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -21,9 +23,26 @@ use Illuminate\Validation\ValidationException;
  */
 class AuthController extends Controller
 {
+    /**
+     * Même réponse (202, sans session) que l'adresse soit libre ou déjà prise : l'inscription ne permet pas de savoir
+     * qui a un compte (OWASP-F4). Adresse libre : compte créé et lien de vérification envoyé. Adresse prise : rien
+     * n'est créé ni modifié, le titulaire est prévenu par e-mail. On se connecte ensuite avec son mot de passe.
+     */
     public function register(RegisterRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $accepted = response()->json([
+            'message' => 'Si cette adresse n\'a pas encore de compte, il vient d\'être créé : ouvrez le lien reçu par e-mail pour le confirmer, puis connectez-vous.',
+        ], 202);
+
+        $existing = User::where('email', $data['email'])->first();
+        if ($existing !== null) {
+            // Même coût qu'une création (hachage du mot de passe) : le temps de réponse ne trahit rien non plus.
+            Hash::make($data['password']);
+            $existing->notify(new RegistrationAttempted);
+
+            return $accepted;
+        }
 
         // Transaction : soit l'utilisateur ET son profil sont créés, soit aucun des deux.
         $user = DB::transaction(function () use ($data) {
@@ -43,10 +62,7 @@ class AuthController extends Controller
         // L'événement Registered déclenche l'envoi du lien de vérification (MustVerifyEmail).
         event(new Registered($user));
 
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        return (new UserResource($user))->response()->setStatusCode(201);
+        return $accepted;
     }
 
     public function login(LoginRequest $request): UserResource

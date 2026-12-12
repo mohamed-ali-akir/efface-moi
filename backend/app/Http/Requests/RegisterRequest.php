@@ -22,7 +22,8 @@ class RegisterRequest extends FormRequest
         return [
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
+            // Pas de règle unique : « adresse déjà prise » révélerait qui a un compte (OWASP-F4), voir AuthController::register.
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255'],
             'password' => ['required', 'confirmed', Password::defaults()],
         ];
     }

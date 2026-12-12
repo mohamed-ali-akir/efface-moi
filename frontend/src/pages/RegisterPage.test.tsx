@@ -37,6 +37,19 @@ describe('Inscription', () => {
     expect(authApi.register).not.toHaveBeenCalled()
   })
 
+  it('après l\'envoi, affiche le message neutre du serveur sans ouvrir de session (pas d\'énumération des comptes)', async () => {
+    const message = "Si cette adresse n'a pas encore de compte, il vient d'être créé : ouvrez le lien reçu par e-mail pour le confirmer, puis connectez-vous."
+    vi.mocked(authApi.register).mockResolvedValue({ message })
+    renderWithProviders(<RegisterPage />, { route: '/register' })
+
+    await fill('un-mot-de-passe-solide', 'un-mot-de-passe-solide')
+
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Vérifiez votre boîte mail' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/login')
+    expect(authApi.fetchUser).toHaveBeenCalledTimes(0)
+  })
+
   it('affiche sous le champ le refus du serveur (mot de passe présent dans une fuite)', async () => {
     const message = 'Ce mot de passe apparaît dans une fuite de données connue. Choisissez-en un autre.'
     vi.mocked(authApi.register).mockRejectedValue(
