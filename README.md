@@ -1,42 +1,218 @@
-# Efface-moi — exercer son droit à l'effacement (RGPD)
+# Efface-moi — faire effacer des données personnelles publiées en ligne (RGPD)
 
 [![CI](https://github.com/mohamed-ali-akir/efface-moi/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamed-ali-akir/efface-moi/actions/workflows/ci.yml)
 
-Application web full stack qui aide une personne à obtenir la suppression de ses données personnelles publiées en ligne :
-elle colle l'adresse de la page, l'application identifie l'organisme responsable, génère une demande d'effacement
-(art. 17) et d'opposition (art. 21), l'envoie depuis son Gmail ou l'aide à l'envoyer elle-même, suit le délai légal
-d'un mois (art. 12.3) et prépare si besoin un dossier de plainte pour la CNIL (art. 77).
+Application web qu'une **structure** (association d'aide aux victimes, point d'accès au droit, service social, cabinet)
+installe pour **ses usagers** : un agent ouvre le dossier d'une personne, dépose le mandat qu'elle a signé, repère les
+pages qui la citent, prépare la demande d'effacement (art. 17) et d'opposition (art. 21) **au nom de l'usager**,
+l'envoie depuis l'adresse de la structure, suit le délai légal d'un mois (art. 12.3) et prépare si besoin un dossier de
+plainte pour la CNIL (art. 77).
+
+**Une instance par structure** : chaque structure a sa propre installation, sa base, ses clés de chiffrement, son
+serveur d'envoi et ses pages légales. Il n'y a pas de service central qui mélangerait les usagers de plusieurs structures.
+
+L'application fonctionne aussi pour **un particulier** qui fait ses propres demandes (mode par défaut), et en **démo
+publique** sans compte réel.
 
 > ⚠️ **Ce n'est pas un service de conseil juridique.** L'application aide à exercer des droits prévus par le RGPD à partir
-> de règles générales ; l'utilisateur reste responsable du contenu de sa demande, qu'il peut modifier avant l'envoi.
+> de règles générales ; l'agent ou l'utilisateur reste responsable du contenu de la demande, qu'il peut modifier avant l'envoi.
 
-Projet réalisé dans le cadre du BTS SIO option SLAM (épreuve E6).
+Projet né dans le cadre du BTS SIO option SLAM (épreuve E6), repris pour un usage par des structures.
 
 ![Démonstration : URL, organisme détecté, lettre générée, envoi, délai dépassé, relance et dossier de plainte CNIL](docs/demo.gif)
 
-| Assistant de demande | Suivi des délais | Scanner « Mes données en ligne » |
-|:---:|:---:|:---:|
-| ![Assistant de demande, étape 2 : l'organisme détecté pour annuaire-demo.example, avec son e-mail RGPD et le bouton « Choisir cet organisme »](docs/captures/efface-moi-assistant.png) | ![Tableau de bord : une demande en « délai dépassé » à relancer ou à signaler à la CNIL, compteurs par statut et liste des demandes avec jours restants](docs/captures/efface-moi-suivi.png) | ![Page « Mes données en ligne » : dernière recherche et résultats à examiner avec score de confiance, boutons « C'est moi », « Ce n'est pas moi » et « Ignorer »](docs/captures/efface-moi-scanner.png) |
+*Captures et animation du mode démo : compte, organismes et adresses fictifs.*
 
-*Captures du mode démo : compte, organismes et adresses fictifs.*
+## Comment lire ce README : le mode de preuve
 
-## Fonctionnalités
+Chaque affirmation sur le comportement de l'application porte l'un de ces repères :
 
-- **Assistant en 4 étapes** : URL → organisme (détecté, recherché ou créé) → données concernées → lettre modifiable,
-  avec fondements juridiques et avertissements par des **règles fixes, sans IA**. Les motifs dépendent de la
-  **base légale déclarée** (consentement, intérêt légitime, prospection…), jamais devinée : voir
-  [docs/juridique/lettres.md](docs/juridique/lettres.md).
-- **Envoi depuis son Gmail** (scope `gmail.send` seul) ou envoi manuel, puis **suivi du délai légal** d'un mois
-  **compté depuis la réception** (le jour même pour un e-mail ou un formulaire, à l'accusé de réception pour un
-  courrier), « délai dépassé » automatique, notification, relance, réponse reçue et **dossier de plainte CNIL en PDF**.
-- **Scanner « Mes données en ligne »** : cherche le nom, l'e-mail et le téléphone du titulaire dans le registre des
-  entreprises et sur le web (SearXNG), avec score de confiance ; l'utilisateur confirme chaque résultat, rien n'est envoyé seul.
-- **Vérification de l'effacement** après une réponse positive, et **autres droits** : accès, rectification, limitation.
-- **Mode démo** (`APP_DEMO=true`) : compte fictif en un clic, envois simulés, aucun e-mail ni accès réseau réel
-  (voir [Mode démo](#mode-démo)).
-- Historique horodaté, export JSON, suppression du compte en cascade, purge après 12 mois, lecture web protégée contre le SSRF.
+| Repère | Sens |
+|---|---|
+| **[testé]** | Vérifié par un test automatique lancé à chaque modification par la CI (fichier de test cité). |
+| **[simulé]** | Vérifié contre un faux service (faux Gmail, faux moteur de recherche, serveur HTTP local), jamais contre le vrai. |
+| **[réel]** | Vérifié contre le vrai service ou logiciel (MySQL 8.4 en CI, vrai navigateur, vrai serveur). |
+| **[non vérifié]** | Écrit et relu, mais jamais exécuté contre le vrai service : à vérifier lors de la première installation. |
 
-Liste complète : [docs/FONCTIONNALITES.md](docs/FONCTIONNALITES.md) ; cahier des charges V2 : [docs/V2.md](docs/V2.md).
+Les fichiers de test cités sont dans `backend/tests/Feature/` ou `backend/tests/Unit/` (Pest), ou dans `frontend/src/` (Vitest).
+
+## Instance d'une structure (`APP_MODE=structure`)
+
+### Installer
+
+1. Déployer l'application (voir [Mise en production](#mise-en-production)).
+2. Lancer l'assistant d'installation, qui écrit le `.env` et crée le premier admin :
+
+   ```bash
+   php artisan structure:install
+   ```
+
+   Il demande le nom, l'adresse, l'e-mail de contact et l'e-mail du DPO (ou référent RGPD) de la structure, son
+   hébergeur et l'adresse de celui-ci, le serveur SMTP et ses identifiants, l'adresse d'envoi des lettres, puis le nom
+   et l'e-mail du premier admin. Chaque réponse peut aussi être passée en option (`--name=…`, `--smtp-host=…`).
+   **[testé]** `StructureInstallTest.php`
+3. Vérifier la configuration, puis envoyer un e-mail de test à `STRUCTURE_CONTACT_EMAIL` (ou à l'adresse `--to=`) :
+
+   ```bash
+   php artisan structure:check
+   ```
+
+   **[testé]** `StructureInstallTest.php`, `ConfigValidationTest.php`
+
+En production, **l'application refuse de servir les requêtes web** (erreur 500) si l'identité de la structure (nom,
+adresse, e-mails de contact et du DPO valides), l'hébergeur, `APP_KEY`, `APP_URL` en HTTPS ou le serveur d'envoi
+manque, si `MAIL_SENDER` n'est pas `smtp` en mode structure, si `APP_DEBUG` est actif, si `APP_MODE` est inconnu, ou
+si la démo est activée en mode structure. Les commandes artisan, les workers et le cron ne sont pas bloqués :
+`structure:check` liste les mêmes problèmes. **[testé]** `ConfigValidationTest.php`, `LegalPagesTest.php`
+
+### Équipe : admins et agents
+
+- L'inscription publique est fermée : on n'entre que par invitation. **[testé]** `InvitationTest.php`
+- L'admin invite les agents (`POST /api/admin/invitations`). Le lien ne sert qu'une fois et expire après
+  `TEAM_INVITATION_DAYS` jours (7 par défaut) ; seule son empreinte est gardée en base. **[testé]** `InvitationTest.php`
+- L'admin peut désactiver un agent : sa session est fermée à son appel suivant. Le dernier admin actif ne peut être ni
+  rétrogradé, ni désactivé, ni supprimer son propre compte. Relancer `structure:install` ne réactive pas un compte
+  désactivé. **[testé]** `TeamTest.php`, sondes des juges (`tests/Feature/SondeJuge*`)
+- `php artisan team:admin <e-mail>` donne le rôle admin à un compte existant.
+
+### Dossiers d'usagers et mandats (mode mandataire)
+
+L'agent agit **au nom de l'usager, en vertu d'un mandat signé**. Les écrans de ces dossiers ne sont pas encore dans le
+front : ils s'utilisent par l'API.
+
+- L'agent crée le dossier de la personne qu'il aide (`POST /api/beneficiaries`) : identité et coordonnées chiffrées
+  en base, distinctes de son propre profil. Chaque agent ne voit et ne modifie que ses dossiers ; un admin les voit
+  tous (consultation, export, mandat) sans pouvoir les modifier, et chaque consultation de mandat est journalisée.
+  **[testé]** `BeneficiaryTest.php`, `AccessMatrixTest.php`, `SecurityLogTest.php`
+- Il téléverse le mandat signé (`POST /api/beneficiaries/{id}/mandates` : PDF, date de signature, date de fin). Le
+  fichier est chiffré avant d'être écrit sur le disque ; le mandat peut être révoqué. Un modèle de mandat est dans
+  [docs/legal/modele-mandat.md](docs/legal/modele-mandat.md). **[testé]** `MandateTest.php`
+- Sans mandat en vigueur (absent, expiré ou révoqué), rien ne part : ni brouillon au nom de l'usager, ni envoi, ni
+  relance ; une lettre déjà en file n'est pas envoyée si le mandat tombe entre-temps. **[testé]** `MandateTest.php`
+- La lettre porte l'identité de l'usager, précise « agissant au nom de … en vertu d'un mandat signé le … et valable
+  jusqu'au … », propose d'en transmettre une copie sur demande, et est signée « représenté(e) par … ».
+  **[testé]** `MandateTest.php`
+- Le scanner ne recherche que l'identité d'un usager sous mandat en vigueur : en mode structure, une recherche sans
+  usager est refusée, et les recherches automatiques mensuelles sont coupées. **[testé]** `MandateTest.php`,
+  `ReadmeClaims*Test.php`
+- `GET /api/beneficiaries/{id}/export` rend tout ce qui concerne l'usager (mandats et fichiers compris) ;
+  `DELETE /api/beneficiaries/{id}` efface ses demandes, leur historique, ses recherches, ses mandats et leurs fichiers.
+  **[testé]** `BeneficiaryTest.php`
+
+### Envoi par le serveur SMTP de la structure
+
+En mode structure, les lettres partent **du serveur SMTP de la structure** (`MAIL_SENDER=smtp`), depuis son adresse :
+pas de Gmail.
+
+- Chaque lettre part de `MAIL_FROM_ADDRESS` au nom de `STRUCTURE_NAME`, avec `MAIL_REPLY_TO` s'il est renseigné et,
+  si `MAIL_COPY_AGENT=true`, une copie à l'agent qui l'envoie. Le `Message-ID` est gardé dans l'historique.
+  **[testé]** `SmtpSenderTest.php`
+- Un refus définitif du serveur (code SMTP 5xx) n'est pas retenté : l'historique affiche « Envoi refusé
+  définitivement par le serveur d'envoi », avec le code SMTP en fin de ligne. Une erreur temporaire (4xx, serveur
+  muet) est retentée deux fois (après 1 puis 5 minutes), puis l'historique affiche « Envoi échoué ».
+  **[testé]** `tests/Unit/MailSenderErrorsTest.php`, `ReadmeClaimsTest.php`, `Timeline.test.tsx`
+- Quotas quotidiens : `DAILY_SEND_LIMIT` par agent (10 par défaut) et `DAILY_SEND_LIMIT_INSTANCE` pour toute la
+  structure (0 = aucun plafond). **[testé]** `SmtpSenderTest.php`
+- L'envoi par un vrai serveur SMTP (alwaysdata ou autre) et la délivrabilité (SPF, DKIM, DMARC du domaine) :
+  **[non vérifié]**, c'est la première chose à essayer après l'installation, en s'envoyant une lettre à soi-même.
+
+### Annuaire des organismes, modéré
+
+- Un contact (e-mail ou formulaire DPO) saisi par un agent reste « en attente » : les autres agents ne le voient pas,
+  et aucune lettre ne part automatiquement vers lui. Seul un admin le valide (`POST /api/admin/organizations/{id}/verify`,
+  avec la page officielle où il l'a relevé) ou le refuse. **[testé]** `OrganizationModerationTest.php`
+- Un contact vérifié depuis plus de `ORGANIZATION_REVERIFY_MONTHS` mois (12 par défaut) est signalé « à revérifier ».
+  **[testé]** `OrganizationModerationTest.php`
+- `php artisan organizations:import contacts.csv` importe des contacts déjà vérifiés ; une ligne sans page source ou
+  sans date de vérification est rejetée. **[testé]** `OrganizationModerationTest.php`
+- L'annuaire livré ne contient **aucun contact inventé** : voir
+  [Contacts des organismes](#contacts-des-organismes--vérification-manuelle-obligatoire).
+
+### Pages légales de l'instance
+
+Les pages « Mentions légales » (`/mentions-legales`) et « Données personnelles » (`/privacy`) sont **calculées depuis
+la configuration** (`GET /api/legal`) : éditeur, directeur de la publication, hébergeur, DPO ; chaque traitement avec
+sa base légale, ses données, sa durée de conservation et ses destinataires ; les sous-traitants (hébergeur, SMTP,
+moteurs du scanner) et les transferts hors de l'Union, avec leur garantie. Changer l'hébergeur ou le moteur de
+recherche dans le `.env` change la page. **[testé]** `LegalPagesTest.php`, `LegalNoticePage.test.tsx`
+
+Modèles à adapter par la structure, dans [docs/legal/](docs/legal/) : registre des traitements, contrat de
+sous-traitance (art. 28) entre le prestataire qui installe l'instance et la structure, trame d'analyse d'impact (AIPD)
+et modèle de mandat. Ce sont des modèles, pas des avis juridiques : à faire relire par le DPO de la structure.
+
+### Sauvegardes
+
+- `php artisan backup:run` écrit une sauvegarde chiffrée (AES-256-GCM, clé `BACKUP_KEY`, distincte de `APP_KEY`) de
+  la base et des mandats ; le planificateur la lance chaque nuit à 2 h 30 et garde les `BACKUP_KEEP` dernières (14 par
+  défaut). `php artisan backup:key` génère la clé. **[testé]** `BackupTest.php`
+- `php artisan backup:restore <fichier>` restaure après confirmation ; il refuse une sauvegarde d'une autre
+  `APP_KEY` ou d'un autre schéma de base. **[testé]** `BackupTest.php`
+- Aller-retour sauvegarde puis restauration sur une vraie base MySQL 8.4 : **[réel]** en CI (`backend/tests/backup-roundtrip.sh`).
+- Gardez `APP_KEY` et `BACKUP_KEY` **hors du serveur** : sans elles, une sauvegarde est illisible.
+
+### Rotation de la clé de chiffrement
+
+Nouvelle `APP_KEY`, ancienne dans `APP_PREVIOUS_KEYS`, puis `php artisan security:reencrypt` (avec `--dry-run` pour
+voir sans écrire) : toutes les colonnes chiffrées et les fichiers de mandat passent sous la nouvelle clé.
+**[testé]** `KeyRotationTest.php` ; procédure détaillée dans [deploy/README.md](deploy/README.md).
+
+### Supervision
+
+- `GET /up` : contrôle de santé (base, battements du planificateur et de chaque groupe de workers ; 503 si l'un
+  manque). **[testé]** `HealthTest.php`
+- `GET /api/admin/monitoring` (admins) : envois et échecs des dernières 24 h, jobs en attente par file, jobs en échec,
+  état de santé ; uniquement des nombres, aucune donnée d'usager. **[testé]** `MonitoringTest.php`
+- Alertes aux admins par e-mail, et par webhook si `MONITORING_WEBHOOK_URL` est renseignée (Slack, Mattermost,
+  ntfy…) : un job en échec alerte au plus une fois par heure et par job ; une source du scanner alerte à son
+  3e échec de suite, puis plus rien jusqu'à ce qu'elle refonctionne.
+  **[testé]** `MonitoringTest.php`, `ScannerSourceAlertTest.php`
+
+## Mode particulier (par défaut) et Gmail
+
+Sans `APP_MODE=structure`, chacun crée son compte et fait ses propres demandes. Il peut les envoyer **depuis son
+Gmail** (scope `gmail.send` seul : l'application ne peut pas lire la boîte) ou les envoyer lui-même.
+
+> **Gmail est une option, et l'application Google n'est pas vérifiée par Google.** Pour l'activer, l'exploitant crée
+> son propre projet OAuth Google ([docs/CONFIGURATION.md](docs/CONFIGURATION.md)). Tant que Google n'a pas vérifié ce
+> projet, l'utilisateur voit un écran « Google n'a pas validé cette application » et le nombre de comptes est limité.
+> Le flux OAuth et l'envoi sont **[simulé]** dans les tests (faux client Google) ; l'envoi par un vrai compte Gmail est
+> **[non vérifié]** dans la CI. Une structure n'en a pas besoin : elle envoie par son serveur SMTP.
+
+Fonctionnalités communes aux deux modes :
+
+- **Assistant en 4 étapes** : URL, organisme (détecté, recherché ou créé), données concernées, lettre modifiable, avec
+  fondements juridiques et avertissements par des **règles fixes, sans IA**. Les motifs dépendent de la base légale
+  déclarée, jamais devinée : voir [docs/juridique/lettres.md](docs/juridique/lettres.md). **[testé]**
+- **Suivi du délai légal** d'un mois compté depuis la réception, « délai dépassé » automatique, notification, relance,
+  réponse reçue et **dossier de plainte CNIL en PDF**. **[testé]**
+- **Scanner « Mes données en ligne »** : cherche le nom, l'e-mail et le téléphone dans le registre des entreprises et
+  sur le web (SearXNG), avec indice de confiance ; chaque résultat est confirmé à la main. **[simulé]** : moteur de
+  recherche et registre remplacés par des faux dans les tests ; seul le client HTTP qui lit les pages est essayé en
+  vraie requête, vers un serveur local.
+- **Vérification de l'effacement** après une réponse favorable, et autres droits : accès, rectification, limitation. **[testé]**
+
+Liste complète : [docs/FONCTIONNALITES.md](docs/FONCTIONNALITES.md).
+
+## Mode démo
+
+`APP_DEMO=true` (refusé en mode structure) : bouton « Essayer la démo » vers un compte fictif partagé, au mot de passe
+aléatoire connu de personne ; bandeau « Mode démo » ; **aucun envoi réel** (l'historique indique « envoi simulé ») ;
+scanner et vérifications simulés, sans accès réseau ; inscription, mot de passe oublié, connexion Gmail, modification
+du profil et suppression du compte désactivés ; remise à zéro toutes les heures (`php artisan demo:reset`).
+**[testé]** `DemoModeTest.php`, `DemoEntryTest.php`
+
+```bash
+cd backend
+# Dans backend/.env : APP_DEMO=true
+php artisan config:clear
+php artisan migrate:fresh --seed
+php artisan serve
+# Dans un 2e terminal
+cd frontend; npm run dev           # http://localhost:5173 → « Essayer la démo »
+```
+
+Déploiement de la démo publique sur alwaysdata : [deploy/alwaysdata/README.md](deploy/alwaysdata/README.md) et
+[docs/DEPLOIEMENT_DEMO.md](docs/DEPLOIEMENT_DEMO.md).
 
 ## Stack
 
@@ -46,10 +222,10 @@ Liste complète : [docs/FONCTIONNALITES.md](docs/FONCTIONNALITES.md) ; cahier de
 | Back | Laravel 13 (API REST), Sanctum (SPA : cookies + CSRF), Socialite (OAuth Google), dompdf |
 | Données | MySQL en production, SQLite en développement et en mémoire pour les tests |
 | Asynchrone | File d'attente Laravel (driver `database`), planificateur Laravel (cron) |
-| Tests | Pest (back), Vitest + React Testing Library (front) ; aucun test ne sort de la machine (seul le client HTTP du scanner est essayé en vraie requête, vers un petit serveur local) |
-| Qualité | Larastan (PHPStan niveau 6), Pint, ESLint, TypeScript strict |
-| Sécurité | Audit OWASP Top 10 (2025) assisté par IA : [docs/OWASP.md](docs/OWASP.md), revue IA sur chaque PR |
-| CI | GitHub Actions : Pint, Larastan, Pest (SQLite et MySQL 8.4), tsc, ESLint, Vitest, build Vite, failles connues des dépendances (`composer audit`, `npm audit`) |
+| Tests | Pest (back), Vitest + React Testing Library (front) ; aucun test ne sort de la machine |
+| Qualité | Larastan (PHPStan niveau 6), Pint, ESLint, TypeScript strict ; couverture et tests de mutation mesurés en CI avec un seuil minimal |
+| Sécurité | Recherche de secrets dans tout l'historique git (Gitleaks) en CI, failles connues des dépendances (`composer audit`, `npm audit`), audit OWASP Top 10 : [docs/OWASP.md](docs/OWASP.md) |
+| CI | GitHub Actions : Pest sur SQLite et sur MySQL 8.4, tsc, ESLint, Vitest, build Vite, déploiement et retour arrière essayés |
 
 ## Architecture
 
@@ -59,28 +235,24 @@ navigateur ──► Nginx (un seul domaine)
                 └── /api, /sanctum → Laravel (backend/public/index.php)
                                        ├── contrôleurs → services métier → modèles Eloquent → MySQL
                                        └── jobs (files mail, scans, default) → table "jobs" ← workers (queue:work)
-cron (chaque minute) → schedule:run → requests:check-deadlines (8 h), requests:verify-erasures (9 h),
-                                      scans:run-scheduled (10 h), model:prune, demo:reset (chaque heure, démo seulement)
+cron (chaque minute) → schedule:run → battement (chaque minute), requests:check-deadlines (8 h),
+                                      requests:verify-erasures (9 h), scans:run-scheduled (10 h), model:prune,
+                                      auth:clear-resets (chaque jour), backup:run (2 h 30, hors démo),
+                                      demo:reset (chaque heure, démo seulement)
 ```
 
 - **Dépendances externes derrière des interfaces** (`MailSender`, `SearchProvider`, `ScanSource`, `HostResolver`) :
-  chaque implémentation réelle a un double « fake » pour les tests et la démo, et se choisit dans `AppServiceProvider`.
+  chaque implémentation réelle a un double « fake » pour les tests et la démo.
+- **Toute la logique métier est dans le back** (machine à états, règles juridiques, délais) : le front affiche les
+  actions que l'API lui indique (`available_actions`). Tout changement de statut passe par
+  `ErasureRequest::transitionTo()`, qui vérifie la transition et écrit l'historique dans la même transaction.
 
-- **Monorepo** : `backend/` (Laravel) et `frontend/` (React).
-- **Même domaine** pour le SPA et l'API : condition pour que le cookie de session Sanctum soit envoyé.
-- **Toute la logique métier est dans le back** (machine à états, règles juridiques, délais, actions possibles) :
-  le front affiche les boutons que l'API lui indique (`available_actions`).
-- **Machine à états** : `RequestStatus::allowedTransitions()` ; tout changement de statut passe par
-  `ErasureRequest::transitionTo()`, qui vérifie la transition et écrit l'événement d'historique dans la même transaction.
-
-Le guide détaillé, fichier par fichier, est dans [docs/GUIDE.md](docs/GUIDE.md).
+Guide détaillé, fichier par fichier : [docs/GUIDE.md](docs/GUIDE.md).
 
 ## Installation en développement
 
-Prérequis : PHP 8.4 + Composer (par exemple via [Laravel Herd](https://herd.laravel.com)), Node.js 22+.
-
-Les commandes sont à lancer depuis la racine du projet (`efface-moi`). Elles utilisent `;` et non `&&`, que
-Windows PowerShell 5.1 ne reconnaît pas.
+Prérequis : PHP 8.4 + Composer (par exemple via [Laravel Herd](https://herd.laravel.com)), Node.js 22+. Les commandes
+utilisent `;` et non `&&`, que Windows PowerShell 5.1 ne reconnaît pas.
 
 ```bash
 # Backend
@@ -91,8 +263,7 @@ php artisan key:generate
 php artisan migrate --seed      # crée database/database.sqlite + organismes + compte de démo
 php artisan serve               # http://127.0.0.1:8000
 
-# Dans un 2e terminal : le worker de toutes les files (envois et e-mails sur « mail », scans et vérifications
-# sur « scans », le reste sur « default ») ; en production, deux workers séparés (deploy/README.md)
+# Dans un 2e terminal : le worker de toutes les files
 cd backend; php artisan queue:work --queue=mail,scans,default --timeout=650
 
 # Dans un 3e terminal : le front
@@ -101,13 +272,11 @@ npm install
 npm run dev                     # http://localhost:5173 (ouvrir cette adresse)
 ```
 
-Ouvrez **http://localhost:5173** (et non le port 8000) : le serveur Vite transmet `/api` et `/sanctum` à Laravel,
-le front et l'API sont donc sur le même domaine, comme en production.
+Ouvrez **http://localhost:5173** : le serveur Vite transmet `/api` et `/sanctum` à Laravel, comme en production.
+Compte créé par le seeder en local : `demo@example.test`, mot de passe `password`. En développement, les e-mails sont
+écrits dans `backend/storage/logs/laravel.log` et rien n'est envoyé à Gmail (`MAIL_SENDER=fake`).
 
-Compte de démonstration (créé par le seeder en local) : `demo@example.test`, mot de passe `password`.
-
-En développement, les e-mails de l'application (vérification, alertes de délai) sont écrits dans
-`backend/storage/logs/laravel.log` (`MAIL_MAILER=log`), et `MAIL_SENDER=fake` fait que **rien n'est envoyé à Gmail**.
+Pour essayer le mode structure en local : `APP_MODE=structure` dans `backend/.env`, puis `php artisan structure:install`.
 
 ### Tests
 
@@ -118,189 +287,61 @@ cd frontend; npm test
 cd frontend; npm run typecheck; npm run lint; npm run build
 ```
 
-Commande utile en développement, configuration de Gmail (OAuth) et de la recherche web (SearXNG) :
-[docs/CONFIGURATION.md](docs/CONFIGURATION.md).
-
-## Mode démo
-
-Désactivé par défaut (`APP_DEMO=false`) : sans cette variable, l'application se comporte exactement comme avant.
-Avec `APP_DEMO=true` :
-
-- **entrée sans inscription** : la page de connexion n'affiche plus de formulaire mais un bouton « Essayer la démo »
-  (`POST /api/demo`) qui connecte au compte fictif partagé « Camille Démo ». Ce compte a un mot de passe aléatoire,
-  changé à chaque remise à zéro et connu de personne : aucun identifiant n'est écrit dans le dépôt ni affiché.
-  Entrée limitée à **10 par minute et par adresse IP** (limiteur `demo-entry`) ;
-- un bandeau « **Mode démo** » est visible sur toutes les pages ;
-- **aucun envoi réel** : l'envoi Gmail passe toujours par `FakeSender`, quelle que soit la configuration, et l'historique
-  de la demande indique « envoi simulé (démo) : aucun e-mail n'est parti ». Les e-mails de l'application (alerte de
-  délai, fin de scan…) sont annulés avant l'envoi (écouteurs `NotificationSending` et `MessageSending`) ;
-- le **dossier de plainte CNIL** (PDF) se génère normalement, avec les données fictives (demande « délai dépassé ») ;
-- le scanner n'utilise que des résultats fictifs, et la vérification d'un effacement est simulée : aucun accès réseau ;
-- l'inscription, le mot de passe oublié et sa réinitialisation, le renvoi du lien de vérification, la connexion Gmail,
-  la modification du profil et la suppression du compte sont désactivés (middleware `not-in-demo`) : le compte de démo
-  ne peut changer ni d'e-mail ni de mot de passe ; c'est un simple agent, et les routes `/api/admin` lui sont fermées ;
-- **remise à zéro** : `php artisan demo:reset` rejoue `DemoSeeder` (demandes à chaque étape, résultats à examiner) et
-  efface ce qu'un visiteur a écrit (demandes, organismes ajoutés). Le planificateur de Laravel la lance toutes les
-  heures ; sur alwaysdata, une tâche cron la lance chaque nuit.
-
-### Lancer la démo en local
-
-```bash
-cd backend
-# Dans backend/.env : APP_DEMO=true
-php artisan config:clear
-php artisan migrate:fresh --seed   # en mode démo, le seeder crée le compte fictif (DemoSeeder)
-php artisan serve
-
-# Dans un 2e terminal
-cd frontend; npm run dev           # http://localhost:5173 → « Essayer la démo »
-```
-
-Remise à zéro à la main : `php artisan demo:reset` (ou `php artisan schedule:work` pour la remise à zéro horaire).
-Sans activer le mode démo, `php artisan demo:reset --force` crée seulement les données fictives.
-
-### Déployer la démo sur alwaysdata
-
-Comme StagePilot, sur l'offre gratuite d'alwaysdata, dans le sous-dossier `akir.alwaysdata.net/efface-moi` : guide
-complet dans [deploy/alwaysdata/README.md](deploy/alwaysdata/README.md). En résumé : créer le site PHP (racine
-`efface-moi/public`, HTTPS forcé, « Exclure le chemin » décoché), activer SSH, ajouter la tâche planifiée nocturne
-`cd ~/efface-moi && php artisan demo:reset`, puis lancer `bash deploy/alwaysdata/deploy.sh` depuis son PC. Aucun
-secret n'est dans le dépôt : le `.env` est créé sur le serveur à partir de `deploy/alwaysdata/.env.demo.example`, et
-`APP_KEY` y est générée au premier déploiement. Le workflow
-`deploy.yml` refait ces étapes après chaque `CI` verte sur `main`, mais reste inactif tant que le secret
-`ALWAYSDATA_SSH_KEY` n'existe pas : parcours complet dans [docs/DEPLOIEMENT_DEMO.md](docs/DEPLOIEMENT_DEMO.md).
-
-**Proxys de confiance (`TRUSTED_PROXIES`).** Sur alwaysdata, les requêtes passent par un proxy HTTP. Si Laravel voit
-l'adresse de ce proxy à la place de celle du visiteur, les limiteurs `demo-entry` (10 entrées par minute et par IP) et
-`guest-forms` comptent tous les visiteurs comme une seule IP : un seul visiteur pressé bloque tout le monde. La
-variable `TRUSTED_PROXIES` du `.env` serveur liste les adresses (ou plages CIDR, séparées par des virgules) des proxys
-dont Laravel accepte l'en-tête `X-Forwarded-For` (réglage dans `bootstrap/app.php` et `config/trustedproxy.php`).
-
-- Vide par défaut : aucun proxy de confiance, l'en-tête est ignoré. C'est le bon réglage si Laravel voit déjà l'IP du
-  visiteur, et partout où l'application est joignable sans proxy (un visiteur pourrait sinon choisir son IP).
-- Mettre de préférence les seules adresses des proxys d'alwaysdata (à demander au support si elles ne sont pas
-  publiées). `TRUSTED_PROXIES=*` fait confiance à l'adresse qui appelle, quelle qu'elle soit : acceptable seulement
-  parce que, sur alwaysdata, le site n'est joignable qu'à travers leur proxy.
-- Seuls l'IP, le protocole et le port sont lus dans les en-têtes du proxy ; l'adresse du site vient toujours d'`APP_URL`.
-- Vérification : voir « Vérifier » dans [deploy/alwaysdata/README.md](deploy/alwaysdata/README.md).
+Le nombre de tests n'est volontairement écrit nulle part : la CI fait foi.
 
 ## Mise en production
 
-Guide pas à pas (VPS Ubuntu, Nginx, PHP-FPM, MySQL, HTTPS, worker, cron, sauvegardes) : [deploy/README.md](deploy/README.md).
-Démo publique sur alwaysdata, dans un sous-dossier : [deploy/alwaysdata/README.md](deploy/alwaysdata/README.md).
-Résumé des réglages de production : [docs/CONFIGURATION.md](docs/CONFIGURATION.md#mise-en-production).
-
-### Instance d'une structure (`APP_MODE=structure`)
-
-Pour une association ou un cabinet, `APP_MODE=structure` ferme l'inscription publique. Les comptes ont un rôle
-`admin` ou `agent` :
-
-1. Créez le premier compte, puis donnez-lui le rôle admin : `php artisan team:admin <e-mail>`.
-2. L'admin invite les agents (`POST /api/admin/invitations`). Le lien reçu par e-mail ne sert qu'une fois et expire
-   après `TEAM_INVITATION_DAYS` jours (7 par défaut) ; seule son empreinte est gardée en base.
-3. L'admin peut désactiver un agent : sa session est fermée à son appel suivant. Le dernier admin actif ne peut être ni rétrogradé, ni désactivé, ni supprimer son propre compte : il doit d'abord en nommer un autre.
-
-Dossiers d'usagers et mandats (API seulement pour l'instant, sans écran dans le front) :
-
-- l'agent crée le dossier de la personne qu'il aide (`POST /api/beneficiaries`) : identité et coordonnées chiffrées
-  en base, distinctes de son propre profil ; chaque agent ne voit et ne modifie que ses dossiers ; un admin les voit
-  tous (consultation, export, mandat), sans pouvoir les modifier, et chaque consultation de mandat est journalisée ;
-- il téléverse le mandat signé (`POST /api/beneficiaries/{id}/mandates` : PDF, date de signature, date de fin).
-  Le fichier est chiffré avant d'être écrit sur le disque ; le mandat peut être révoqué ;
-- sans mandat en vigueur (absent, expiré ou révoqué), rien ne part : ni brouillon au nom de l'usager, ni envoi Gmail,
-  ni envoi manuel, ni relance ; une lettre déjà en file n'est pas envoyée si le mandat tombe entre-temps ;
-- la lettre porte l'identité de l'usager, précise « agissant au nom de … en vertu d'un mandat signé le … et valable
-  jusqu'au … » (avec `STRUCTURE_NAME` s'il est renseigné), propose d'en transmettre une copie sur demande, et est
-  signée « représenté(e) par … » ;
-- le scanner ne recherche que l'identité d'un usager sous mandat en vigueur ; les recherches automatiques sont
-  coupées en mode structure ;
-- `GET /api/beneficiaries/{id}/export` rend tout ce qui concerne l'usager (mandats et fichiers compris) ;
-  `DELETE /api/beneficiaries/{id}` efface ses demandes, leur historique, ses recherches, ses mandats et leurs fichiers.
-
-Annuaire modéré (API seulement pour l'instant) :
-
-- un contact (e-mail ou formulaire DPO) saisi par un agent reste « en attente » : les autres agents ne le voient pas,
-  et aucune lettre ne part automatiquement vers lui, même pour l'agent qui l'a saisi ;
-- seul un admin le valide (`POST /api/admin/organizations/{id}/verify`, avec la page officielle où il l'a relevé) ou
-  le refuse (`/reject`) ; `GET /api/admin/organizations?status=pending|to_reverify|verified` liste les contacts ;
-- un contact vérifié depuis plus de `ORGANIZATION_REVERIFY_MONTHS` mois (12 par défaut) est signalé « à revérifier » ;
-- `php artisan organizations:import contacts.csv` importe des contacts déjà vérifiés (en-tête
-  `name,domain,category,privacy_email,privacy_form_url,dpo_name,contact_source_url,verified_at`) ; une ligne sans
-  page source ou sans date de vérification est rejetée.
-
-Envoi par le serveur SMTP de la structure (`MAIL_SENDER=smtp`, Gmail devient inutile) :
-
-- réglages `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` ; chaque lettre part de
-  `MAIL_FROM_ADDRESS` au nom de `STRUCTURE_NAME`, avec `MAIL_REPLY_TO` s'il est renseigné et, si
-  `MAIL_COPY_AGENT=true`, une copie à l'agent qui l'envoie ;
-- le `Message-ID` de chaque lettre est gardé dans l'historique de la demande ;
-- un refus définitif du serveur (code SMTP 5xx : adresse inexistante, message refusé) n'est pas retenté :
-  l'historique affiche tout de suite « Envoi refusé définitivement », avec le seul code SMTP ;
-- une erreur temporaire (code 4xx, serveur muet) est retentée deux fois (après 1 puis 5 minutes), puis
-  l'historique affiche « Envoi échoué » ;
-- quotas quotidiens (demandes et relances) : `DAILY_SEND_LIMIT` par agent (10 par défaut) et
-  `DAILY_SEND_LIMIT_INSTANCE` pour toute la structure (0 = aucun plafond).
+- Guide pas à pas (VPS Ubuntu, Nginx, PHP-FPM, MySQL, HTTPS, worker, cron, sauvegardes, rotation de clé) :
+  [deploy/README.md](deploy/README.md).
+- **Déploiement atomique avec retour arrière** : `deploy/release/deploy-release.sh` prépare chaque version dans son
+  dossier, migre, puis bascule le lien `current` d'un coup ; en cas d'échec, la version en ligne ne bouge pas ;
+  `deploy/release/rollback.sh` revient à la précédente. **[testé]** en CI (`deploy/release/test-deploy.sh`, sur
+  un faux PHP) ; sur un vrai serveur : **[non vérifié]**.
+- `deploy/alwaysdata/deploy-structure.sh` : déploiement d'une instance de structure chez alwaysdata, **[non vérifié]**
+  (il faut un compte alwaysdata de la structure).
+- Résumé des réglages de production : [docs/CONFIGURATION.md](docs/CONFIGURATION.md#mise-en-production).
 
 ## Contacts des organismes : vérification manuelle obligatoire
 
 `backend/database/seeders/OrganizationSeeder.php` contient une trentaine de sites français (nom, domaine, catégorie)
 **sans aucun contact** : aucune adresse de DPO ni URL de formulaire n'a été inventée. Pour chaque organisme, relever
-le contact sur sa politique de confidentialité officielle, le renseigner dans le seeder avec la date de vérification
-(`'verified' => 'AAAA-MM-JJ'`), puis relancer le seeder. Tant qu'un organisme n'est pas vérifié, l'application
-affiche « coordonnées non vérifiées » et propose l'envoi manuel.
+le contact sur sa politique de confidentialité officielle et le renseigner avec sa date de vérification (ou l'importer
+avec `organizations:import`). Tant qu'un organisme n'est pas vérifié, l'application affiche « coordonnées non
+vérifiées » et propose l'envoi manuel. Point de départ, avec sources et niveau de confiance :
+[docs/contacts-a-verifier.md](docs/contacts-a-verifier.md).
 
-Un point de départ pour cette vérification, avec les sources et un niveau de confiance pour chaque contact, se
-trouve dans [docs/contacts-a-verifier.md](docs/contacts-a-verifier.md).
-
-## Ce que nous faisons de vos données (privacy by design)
-
-L'application applique à ses propres utilisateurs les principes qu'elle les aide à faire respecter :
+## Ce que l'application fait des données qu'elle traite
 
 - **Accès** : toute route de l'API exige une session, un compte actif et une adresse e-mail vérifiée, sauf une liste
-  blanche courte (connexion, inscription, invitation, démo, et les pages du compte qui servent à vérifier l'adresse,
-  exporter ou supprimer ses données). `tests/Feature/RouteInventoryTest.php` parcourt toutes les routes et échoue si
-  une route est ajoutée sans protection ; l'administration exige en plus `role:admin`.
-- **Minimisation** : seuls le nom et le prénom sont obligatoires (pour signer les lettres) ; adresse et téléphone sont facultatifs.
-- **Chiffrement** : profil (nom, prénom, adresse, téléphone), nom du compte, objet et texte des lettres, historique des
-  demandes (dont la note de réponse), titres et extraits du scanner et jeton Google sont chiffrés en base (cast
-  `encrypted`, clé `APP_KEY`). Restent en clair : l'adresse e-mail du compte (la connexion la recherche dans la table),
-  l'adresse Gmail connectée et l'adresse des pages visées.
-- **Accès Gmail minimal** : scope `gmail.send` uniquement, l'application ne peut pas lire la boîte de réception ; la
-  réponse de l'organisme est saisie par l'utilisateur.
-- **Pas de jeton dans le navigateur** : session par cookie `HttpOnly` + protection CSRF (Sanctum SPA), rien dans `localStorage`.
-- **Effacement** : la suppression du compte supprime en cascade profil, demandes, historique et compte Google, et révoque
-  le jeton chez Google.
-- **Accès et portabilité** : export JSON de toutes ses données (art. 15 et 20).
-- **Conservation limitée** : demandes clôturées supprimées automatiquement après 12 mois sans modification, historique des
-  recherches du scanner 12 mois après chaque recherche, résultats écartés 6 mois après la décision ; jetons de
-  réinitialisation du mot de passe expirés purgés chaque jour (`auth:clear-resets`).
-- **Pas de données personnelles dans les journaux** : les messages d'erreur et les sorties de commandes n'en contiennent
-  pas, et la file d'attente ne stocke que l'identifiant de la demande.
-- **Scanner limité au titulaire du compte** : le scanner ne cherche que l'identité du profil (pas de champ de recherche
-  libre), avec un e-mail vérifié et 4 recherches par mois au maximum. Le nom du profil est déclaratif (l'application ne
-  contrôle pas de pièce d'identité) : pour qu'il ne serve pas à chercher quelqu'un d'autre, le nom et le téléphone sont
-  figés pendant 30 jours après une recherche lancée à la main (pas après le scan mensuel automatique, sinon un
-  utilisateur qui l'a activé ne pourrait plus jamais les corriger). Titres et extraits des résultats sont chiffrés, et les résultats écartés
-  sont supprimés 6 mois après la décision.
-- Une page « Ce que nous faisons de vos données » est accessible dans l'application.
+  blanche courte ; l'administration exige en plus le rôle admin. Un test parcourt toutes les routes et échoue si une
+  route est ajoutée sans protection. **[testé]** `RouteInventoryTest.php`
+- **Chiffrement en base** (clé `APP_KEY`) : identité et coordonnées des usagers et des profils, adresses des pages
+  visées, objet et texte des lettres, historique des demandes, titres et extraits du scanner, jeton Google. Les mandats
+  sont chiffrés sur le disque. Restent en clair l'adresse e-mail des comptes (la connexion la recherche) et celle du
+  compte Gmail relié.
+  **[testé]** `EncryptionAtRestTest.php`, `KeyRotationTest.php`
+- **Pas de jeton dans le navigateur** : session par cookie `HttpOnly` + protection CSRF (Sanctum SPA).
+- **Conservation limitée** : demandes clôturées supprimées 12 mois après leur dernière modification, historique des
+  recherches 12 mois après chaque recherche, résultats écartés 6 mois après la décision, journal de sécurité
+  365 jours. **[testé]** `LifecycleTest.php`, `ReadmeClaimsTest.php`, `ScannerTest.php`, `SecurityLogTest.php`
+- **Pas de données personnelles dans les journaux** ni dans la file d'attente, qui ne stocke que des identifiants.
+- **Accès et portabilité** : export JSON de toutes ses données ; **effacement** du compte en cascade. **[testé]**
 
 ## Choix techniques
 
-Les écarts au cahier des charges et leurs raisons (Laravel 13, routes OAuth dans `web.php`, SearXNG, vérifications
-guidées pour les réseaux sociaux…) sont dans [docs/CHOIX-TECHNIQUES.md](docs/CHOIX-TECHNIQUES.md).
+Les écarts au cahier des charges et leurs raisons : [docs/CHOIX-TECHNIQUES.md](docs/CHOIX-TECHNIQUES.md).
 
 ## Limites connues
 
-- Mode particulier : un organisme ajouté par un utilisateur est visible par tous, mais ses coordonnées restent
-  masquées aux autres tant qu'elles ne sont pas vérifiées, il ne vaut que pour son domaine exact, et l'application
-  n'envoie pas seule une lettre vers une adresse saisie par un autre utilisateur. La modération par un admin
-  (validation avec la page source) existe dans les deux modes, mais son écran n'est pas encore dans le front.
+- Les écrans des dossiers d'usagers, des mandats et de la modération de l'annuaire ne sont pas encore dans le front :
+  ces fonctions s'utilisent par l'API.
 - Le scanner ne voit que ce que le registre des entreprises et SearXNG indexent : un résultat absent ne prouve pas que
   les données ne sont publiées nulle part. Les homonymes restent possibles, d'où la confirmation manuelle.
 - La vérification de l'effacement compare le texte de la page : une donnée affichée en image ou chargée en JavaScript
-  n'est pas détectée (le résultat est alors « absent » ; l'utilisateur garde la main). Une demande qui ne vise
-  que des données introuvables dans un texte (photo, adresse…) est marquée « vérification impossible » au lieu d'être validée.
-- La connexion est limitée à 6 essais par minute par adresse IP **et** par adresse e-mail, contre la force brute
-  répartie sur plusieurs IP. Revers : quelqu'un qui connaît l'adresse d'un compte peut, en enchaînant les mauvais mots
-  de passe, en bloquer la connexion tant qu'il continue (le blocage cesse au plus une minute après son dernier essai). Le
-  compte n'est ni verrouillé ni modifié, et le mot de passe n'est pas exposé.
+  n'est pas détectée. Une demande qui ne vise que des données introuvables dans un texte est marquée « vérification
+  impossible » au lieu d'être validée.
+- La connexion est limitée à six tentatives par minute par adresse IP et par adresse e-mail. Revers : quelqu'un qui
+  connaît l'adresse d'un compte peut en bloquer la connexion tant qu'il continue (au plus une minute après son dernier
+  essai) ; le compte n'est ni verrouillé ni modifié.
+- Aucune installation de structure n'a encore tourné en vrai : envoi SMTP réel, délivrabilité et déploiement sur un
+  vrai serveur restent à vérifier lors du premier pilote.
