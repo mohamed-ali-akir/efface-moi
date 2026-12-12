@@ -107,7 +107,7 @@ it('[C1.b] place toute route d\'administration sous role:admin', function () {
         fn (RoutingRoute $route) => str_starts_with($route->uri(), 'api/admin') || str_starts_with((string) $route->getName(), 'admin.'),
     );
 
-    expect($admin)->toHaveCount(11);
+    expect($admin)->toHaveCount(13);
     foreach ($admin as $key => $route) {
         expect([$key => middlewareOf($route)])->each->toContain('role:admin');
     }

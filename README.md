@@ -74,6 +74,12 @@ si la démo est activée en mode structure. Les commandes artisan, les workers e
   rétrogradé, ni désactivé, ni supprimer son propre compte. Relancer `structure:install` ne réactive pas un compte
   désactivé. **[testé]** `TeamTest.php`, sondes des juges (`tests/Feature/SondeJuge*`)
 - `php artisan team:admin <e-mail>` donne le rôle admin à un compte existant.
+- **Tableau de bord de la structure** (menu « Structure », admins seulement, `/admin`) : dossiers et demandes en
+  cours par agent, délais dépassés, mandats qui expirent sous 30 jours, contacts de l'annuaire à revérifier, et export
+  CSV de l'activité pour le rapport annuel (une ligne par demande : identifiants, type, statut et dates, aucun nom ni
+  adresse d'usager). **[testé]** `AdminDashboardTest.php`, `AdminDashboardPage.test.tsx`
+- Accessibilité : la page d'accueil de l'agent et le tableau de bord de l'admin passent `axe` sans violation (règles
+  WCAG 2.1 A et AA ; le contraste n'est pas mesurable sous jsdom). **[testé]** `src/a11y/pages.test.tsx`
 
 ### Dossiers d'usagers et mandats (mode mandataire)
 

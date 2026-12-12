@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\Admin\MonitoringController;
 use App\Http\Controllers\Api\Admin\OrganizationModerationController;
 use App\Http\Controllers\Api\Admin\SecurityEventController;
@@ -78,6 +79,10 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:authenticated'])->group(f
     });
     // Supervision : compteurs d'envois, files en attente, jobs en échec, battements.
     Route::get('/admin/monitoring', MonitoringController::class)->middleware(['verified', 'role:admin'])->name('admin.monitoring');
+    Route::prefix('/admin')->middleware(['verified', 'role:admin'])->name('admin.')->controller(AdminDashboardController::class)->group(function () {
+        Route::get('/dashboard', 'show')->name('dashboard');
+        Route::get('/dashboard/activity.csv', 'activity')->name('dashboard.activity');
+    });
 
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);

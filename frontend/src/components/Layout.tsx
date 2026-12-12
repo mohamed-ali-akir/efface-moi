@@ -44,7 +44,7 @@ export function Layout() {
             className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto px-1 sm:order-2 sm:mx-0 sm:w-auto sm:px-0"
             aria-label="Navigation principale"
           >
-            {NAV.map((item) => (
+            {(user?.role === 'admin' ? [...NAV, { to: '/admin', label: 'Structure', end: false }] : NAV).map((item) => (
               // NavLink sait si son lien correspond à la page affichée : on change alors le style.
               <NavLink
                 key={item.to}

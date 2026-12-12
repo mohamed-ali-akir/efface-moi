@@ -26,6 +26,7 @@ const OrganizationsPage = page(() => import('./pages/OrganizationsPage'), 'Organ
 const ScannerPage = page(() => import('./pages/ScannerPage'), 'ScannerPage')
 const SettingsPage = page(() => import('./pages/SettingsPage'), 'SettingsPage')
 const PrivacyPage = page(() => import('./pages/PrivacyPage'), 'PrivacyPage')
+const AdminDashboardPage = page(() => import('./pages/AdminDashboardPage'), 'AdminDashboardPage')
 const LegalNoticePage = page(() => import('./pages/LegalNoticePage'), 'LegalNoticePage')
 
 /**
@@ -53,6 +54,7 @@ export function App() {
           <Route path="/organizations" element={<OrganizationsPage />} />
           <Route path="/scanner" element={<ScannerPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/admin" element={<AdminDashboardPage />} />
         </Route>
       </Route>
 
