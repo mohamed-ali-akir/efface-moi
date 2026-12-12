@@ -126,6 +126,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Historique complet : tests/migration-upgrade.sh lit les migrations du commit de référence.
+          fetch-depth: 0
 
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
@@ -150,6 +152,12 @@ jobs:
       # Données créées, sauvegarde, base vidée, restauration, puis lecture d'une colonne chiffrée.
       - name: '[D2.c] Sauvegarde puis restauration sur base vidée (MySQL)'
         run: bash tests/backup-roundtrip.sh
+      # Toutes les migrations ajoutées depuis 21fd343 s'annulent puis se rejouent, avec des données.
+      - name: '[D5.a] Migrations depuis 21fd343 annulées puis rejouées avec des données (MySQL)'
+        run: bash tests/migration-upgrade.sh rollback
+      # Une base au schéma de 21fd343, remplie comme l'ancienne version l'écrivait, monte jusqu'à HEAD sans perte.
+      - name: '[D5.b] Base au schéma de 21fd343 montée jusqu à HEAD sans perte (MySQL)'
+        run: bash tests/migration-upgrade.sh upgrade
 
   frontend:
     name: Frontend (tsc, eslint, vitest, build)
