@@ -1,0 +1,72 @@
+# Registre des activités de traitement (art. 30 RGPD) : modèle pré-rempli
+
+> À recopier dans le registre de la structure et à compléter (crochets). Les fiches décrivent ce que fait l'application
+> telle qu'elle est configurée par défaut ; la page « Données personnelles » de l'instance (`/privacy`) donne les valeurs
+> réelles calculées depuis sa configuration (hébergeur, SMTP, moteurs de recherche, durées). En cas d'écart, c'est la
+> configuration qui fait foi : corrigez le registre.
+
+**Responsable du traitement** : [nom de la structure], [adresse], représentée par [nom, fonction].
+**DPO ou référent RGPD** : [nom, adresse e-mail] (variable `STRUCTURE_DPO_EMAIL`).
+**Date de création de la fiche** : [ ] · **Dernière mise à jour** : [ ]
+
+---
+
+## Fiche 1 : accompagnement des usagers dans l'exercice de leurs droits RGPD
+
+| Rubrique | Contenu |
+|---|---|
+| Finalité | Préparer, envoyer et suivre, au nom de l'usager, des demandes d'accès, de rectification, d'effacement, de déréférencement et d'opposition |
+| Base légale | Exécution du mandat signé par l'usager (art. 6.1.b) |
+| Personnes concernées | Usagers accompagnés par la structure |
+| Données | Identité (nom, prénom), coordonnées (e-mail, téléphone, adresse postale facultative), adresses des pages concernées (chiffrées), types de données en cause, lettres et réponses (chiffrées), historique des envois |
+| Données sensibles (art. 9) | Non collectées par l'application. Une page visée peut en contenir (santé, opinions) : l'agent ne les recopie pas dans le dossier |
+| Destinataires | Agents habilités de la structure ; organismes destinataires de chaque demande ; fournisseur SMTP (acheminement des e-mails) |
+| Sous-traitants | Hébergeur ([nom], [pays]) ; fournisseur SMTP ([nom], [pays]) |
+| Transferts hors UE | Aucun avec la configuration recommandée (hébergeur et SMTP en France). Si Gmail est utilisé pour l'envoi : Google LLC, États-Unis, Data Privacy Framework |
+| Durée de conservation | 12 mois après la clôture de la demande (suppression automatique, tâche planifiée `model:prune`) |
+| Mesures de sécurité | Chiffrement en base (AES-256, clé `APP_KEY`, rotation documentée), HTTPS, sessions sécurisées, rôles admin et agent, journal de sécurité, sauvegardes chiffrées |
+
+## Fiche 2 : preuve des mandats
+
+| Rubrique | Contenu |
+|---|---|
+| Finalité | Conserver la preuve du pouvoir d'agir au nom de l'usager et la présenter aux organismes qui la demandent |
+| Base légale | Exécution du mandat (art. 6.1.b) ; preuve du mandat (art. 1984 et suivants du Code civil) |
+| Personnes concernées | Usagers |
+| Données | Mandat signé (fichier chiffré au repos), dates de signature et de fin, date de révocation |
+| Destinataires | Agents habilités ; organismes destinataires, sur demande |
+| Durée de conservation | Durée du dossier de l'usager ; supprimé avec lui |
+| Mesures de sécurité | Fichier chiffré sur disque, téléchargement réservé aux agents, aucune lettre envoyée hors période de validité |
+
+## Fiche 3 : recherche en ligne des pages citant l'usager
+
+| Rubrique | Contenu |
+|---|---|
+| Finalité | Repérer les pages publiques qui citent l'usager, à sa demande, pour préparer les demandes d'effacement |
+| Base légale | Exécution du mandat (art. 6.1.b) |
+| Personnes concernées | Usagers (et, incidemment, homonymes : résultats écartés par l'agent) |
+| Données | Nom, prénom, e-mail, téléphone de l'usager envoyés comme requêtes ; adresse, titre et court extrait des pages trouvées ; décision de l'agent |
+| Destinataires | Agents habilités ; métamoteur SearXNG ([hébergé par la structure ou par [ ]]) qui interroge des moteurs publics sans transmettre l'adresse IP de l'usager ; API Recherche d'entreprises de l'État (recherche-entreprises.api.gouv.fr) |
+| Durée de conservation | Résultats écartés : 6 mois après la décision ; historique des recherches : 12 mois |
+| Mesures de sécurité | Recherche refusée sans usager rattaché ; respect de robots.txt ; pages lues non conservées ; quotas mensuels |
+
+## Fiche 4 : comptes des agents et sécurité de l'application
+
+| Rubrique | Contenu |
+|---|---|
+| Finalité | Gérer les accès des agents, tracer les événements de sécurité, détecter les abus |
+| Base légale | Intérêt légitime de la structure à protéger les données qu'elle traite (art. 6.1.f) ; obligation de sécurité (art. 32) |
+| Personnes concernées | Agents et administrateurs de la structure |
+| Données | Nom, e-mail, rôle, mot de passe haché ; journal : date, type d'événement, adresse IP |
+| Destinataires | Administrateurs de la structure |
+| Durée de conservation | Compte : tant que l'agent est membre ; journal : 365 jours (`SECURITY_LOG_RETENTION_DAYS`) |
+
+## Fiche 5 : sauvegardes
+
+| Rubrique | Contenu |
+|---|---|
+| Finalité | Restaurer les données après un incident (disponibilité, art. 32.1.c) |
+| Base légale | Obligation de sécurité (art. 32) |
+| Données | Toutes les données ci-dessus, chiffrées (AES-256-GCM, clé `BACKUP_KEY` distincte de `APP_KEY`) |
+| Destinataires | Hébergeur (stockage) |
+| Durée de conservation | Les 14 dernières sauvegardes quotidiennes (`BACKUP_KEEP`) |

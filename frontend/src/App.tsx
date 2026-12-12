@@ -26,6 +26,7 @@ const OrganizationsPage = page(() => import('./pages/OrganizationsPage'), 'Organ
 const ScannerPage = page(() => import('./pages/ScannerPage'), 'ScannerPage')
 const SettingsPage = page(() => import('./pages/SettingsPage'), 'SettingsPage')
 const PrivacyPage = page(() => import('./pages/PrivacyPage'), 'PrivacyPage')
+const LegalNoticePage = page(() => import('./pages/LegalNoticePage'), 'LegalNoticePage')
 
 /**
  * Table des routes. Les routes "imbriquées" partagent un parent :
@@ -58,6 +59,7 @@ export function App() {
       {/* Accessible connecté ou non : le formulaire d'inscription y renvoie avant la création du compte. */}
       <Route element={<PublicLayout />}>
         <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/mentions-legales" element={<LegalNoticePage />} />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

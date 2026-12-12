@@ -1,5 +1,9 @@
 import { Card } from '../components/ui/Card'
 import { PageHeader } from '../components/ui/PageHeader'
+import { Spinner } from '../components/ui/Spinner'
+import { StructurePrivacy } from '../features/legal/StructurePrivacy'
+import { useLegal } from '../features/legal/useLegal'
+import { useMeta } from '../features/meta/useMeta'
 
 /**
  * « Ce que nous faisons de vos données » : le RGPD appliqué à l'application elle-même.
@@ -7,6 +11,23 @@ import { PageHeader } from '../components/ui/PageHeader'
  * config/scanner.php) : à mettre à jour ensemble.
  */
 export function PrivacyPage() {
+  const meta = useMeta()
+  const structure = meta.data?.mode === 'structure'
+  const legal = useLegal(structure)
+
+  if (meta.isPending || (structure && legal.isPending)) return <Spinner />
+  // Instance d'une structure : sa propre politique, calculée depuis sa configuration (GET /api/legal).
+  if (structure) {
+    return legal.data
+      ? <StructurePrivacy legal={legal.data} />
+      : <Card><p className="text-sm text-red-700">La politique de confidentialité n'a pas pu être chargée. Réessayez plus tard.</p></Card>
+  }
+
+  return <PersonalPrivacy />
+}
+
+/** Instance d'un particulier (et démo publique). */
+function PersonalPrivacy() {
   return (
     <>
       <PageHeader title="Ce que nous faisons de vos données" description="Une application RGPD se doit d'être exemplaire avec vos propres données." />

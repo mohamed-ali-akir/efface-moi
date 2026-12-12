@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 /** Routes publiques, chacune justifiée (méthode + URI). */
 const PUBLIC_ROUTES = [
     'GET api/meta' => 'drapeaux du front (démo, mode, inscription ouverte), sans donnée personnelle',
+    'GET api/legal' => 'mentions légales et confidentialité de la structure (404 hors mode structure), sans donnée d\'usager',
     'POST api/demo' => 'entrée dans le compte fictif de la démo (refusée hors démo)',
     'POST api/register' => 'inscription (403 en mode structure)',
     'POST api/login' => 'connexion',
