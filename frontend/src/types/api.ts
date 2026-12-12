@@ -51,6 +51,7 @@ export type EventType =
   | 'verification_impossible'
   | 'reception_recorded'
   | 'reception_reminder'
+  | 'alert_failed'
 
 /** Droit exercé (V2) : la V1 ne gérait que l'effacement. */
 export type RequestKind = 'erasure' | 'access' | 'rectification' | 'restriction'
