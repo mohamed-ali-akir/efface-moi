@@ -105,6 +105,7 @@ class ErasureRequest extends Model
             'send_method' => SendMethod::class,
             'received_at' => 'datetime',
             'due_at' => 'datetime',
+            'closed_at' => 'datetime',
             'processing_basis' => ProcessingBasis::class,
             'marketing' => 'boolean',
             'identity_block' => 'boolean',
@@ -214,6 +215,11 @@ class ErasureRequest extends Model
                 'next_check_at' => now()->addDays((int) config('scanner.verification.first_delay_days')),
                 'check_count' => 0,
             ];
+        }
+
+        // Clôture : la durée de conservation part de cette date (config retention.requests_months).
+        if ($to === RequestStatus::Closed) {
+            $attributes += ['closed_at' => now()];
         }
 
         DB::transaction(function () use ($to, $attributes, $payload) {
@@ -400,6 +406,7 @@ class ErasureRequest extends Model
      */
     public function prunable(): Builder
     {
-        return static::where('status', RequestStatus::Closed)->where('updated_at', '<', now()->subMonths(12));
+        return static::where('status', RequestStatus::Closed)
+            ->where('closed_at', '<', now()->subMonths((int) config('retention.requests_months')));
     }
 }

@@ -77,6 +77,9 @@ class AuthController extends Controller
         // Nouvel identifiant de session après connexion : protège contre la fixation de session.
         $request->session()->regenerate();
 
+        // Compte utilisé : il sort de la liste des comptes inactifs signalés (config retention).
+        $request->user()?->forceFill(['last_login_at' => now(), 'inactivity_notified_at' => null])->save();
+
         return new UserResource($request->user());
     }
 

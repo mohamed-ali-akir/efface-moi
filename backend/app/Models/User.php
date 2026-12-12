@@ -57,6 +57,9 @@ class User extends Authenticatable implements MustVerifyEmail
             // Ni rôle ni désactivation dans Fillable : ils ne changent que par l'administration de l'équipe.
             'role' => UserRole::class,
             'deactivated_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'inactivity_notified_at' => 'datetime',
+            'anonymized_at' => 'datetime',
         ];
     }
 

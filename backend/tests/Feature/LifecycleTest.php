@@ -171,7 +171,7 @@ describe('vérification quotidienne des délais', function () {
 it('supprime automatiquement les demandes clôturées depuis plus de 12 mois', function () {
     $old = ErasureRequest::factory()->status(RequestStatus::Accepted)->create();
     $old->transitionTo(RequestStatus::Closed);
-    ErasureRequest::whereKey($old->id)->toBase()->update(['updated_at' => now()->subMonths(13)]);
+    ErasureRequest::whereKey($old->id)->toBase()->update(['closed_at' => now()->subMonths(13)]);
     $recent = ErasureRequest::factory()->status(RequestStatus::Accepted)->create();
     $recent->transitionTo(RequestStatus::Closed);
 

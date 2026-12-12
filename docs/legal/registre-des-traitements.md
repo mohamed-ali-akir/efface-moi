@@ -23,7 +23,7 @@
 | Destinataires | Agents habilités de la structure ; organismes destinataires de chaque demande ; fournisseur SMTP (acheminement des e-mails) |
 | Sous-traitants | Hébergeur ([nom], [pays]) ; fournisseur SMTP ([nom], [pays]) |
 | Transferts hors UE | Aucun avec la configuration recommandée (hébergeur et SMTP en France). Si Gmail est utilisé pour l'envoi : Google LLC, États-Unis, Data Privacy Framework |
-| Durée de conservation | 12 mois après la clôture de la demande (suppression automatique, tâche planifiée `model:prune`) |
+| Durée de conservation | Demandes : 12 mois après leur clôture (`RETENTION_REQUESTS_MONTHS`) ; dossier de l'usager sans demande en cours ni mandat valide : 24 mois sans activité (`RETENTION_BENEFICIARIES_MONTHS`). Suppression automatique, tâche planifiée `model:prune` |
 | Mesures de sécurité | Chiffrement en base (AES-256, clé `APP_KEY`, rotation documentée), HTTPS, sessions sécurisées, rôles admin et agent, journal de sécurité, sauvegardes chiffrées |
 
 ## Fiche 2 : preuve des mandats
@@ -35,7 +35,7 @@
 | Personnes concernées | Usagers |
 | Données | Mandat signé (fichier chiffré au repos), dates de signature et de fin, date de révocation |
 | Destinataires | Agents habilités ; organismes destinataires, sur demande |
-| Durée de conservation | Durée du dossier de l'usager ; supprimé avec lui |
+| Durée de conservation | 12 mois après l'expiration ou la révocation (`RETENTION_MANDATES_MONTHS`), fichier compris ; au plus tard avec le dossier de l'usager |
 | Mesures de sécurité | Fichier chiffré sur disque, téléchargement réservé aux agents, aucune lettre envoyée hors période de validité |
 
 ## Fiche 3 : recherche en ligne des pages citant l'usager
@@ -59,7 +59,7 @@
 | Personnes concernées | Agents et administrateurs de la structure |
 | Données | Nom, e-mail, rôle, mot de passe haché ; journal : date, type d'événement, adresse IP |
 | Destinataires | Administrateurs de la structure |
-| Durée de conservation | Compte : tant que l'agent est membre ; journal : 365 jours (`SECURITY_LOG_RETENTION_DAYS`) |
+| Durée de conservation | Compte : désactivé ou sans connexion depuis 12 mois (`RETENTION_AGENTS_INACTIVE_MONTHS`), il est signalé aux admins puis anonymisé 30 jours plus tard (`RETENTION_AGENTS_ANONYMIZE_DAYS`), tâche `agents:review-inactive` ; journal : 365 jours (`SECURITY_LOG_RETENTION_DAYS`) |
 
 ## Fiche 5 : sauvegardes
 

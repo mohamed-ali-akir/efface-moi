@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\RequestStatus;
 use Database\Factories\BeneficiaryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +30,7 @@ use Illuminate\Support\Facades\DB;
 class Beneficiary extends Model
 {
     /** @use HasFactory<BeneficiaryFactory> */
-    use HasFactory;
+    use HasFactory, Prunable;
 
     protected function casts(): array
     {
@@ -90,6 +93,34 @@ class Beneficiary extends Model
             $this->erasureRequests()->delete();
             $this->delete();
         });
+    }
+
+    /**
+     * Dossiers à supprimer (model:prune) : aucune demande en cours, aucun mandat valide, et rien de modifié
+     * dans le dossier, ses demandes ou ses mandats depuis retention.beneficiaries_months.
+     *
+     * @return Builder<static>
+     */
+    public function prunable(): Builder
+    {
+        $cutoff = now()->subMonths((int) config('retention.beneficiaries_months'));
+
+        return static::query()
+            ->where('updated_at', '<', $cutoff)
+            ->whereDoesntHave('erasureRequests', fn (Builder $q) => $q->where(
+                fn (Builder $q) => $q->where('status', '!=', RequestStatus::Closed)->orWhere('updated_at', '>=', $cutoff),
+            ))
+            ->whereDoesntHave('mandates', fn (Builder $q) => $q->where(
+                fn (Builder $q) => $q->valid()->orWhere('updated_at', '>=', $cutoff),
+            ));
+    }
+
+    /** Suppression par model:prune : même chemin que la suppression demandée par l'agent (fichiers compris). */
+    public function prune(): ?bool
+    {
+        $this->purge();
+
+        return true;
     }
 
     public function fullName(): string
