@@ -45,7 +45,8 @@ class LettersGoldenCommand extends Command
 
     public static function directory(): string
     {
-        return base_path('tests/Fixtures/lettres');
+        // Sans base_path() : le jeu de données de LetterGoldenTest est lu avant le démarrage de l'application.
+        return dirname(__DIR__, 3).'/tests/Fixtures/lettres';
     }
 
     /** @return array<string, \Closure(LetterGenerator): Letter> */
