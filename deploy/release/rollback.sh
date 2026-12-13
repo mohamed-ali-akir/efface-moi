@@ -9,6 +9,9 @@
 set -euo pipefail
 
 DEPLOY_ROOT="${DEPLOY_ROOT:?DEPLOY_ROOT manquant : dossier de cette instance sur le serveur}"
+# Chemin absolu : les liens .env et storage des versions doivent rester valables quel que soit le dossier courant.
+mkdir -p "$DEPLOY_ROOT"
+DEPLOY_ROOT="$(cd "$DEPLOY_ROOT" && pwd -P)"
 PHP_BIN="${PHP_BIN:-php}"
 RELEASES="$DEPLOY_ROOT/releases"
 

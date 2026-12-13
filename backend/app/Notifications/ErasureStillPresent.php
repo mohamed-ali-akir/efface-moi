@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Enums\EventType;
 use App\Models\ErasureRequest;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,6 +23,12 @@ class ErasureStillPresent extends Notification implements ShouldQueue
     {
         // E-mail : file « mail », traitée sans attendre les scans.
         $this->onQueue('mail');
+    }
+
+    /** Tous les essais ont échoué (SMTP en panne…) : l'agent n'a pas été prévenu, l'historique de la demande le dit. */
+    public function failed(\Throwable $e): void
+    {
+        $this->erasureRequest->recordEvent(EventType::AlertFailed, ['alert' => 'erasure_still_present', 'error' => class_basename($e)]);
     }
 
     /** @return list<string> */

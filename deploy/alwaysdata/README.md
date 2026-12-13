@@ -24,10 +24,10 @@ d'alwaysdata, rubrique **Avancé > Services** (un service = une commande relanc�
 
 | Service | Commande | Répertoire |
 |---|---|---|
-| `efface-moi-mail` | `php artisan queue:work --queue=mail,default --sleep=3 --tries=3 --timeout=120 --max-time=3600` | `~/efface-moi` |
-| `efface-moi-scans` | `php artisan queue:work --queue=scans --sleep=3 --tries=3 --timeout=650 --max-time=3600` | `~/efface-moi` |
+| `efface-moi-mail` | `php artisan queue:work --queue=mail,default --sleep=3 --tries=3 --timeout=120 --max-time=3600` | `~/efface-moi/current` |
+| `efface-moi-scans` | `php artisan queue:work --queue=scans --sleep=3 --tries=3 --timeout=650 --max-time=3600` | `~/efface-moi/current` |
 
-Et dans **Avancé > Tâches planifiées**, chaque minute : `php ~/efface-moi/artisan schedule:run`. Dans le `.env` :
+Et dans **Avancé > Tâches planifiées**, chaque minute : `php ~/efface-moi/current/artisan schedule:run`. Dans le `.env` :
 `QUEUE_CONNECTION=database` et `DB_QUEUE_RETRY_AFTER=700`. Après chaque déploiement, redémarrer les deux services.
 
 Fichiers de ce dossier :

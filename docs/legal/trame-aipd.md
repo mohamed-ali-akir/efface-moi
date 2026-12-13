@@ -28,7 +28,8 @@
 | Durées | Purge automatique : 12 mois après clôture, 6 mois (résultats écartés), 12 mois (recherches) | Purge planifiée active (`schedule:run`) ? [ ] |
 | Information des personnes | Page « Données personnelles » générée depuis la configuration ; mandat, article 5 | [ ] |
 | Droits des personnes | Accès, rectification, effacement du dossier par un agent ; révocation du mandat immédiate | Procédure interne écrite ? [ ] |
-| Sous-traitants | Hébergeur, SMTP, SearXNG, API Recherche d'entreprises (liste calculée sur `/privacy`) | Contrats art. 28 signés ? [ ] |
+| Sous-traitants (art. 28) | Hébergeur, fournisseur SMTP, prestataire d'installation et de maintenance ([contrat](contrat-sous-traitance.md)), métamoteur SearXNG s'il est hébergé par un tiers | Contrats art. 28 signés ? [ ] |
+| Autres destinataires | API Recherche d'entreprises de l'État : service public consulté (prénom et nom), pas un sous-traitant ; moteurs publics interrogés par SearXNG (nom, e-mail, téléphone, sans adresse IP de l'usager) ; organismes destinataires des demandes. Liste calculée sur `/privacy` | Mentionnés dans l'information ? [ ] |
 | Transferts hors UE | Aucun avec la configuration recommandée | [ ] |
 
 ## 3. Risques
