@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Notification;
 it('sonde 1 : l\'anonymisation d\'un agent inactif révoque son jeton Gmail chez Google', function () {
     Notification::fake();
     config([
+        'app.mode' => 'structure',
         'services.mail_sender' => 'gmail',
         'retention.agents_inactive_months' => 12,
         'retention.agents_anonymize_after_days' => 30,

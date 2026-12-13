@@ -93,7 +93,7 @@ const MATRIX = [
     'mandat : consulter' => ['GET', '/api/beneficiaries/{beneficiary}/mandates/{mandate}', [], [200, 403, 200, 403, 403, 401]],
     'mandat : révoquer' => ['POST', '/api/beneficiaries/{beneficiary}/mandates/{mandate}/revoke', [], [200, 403, 403, 403, 403, 401]],
     'demande : lire' => ['GET', '/api/requests/{request}', [], [200, 403, 403, 403, 403, 401]],
-    'demande : modifier' => ['PATCH', '/api/requests/{request}', ['url' => 'https://annuaire.exemple.test/autre'], [200, 403, 403, 403, 403, 401]],
+    'demande : modifier' => ['PATCH', '/api/requests/{request}', ['subject' => 'Objet modifié par la matrice'], [200, 403, 403, 403, 403, 401]],
     'demande : marquer envoyée' => ['POST', '/api/requests/{request}/mark-sent', ['send_method' => 'email'], [200, 403, 403, 403, 403, 401]],
     'demande : supprimer' => ['DELETE', '/api/requests/{request}', [], [204, 403, 403, 403, 403, 401]],
     'recherche : lire' => ['GET', '/api/scans/{scan}', [], [200, 403, 403, 403, 403, 401]],
@@ -130,6 +130,14 @@ it('[C2.a] répond le code attendu pour chaque ressource et chaque acteur', func
     $response = $client->json($method, $uri, $body);
 
     expect($response->getStatusCode())->toBe($expected, "{$actor} → {$method} {$template}");
+
+    // Une modification acceptée change vraiment la ressource ; refusée, elle la laisse intacte.
+    if ($method === 'PATCH' && $template === '/api/requests/{request}') {
+        expect($world['request']->fresh()->subject === $body['subject'])->toBe($expected === 200);
+    }
+    if ($method === 'PATCH' && $template === '/api/findings/{finding}') {
+        expect($world['finding']->fresh()->status->value === $body['status'])->toBe($expected === 200);
+    }
 })->with('matrice')->group('C2.a');
 
 it('[C2.a] montre les coordonnées d\'un organisme en attente à son auteur et à l\'admin, pas aux autres agents', function () {

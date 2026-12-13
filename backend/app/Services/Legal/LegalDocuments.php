@@ -64,14 +64,15 @@ class LegalDocuments
                 'purpose' => 'Préparer, envoyer et suivre les demandes RGPD (effacement, accès, rectification…) au nom des usagers',
                 'legal_basis' => 'Exécution du mandat signé par l\'usager (art. 6.1.b RGPD)',
                 'data' => 'Identité et coordonnées de l\'usager, adresse des pages concernées, lettres, réponses des organismes, historique',
-                'retention' => '12 mois après la clôture de la demande, puis suppression automatique',
+                'retention' => config('retention.requests_months').' mois après la clôture de la demande, puis suppression automatique',
                 'recipients' => ['Agents habilités de '.$structure, 'Organismes destinataires de chaque demande', $smtp.' (envoi des e-mails)'],
             ],
             [
                 'purpose' => 'Conserver la preuve du mandat donné par l\'usager',
                 'legal_basis' => 'Exécution du mandat (art. 6.1.b) et preuve du pouvoir d\'agir (art. 6.1.c, art. 1984 du Code civil)',
                 'data' => 'Mandat signé (PDF chiffré), dates de validité, éventuelle révocation',
-                'retention' => 'Tant que le dossier de l\'usager existe ; supprimé avec lui',
+                'retention' => config('retention.mandates_months').' mois après son expiration ou sa révocation, et au plus tard avec le dossier de l\'usager ; '
+                    .'dossier sans demande en cours ni mandat conservé : '.config('retention.beneficiaries_months').' mois sans activité',
                 'recipients' => ['Agents habilités de '.$structure, 'Organismes destinataires, sur demande, comme preuve du mandat'],
             ],
             [
@@ -86,7 +87,8 @@ class LegalDocuments
                 'purpose' => 'Gérer les comptes des agents et la sécurité de l\'application',
                 'legal_basis' => 'Intérêt légitime de '.$structure.' à protéger les données qu\'elle traite (art. 6.1.f) et obligation de sécurité (art. 32)',
                 'data' => 'Nom et adresse e-mail des agents, rôle, journal des événements de sécurité (connexions, refus, exports)',
-                'retention' => 'Comptes : tant que l\'agent est membre ; journal de sécurité : '.config('security.log_retention_days').' jours',
+                'retention' => 'Comptes : désactivés ou sans connexion depuis '.config('retention.agents_inactive_months').' mois, signalés aux admins puis anonymisés '
+                    .config('retention.agents_anonymize_after_days').' jours plus tard ; journal de sécurité : '.config('security.log_retention_days').' jours',
                 'recipients' => ['Administrateurs de '.$structure],
             ],
             [

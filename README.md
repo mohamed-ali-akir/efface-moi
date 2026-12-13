@@ -243,8 +243,9 @@ navigateur ──► Nginx (un seul domaine)
                                        └── jobs (files mail, scans, default) → table "jobs" ← workers (queue:work)
 cron (chaque minute) → schedule:run → battement (chaque minute), requests:check-deadlines (8 h),
                                       requests:verify-erasures (9 h), scans:run-scheduled (10 h), model:prune,
-                                      auth:clear-resets (chaque jour), backup:run (2 h 30, hors démo),
-                                      demo:reset (chaque heure, démo seulement)
+                                      agents:review-inactive, auth:clear-resets (chaque jour),
+                                      backup:run (2 h 30, hors démo), demo:reset (chaque heure, démo seulement ;
+                                      sur alwaysdata, une tâche planifiée la lance chaque nuit à 3 h)
 ```
 
 - **Dépendances externes derrière des interfaces** (`MailSender`, `SearchProvider`, `ScanSource`, `HostResolver`) :
@@ -327,7 +328,9 @@ vérifiées » et propose l'envoi manuel. Point de départ, avec sources et nive
   compte Gmail relié.
   **[testé]** `EncryptionAtRestTest.php`, `KeyRotationTest.php`
 - **Pas de jeton dans le navigateur** : session par cookie `HttpOnly` + protection CSRF (Sanctum SPA).
-- **Conservation limitée** (durées réglables dans `config/retention.php`) : demandes clôturées supprimées 12 mois
+- **Conservation limitée** (durées réglables par variables d'environnement : `RETENTION_*` dans
+  `config/retention.php`, `SCANNER_DISMISSED_RETENTION_MONTHS` et `SCANNER_SCANS_RETENTION_MONTHS` dans
+  `config/scanner.php`, `SECURITY_LOG_RETENTION_DAYS` dans `config/security.php`) : demandes clôturées supprimées 12 mois
   après leur clôture (`closed_at`) ; dossiers d'usagers sans demande en cours ni mandat encore conservé supprimés
   après 24 mois sans activité ; mandats expirés ou révoqués supprimés 12 mois après, fichier compris ; comptes
   d'agents désactivés ou sans connexion depuis 12 mois signalés aux admins, puis anonymisés 30 jours plus tard
@@ -336,7 +339,9 @@ vérifiées » et propose l'envoi manuel. Point de départ, avec sources et nive
   des recherches 12 mois après chaque recherche, résultats écartés 6 mois après la décision, journal de sécurité
   365 jours. **[testé]** `RetentionTest.php`, `LifecycleTest.php`, `ReadmeClaimsTest.php`, `ScannerTest.php`,
   `SecurityLogTest.php`, les contre-sondes `SondeContre7_*`
-- **Pas de données personnelles dans les journaux** ni dans la file d'attente, qui ne stocke que des identifiants.
+- **Pas de données personnelles dans les journaux.** La file d'attente ne stocke que des identifiants, sauf deux
+  e-mails envoyés à une adresse sans compte ou avant connexion (invitation, réinitialisation du mot de passe) : leur
+  adresse et leur lien sont chiffrés dans la file (`ShouldBeEncrypted`, clé `APP_KEY`). **[testé]** `QueuePayloadTest.php`
 - **Accès et portabilité** : export JSON de toutes ses données ; **effacement** du compte en cascade. **[testé]**
 
 ## Choix techniques

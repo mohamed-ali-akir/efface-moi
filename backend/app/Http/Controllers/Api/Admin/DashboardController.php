@@ -9,6 +9,7 @@ use App\Models\ErasureRequest;
 use App\Models\Mandate;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\CsvCell;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -102,8 +103,8 @@ class DashboardController extends Controller
                     'erasure_requests.created_at', 'sent_at', 'due_at', 'erasure_requests.updated_at'])
                 ->chunkById(500, function ($rows) use ($out) {
                     foreach ($rows as $r) {
-                        fputcsv($out, [$r->id, $r->beneficiary_id, $r->user_id, $r->organization, $r->kind, $r->channel, $r->status,
-                            $r->created_at, $r->sent_at, $r->due_at, $r->updated_at], ';', '"', '');
+                        fputcsv($out, CsvCell::row([$r->id, $r->beneficiary_id, $r->user_id, $r->organization, $r->kind, $r->channel, $r->status,
+                            $r->created_at, $r->sent_at, $r->due_at, $r->updated_at]), ';', '"', '');
                     }
                 }, 'erasure_requests.id', 'id');
             fclose($out);
