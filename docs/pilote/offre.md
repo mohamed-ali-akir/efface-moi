@@ -37,9 +37,9 @@ accompagne à faire effacer, rectifier ou limiter leurs données personnelles pu
   [docs/legal/contrat-sous-traitance.md](../legal/contrat-sous-traitance.md)).
 - Les données restent dans l'instance de la structure, hébergée en France, chiffrées en base ; elles ne sont ni
   revendues ni réutilisées.
-- **Réversibilité** : à tout moment et à la fin du contrat, la structure obtient l'export complet de ses données
-  (dossiers, demandes, historique, mandats) dans un format ouvert (JSON et fichiers PDF), puis la suppression de
-  l'instance et de ses sauvegardes sous [30] jours, attestée par écrit.
+- **Réversibilité** : à tout moment, chaque dossier s'exporte depuis l'application (JSON avec ses demandes, son
+  historique et ses mandats). À la fin du contrat, la structure reçoit la sauvegarde chiffrée complète et ses clés
+  (contrat art. 28, point 8), puis l'instance et ses sauvegardes sont supprimées sous [30] jours, attestation écrite.
 - Le code est sous licence libre : la structure peut faire héberger l'instance par un autre prestataire.
 
 ## Durée et résiliation

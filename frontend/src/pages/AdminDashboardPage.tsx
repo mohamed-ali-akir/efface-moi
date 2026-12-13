@@ -3,6 +3,9 @@ import { activityCsvUrl, fetchAdminDashboard } from '../api/admin'
 import { Card } from '../components/ui/Card'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Spinner } from '../components/ui/Spinner'
+import { useUser } from '../features/auth/useAuth'
+import { ModerationPanel } from '../features/admin/ModerationPanel'
+import { TeamPanel } from '../features/admin/TeamPanel'
 import { formatDate } from '../lib/dates'
 
 /**
@@ -11,6 +14,7 @@ import { formatDate } from '../lib/dates'
  */
 export function AdminDashboardPage() {
   const { data, isPending, isError } = useQuery({ queryKey: ['admin-dashboard'], queryFn: fetchAdminDashboard })
+  const { data: user } = useUser()
 
   if (isPending) return <Spinner />
   if (isError || !data) return <Card><p className="text-sm text-red-700">Le tableau de bord n'a pas pu être chargé.</p></Card>
@@ -99,6 +103,9 @@ export function AdminDashboardPage() {
             </ul>
           )}
         </Card>
+
+        {user && <TeamPanel currentUserId={user.id} />}
+        <ModerationPanel />
       </div>
     </>
   )

@@ -7,21 +7,23 @@ n'envoie rien.
 
 - Quelle page ? Copiez son adresse exacte (la barre d'adresse du navigateur).
 - Quelles données y figurent : nom, adresse, téléphone, photo, autre ?
-- Comment l'organisme a obtenu ces données : la personne y a-t-elle consenti (compte, inscription) ? Reçoit-elle de
-  la publicité ? Si elle ne sait pas, répondez « je ne sais pas » : l'application choisit alors des fondements sûrs.
+- Sur quelle base l'organisme traite ces données : elle figure dans sa politique de confidentialité (consentement,
+  contrat, intérêt légitime…). Les motifs de la lettre en dépendent ; un compte sur le site ne prouve pas un
+  consentement. Dans le doute, choisissez « je ne sais pas » : la lettre demande alors à l'organisme de l'indiquer.
+- Ces données servent-elles à de la prospection (publicité, démarchage) ?
 
 ## 2. Ouvrir le dossier et faire signer le mandat (10 min)
 
-- Créez le dossier de la personne (identité, e-mail, téléphone ; l'adresse postale est facultative).
-- Imprimez le [modèle de mandat](../legal/modele-mandat.md), faites-le signer, numérisez-le en PDF et
-  ajoutez-le au dossier avec ses dates. Conseil : 6 à 12 mois de validité. Voir [mandat.md](mandat.md).
-- *Pendant le pilote, si ces écrans ne sont pas encore disponibles, envoyez ces éléments au prestataire, qui crée le
-  dossier pour vous.*
+- Menu **Usagers** → **Nouvel usager** : prénom et nom (e-mail, téléphone et adresse postale facultatifs).
+- Imprimez le [modèle de mandat](../legal/modele-mandat.md), faites-le signer, numérisez-le en PDF, puis, dans le
+  dossier, **Ajouter un mandat signé** avec ses dates. Conseil : 6 à 12 mois de validité. Voir [mandat.md](mandat.md).
+- Ne transmettez jamais ces éléments à quelqu'un d'autre (prestataire compris) : le dossier se crée dans l'application.
 
 ## 3. Préparer et envoyer la lettre (5 min)
 
-- **Nouvelle demande** : collez l'adresse de la page, choisissez l'organisme (ou proposez-le : un admin vérifiera
-  son contact), cochez les données concernées.
+- Dans le dossier de la personne, **Nouvelle demande** (l'usager est déjà choisi) : collez l'adresse de la page,
+  choisissez l'organisme (ou proposez-le : un admin vérifiera son contact), cochez les données concernées.
+- Pour trouver les pages qui la citent : **Rechercher ses données**, depuis le même dossier.
 - Relisez la lettre proposée. Ne la réécrivez pas : chaque phrase cite l'article du RGPD qui la fonde.
 - **Envoyer** : la lettre part de l'adresse de la structure. Si le contact de l'organisme n'est pas vérifié,
   imprimez la lettre et envoyez-la par courrier recommandé, puis saisissez la date de l'accusé de réception.

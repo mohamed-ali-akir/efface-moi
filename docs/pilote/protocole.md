@@ -18,22 +18,24 @@
 |---|---|---|
 | 1 | Premiers dossiers, accompagnés par le prestataire (visio ou sur place) | Point de 30 min en fin de semaine : blocages, questions |
 | 2 | Les agents travaillent seuls ; le prestataire répond aux questions | Point de 15 min |
-| 3 | Premières échéances légales (1 mois) pour les demandes de la semaine 1 au plus tôt : relances | Point de 15 min |
-| 4 | Relances, réponses, premiers dossiers de plainte ; export des indicateurs | Bilan de 1 h |
+| 3 | Nouveaux dossiers ; premières réponses spontanées des organismes, enregistrées au fil de l'eau | Point de 15 min |
+| 4 | Export des indicateurs | Bilan de 1 h |
 
-Une demande envoyée en semaine 4 n'aura pas sa réponse avant la fin : le bilan dit combien de demandes sont encore en
-attente, et un relevé à 3 mois est prévu.
+Le délai légal de réponse est d'**un mois** : les demandes de la semaine 1 arrivent à échéance juste après la fin du
+pilote. Les relances, les refus et les dossiers de plainte se mesurent donc au **relevé à 3 mois**, prévu au contrat ;
+le bilan de la semaine 4 dit combien de demandes sont encore dans le délai.
 
 ## Indicateurs
 
-Source : l'**export CSV de l'activité** du tableau de bord admin (une ligne par demande, sans nom ni adresse
-d'usager), complété par le journal du responsable.
+Sources : la page **Usagers** (nombre de dossiers, y compris ceux sans demande), l'**export CSV de l'activité** du
+tableau de bord admin (une ligne par demande et son statut **actuel**, sans nom ni adresse d'usager) et le journal du
+responsable, qui note chaque réponse à sa réception (le CSV ne garde pas l'historique des statuts après clôture).
 
 | Indicateur | Calcul | Cible indicative |
 |---|---|---|
-| Dossiers ouverts | Nombre de dossiers d'usagers créés | 15 ou plus |
+| Dossiers ouverts | Nombre de dossiers d'usagers créés (page Usagers) | 15 ou plus |
 | Envois | Demandes au statut envoyé ou au-delà | 1 par dossier au moins |
-| Réponses | Demandes acceptées + refusées, rapportées aux envois | La moitié des envois de plus de 30 jours |
+| Réponses | Réponses notées dans le journal du responsable, rapportées aux envois | Mesurée au relevé à 3 mois |
 | Délais dépassés | Demandes passées en « délai dépassé » | À suivre ; chaque cas = une relance faite |
 | Plaintes | Dossiers de plainte CNIL préparés | À suivre |
 | Temps agent | Minutes par dossier (déclaré par les agents, semaines 2 et 4) | Moins de 30 min jusqu'à l'envoi |

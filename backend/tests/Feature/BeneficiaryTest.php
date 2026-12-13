@@ -123,3 +123,15 @@ it('[A2.f] efface un usager avec ses demandes, son mandat (fichier compris) et s
         ->and(Finding::find($finding->id))->toBeNull()
         ->and(ErasureRequest::find($kept->id))->not->toBeNull();
 })->group('A2.f');
+
+it('indique au front qui peut modifier le dossier : l\'agent qui suit l\'usager, pas un admin ni un autre agent', function () {
+    $agent = User::factory()->create(['email_verified_at' => now()]);
+    $other = User::factory()->create(['email_verified_at' => now()]);
+    $admin = User::factory()->admin()->create(['email_verified_at' => now()]);
+    $beneficiary = Beneficiary::factory()->for($agent)->create();
+
+    expect($this->actingAs($agent)->getJson("/api/beneficiaries/{$beneficiary->id}")->assertOk()->json('can_manage'))->toBeTrue()
+        ->and($this->actingAs($admin)->getJson("/api/beneficiaries/{$beneficiary->id}")->assertOk()->json('can_manage'))->toBeFalse()
+        ->and($this->actingAs($admin)->getJson('/api/beneficiaries')->assertOk()->json('0.can_manage'))->toBeFalse();
+    $this->actingAs($other)->getJson("/api/beneficiaries/{$beneficiary->id}")->assertForbidden();
+});

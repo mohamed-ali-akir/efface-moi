@@ -299,3 +299,27 @@ export interface Meta {
   /** Envoi automatique : Gmail de chaque utilisateur, ou SMTP de l'instance depuis l'adresse de la structure. */
   sender?: { channel: 'gmail' | 'smtp'; address: string | null }
 }
+
+/** Mandat signé par un usager (mode structure) : le PDF reste sur le serveur, chiffré. */
+export interface Mandate {
+  id: number
+  original_name: string
+  signed_on: string
+  expires_on: string
+  revoked_at: string | null
+  state: 'valid' | 'expired' | 'revoked' | 'pending'
+}
+
+/** Usager suivi par un agent (mode structure). */
+export interface Beneficiary {
+  id: number
+  first_name: string
+  last_name: string
+  email: string | null
+  postal_address: string | null
+  phone: string | null
+  has_valid_mandate: boolean
+  /** Modification permise (agent qui suit l'usager) ; un admin consulte seulement. */
+  can_manage: boolean
+  mandates: Mandate[]
+}

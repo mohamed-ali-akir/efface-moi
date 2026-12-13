@@ -42,7 +42,7 @@ export function useScans() {
 export function useStartScan() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => startScan(),
+    mutationFn: (beneficiaryId?: number) => startScan(beneficiaryId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: scannerKeys.scans }),
   })
 }

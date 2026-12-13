@@ -28,6 +28,8 @@ export interface CreateRequestInput {
   identity_block: boolean
   channel: Channel
   own_data_confirmed: boolean
+  /** Mode structure : usager au nom duquel la demande est faite (mandat en vigueur exigé). */
+  beneficiary_id?: number
 }
 
 export interface UpdateRequestInput {

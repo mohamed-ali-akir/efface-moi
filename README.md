@@ -83,8 +83,9 @@ si la démo est activée en mode structure. Les commandes artisan, les workers e
 
 ### Dossiers d'usagers et mandats (mode mandataire)
 
-L'agent agit **au nom de l'usager, en vertu d'un mandat signé**. Les écrans de ces dossiers ne sont pas encore dans le
-front : ils s'utilisent par l'API.
+L'agent agit **au nom de l'usager, en vertu d'un mandat signé**. Menu **Usagers** : créer le dossier, téléverser le
+mandat, puis lancer depuis le dossier une demande ou une recherche à son nom (l'assistant et la recherche demandent
+l'usager, parmi ceux sous mandat en vigueur). **[testé]** `Beneficiaries.test.tsx`
 
 - L'agent crée le dossier de la personne qu'il aide (`POST /api/beneficiaries`) : identité et coordonnées chiffrées
   en base, distinctes de son propre profil. Chaque agent ne voit et ne modifie que ses dossiers ; un admin les voit
@@ -350,8 +351,8 @@ Les écarts au cahier des charges et leurs raisons : [docs/CHOIX-TECHNIQUES.md](
 
 ## Limites connues
 
-- Les écrans des dossiers d'usagers, des mandats et de la modération de l'annuaire ne sont pas encore dans le front :
-  ces fonctions s'utilisent par l'API.
+- Le tableau de bord de l'admin (menu **Structure**) gère les comptes de l'équipe (invitation, rôle, désactivation) et
+  la vérification des contacts d'organismes saisis par les agents. **[testé]** `AdminPanels.test.tsx`
 - Le scanner ne voit que ce que le registre des entreprises et SearXNG indexent : un résultat absent ne prouve pas que
   les données ne sont publiées nulle part. Les homonymes restent possibles, d'où la confirmation manuelle.
 - La vérification de l'effacement compare le texte de la page : une donnée affichée en image ou chargée en JavaScript

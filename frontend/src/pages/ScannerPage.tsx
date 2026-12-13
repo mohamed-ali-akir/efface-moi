@@ -1,4 +1,5 @@
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { Alert } from '../components/ui/Alert'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -7,6 +8,7 @@ import { Spinner } from '../components/ui/Spinner'
 import { FindingCard } from '../features/scanner/FindingCard'
 import { GuidedChecks } from '../features/scanner/GuidedChecks'
 import { ScanPanel } from '../features/scanner/ScanPanel'
+import { useMeta } from '../features/meta/useMeta'
 import { useCreateRequestsFromFindings, useDecideFinding, useFindings } from '../features/scanner/useScanner'
 import { errorMessage } from '../lib/errors'
 import { SKIP_REASON_LABELS } from '../lib/labels'
@@ -22,6 +24,11 @@ function group(findings: Finding[]) {
 }
 
 export function ScannerPage() {
+  const structure = useMeta().data?.mode === 'structure'
+  // ?beneficiary=… : arrivée depuis le dossier de l'usager.
+  const [searchParams] = useSearchParams()
+  const initial = Number(searchParams.get('beneficiary'))
+  const [beneficiaryId, setBeneficiaryId] = useState<number | null>(Number.isInteger(initial) && initial > 0 ? initial : null)
   const findings = useFindings()
   const decide = useDecideFinding()
   const createRequests = useCreateRequestsFromFindings()
@@ -44,10 +51,14 @@ export function ScannerPage() {
 
   return (
     <>
-      <PageHeader title="Mes données en ligne" description="Trouvez les pages qui publient vos données personnelles, puis demandez leur effacement." />
+      {structure ? (
+        <PageHeader title="Recherche en ligne" description="Trouvez les pages qui publient les données d'un usager, puis demandez leur effacement en son nom." />
+      ) : (
+        <PageHeader title="Mes données en ligne" description="Trouvez les pages qui publient vos données personnelles, puis demandez leur effacement." />
+      )}
 
       <div className="space-y-6">
-        <ScanPanel />
+        <ScanPanel structure={structure} beneficiaryId={beneficiaryId} onBeneficiaryChange={setBeneficiaryId} />
 
         {findings.isPending && <Spinner />}
         {findings.isError && <Alert tone="error">{errorMessage(findings.error)}</Alert>}
