@@ -335,7 +335,7 @@ vérifiées » et propose l'envoi manuel. Point de départ, avec sources et nive
   peut plus être réactivé ; leurs dossiers d'usagers passent sous la gestion des admins). Historique
   des recherches 12 mois après chaque recherche, résultats écartés 6 mois après la décision, journal de sécurité
   365 jours. **[testé]** `RetentionTest.php`, `LifecycleTest.php`, `ReadmeClaimsTest.php`, `ScannerTest.php`,
-  `SecurityLogTest.php`, `SondeContre7_1Test.php` à `SondeContre7_5Test.php`
+  `SecurityLogTest.php`, les contre-sondes `SondeContre7_*`
 - **Pas de données personnelles dans les journaux** ni dans la file d'attente, qui ne stocke que des identifiants.
 - **Accès et portabilité** : export JSON de toutes ses données ; **effacement** du compte en cascade. **[testé]**
 
