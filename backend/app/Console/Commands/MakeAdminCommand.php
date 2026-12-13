@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use App\Services\SecurityLog;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -30,7 +31,13 @@ class MakeAdminCommand extends Command
             return self::FAILURE;
         }
 
+        $wasDeactivated = ! $user->isActive();
         $user->forceFill(['role' => UserRole::Admin, 'deactivated_at' => null])->save();
+        // Même journal que les changements faits dans l'interface (TeamController), sans auteur : la console.
+        app(SecurityLog::class)->record(SecurityLog::ROLE_CHANGED, null, $user, ['role' => UserRole::Admin->value, 'source' => 'console']);
+        if ($wasDeactivated) {
+            app(SecurityLog::class)->record(SecurityLog::USER_REACTIVATED, null, $user, ['source' => 'console']);
+        }
         // Pas d'adresse dans la sortie (elle peut finir dans des journaux).
         $this->info("Compte n°{$user->id} : administrateur actif.");
 

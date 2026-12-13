@@ -36,6 +36,7 @@ class ErasureRequestActionController extends Controller
         abort_unless($erasureRequest->isDraft(), 409, 'Cette demande a déjà été envoyée.');
         abort_unless($erasureRequest->channel === Channel::Gmail, 409, 'Cette demande est à envoyer vous-même (canal manuel).');
         $this->ensureMandate($erasureRequest);
+        $this->ensureOwnerActive($erasureRequest);
         $this->ensureCanSendByEmail($request->user(), $erasureRequest);
 
         SendErasureRequestJob::dispatch($erasureRequest);
@@ -102,6 +103,7 @@ class ErasureRequestActionController extends Controller
         $this->ensureMandate($erasureRequest);
 
         if ($erasureRequest->channel === Channel::Gmail) {
+            $this->ensureOwnerActive($erasureRequest);
             $this->ensureCanSendByEmail($request->user(), $erasureRequest);
             SendErasureRequestJob::dispatch($erasureRequest, SendErasureRequestJob::REMINDER);
 
@@ -211,5 +213,18 @@ class ErasureRequestActionController extends Controller
     private function detail(ErasureRequest $erasureRequest): ErasureRequestResource
     {
         return new ErasureRequestResource($erasureRequest->refresh()->load(ErasureRequest::DETAIL_RELATIONS));
+    }
+
+    /**
+     * Le worker n'envoie rien au nom d'un compte désactivé (SendErasureRequestJob::stillRelevant) : un admin qui
+     * reprend la demande d'un agent désactivé ou anonymisé reçoit donc un refus clair, pas un 202 sans effet.
+     */
+    private function ensureOwnerActive(ErasureRequest $erasureRequest): void
+    {
+        abort_unless(
+            $erasureRequest->user->isActive(),
+            409,
+            'Le compte de l\'agent qui suit cette demande est désactivé : aucun e-mail ne part en son nom. Envoyez la lettre vous-même, puis enregistrez l\'envoi.',
+        );
     }
 }

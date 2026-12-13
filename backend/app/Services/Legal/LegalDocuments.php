@@ -85,7 +85,7 @@ class LegalDocuments
             ],
             [
                 'purpose' => 'Gérer les comptes des agents et la sécurité de l\'application',
-                'legal_basis' => 'Intérêt légitime de '.$structure.' à protéger les données qu\'elle traite (art. 6.1.f) et obligation de sécurité (art. 32)',
+                'legal_basis' => 'Obligation légale (art. 6.1.c) : obligation de sécurité de l\'art. 32 ; à défaut, intérêt légitime de '.$structure.' à protéger les données qu\'elle traite (art. 6.1.f)',
                 'data' => 'Nom et adresse e-mail des agents, rôle, journal des événements de sécurité (connexions, refus, exports)',
                 'retention' => 'Comptes : désactivés ou sans connexion depuis '.config('retention.agents_inactive_months').' mois, signalés aux admins puis anonymisés '
                     .config('retention.agents_anonymize_after_days').' jours plus tard ; journal de sécurité : '.config('security.log_retention_days').' jours',
@@ -93,7 +93,7 @@ class LegalDocuments
             ],
             [
                 'purpose' => 'Sauvegarder les données pour pouvoir les restaurer après un incident',
-                'legal_basis' => 'Obligation de sécurité, disponibilité et résilience (art. 32.1.c RGPD)',
+                'legal_basis' => 'Obligation légale (art. 6.1.c) : l\'art. 32.1.c impose de pouvoir rétablir les données après un incident',
                 'data' => 'Toutes les données ci-dessus, chiffrées',
                 'retention' => 'Les '.config('backup.keep').' dernières sauvegardes quotidiennes',
                 'recipients' => [(string) (config('structure.hosting.name') ?? 'Hébergeur').' (stockage)'],

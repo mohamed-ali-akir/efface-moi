@@ -29,6 +29,9 @@ class SecurityLog
 
     public const USER_REACTIVATED = 'user_reactivated';
 
+    /** Compte anonymisé par agents:review-inactive. */
+    public const USER_ANONYMIZED = 'user_anonymized';
+
     public const MANDATE_UPLOADED = 'mandate_uploaded';
 
     public const MANDATE_VIEWED = 'mandate_viewed';

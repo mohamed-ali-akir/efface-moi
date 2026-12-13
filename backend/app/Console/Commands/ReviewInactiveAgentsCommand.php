@@ -7,6 +7,7 @@ use App\Models\Invitation;
 use App\Models\User;
 use App\Notifications\InactiveAgentsReport;
 use App\Services\Mail\GoogleTokenRevoker;
+use App\Services\SecurityLog;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -23,7 +24,7 @@ use Illuminate\Support\Str;
  * annule le signalement (AuthController::login, TeamController::reactivate).
  */
 #[Signature('agents:review-inactive')]
-#[Description('Signale aux admins les comptes d\'agents inutilisés, puis les anonymise')]
+#[Description('Signale aux admins les comptes inutilisés, puis les anonymise')]
 class ReviewInactiveAgentsCommand extends Command
 {
     public function handle(GoogleTokenRevoker $revoker): int
@@ -66,18 +67,19 @@ class ReviewInactiveAgentsCommand extends Command
     }
 
     /**
-     * Agents (pas les admins) non anonymisés, désactivés avant $cutoff, ou actifs sans connexion depuis $cutoff.
+     * Comptes non anonymisés désactivés avant $cutoff (agents comme admins), ou agents actifs sans connexion depuis
+     * $cutoff. Un admin actif n'est jamais anonymisé d'office : l'instance ne doit pas perdre ses administrateurs.
      *
      * @return Builder<User>
      */
     private function inactive(\DateTimeInterface $cutoff): Builder
     {
         return User::query()
-            ->where('role', UserRole::Agent)
             ->whereNull('anonymized_at')
             ->where(fn (Builder $q) => $q
                 ->where('deactivated_at', '<', $cutoff)
                 ->orWhere(fn (Builder $q) => $q
+                    ->where('role', UserRole::Agent)
                     ->whereNull('deactivated_at')
                     ->where(fn (Builder $q) => $q
                         ->where('last_login_at', '<', $cutoff)
@@ -118,6 +120,8 @@ class ReviewInactiveAgentsCommand extends Command
                 'deactivated_at' => $user->deactivated_at ?? now(),
                 'anonymized_at' => now(),
             ])->save();
+            // Action du système (pas d'auteur) : identifiant seulement, jamais l'ancienne adresse.
+            app(SecurityLog::class)->record(SecurityLog::USER_ANONYMIZED, null, $user);
         });
     }
 }
