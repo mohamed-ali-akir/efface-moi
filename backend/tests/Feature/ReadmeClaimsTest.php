@@ -55,3 +55,11 @@ it('README : chaque fichier de test cité comme preuve existe', function () {
         expect($found)->not->toBeEmpty("{$file} cité dans le README introuvable");
     }
 });
+
+it('README : aucun nombre de tests écrit à la main (même motif que scripts/grille.py, E1.a)', function () {
+    $readme = (string) file_get_contents(dirname(base_path()).'/README.md');
+
+    preg_match('/\d[\d\s]*\s*(tests?|essais)\b|\b(tests?|pest|vitest)\s*[:=(]\s*\d/i', $readme, $m);
+
+    expect($m)->toBe([], 'nombre de tests dans le README : « '.($m[0] ?? '').' »');
+});
