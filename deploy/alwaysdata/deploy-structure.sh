@@ -4,7 +4,7 @@
 #
 # Le front est construit sur ce PC, l'archive (backend + front dans public/) est envoyée, puis
 # deploy/release/deploy-release.sh l'installe dans releases/ et bascule current après les migrations.
-# Retour arrière : ssh "$SSH_TARGET" 'DEPLOY_ROOT=efface-moi bash efface-moi/rollback.sh'
+# Retour arrière : ssh "$SSH_TARGET" 'DEPLOY_ROOT=$HOME/efface-moi bash efface-moi/rollback.sh'
 # Ce n'est PAS le déploiement de la démo (deploy/alwaysdata/deploy.sh), qui écrase un seul dossier.
 set -euo pipefail
 
@@ -28,6 +28,8 @@ git archive HEAD backend | tar -x -C "$BUILD"
 (cd frontend && npm ci && npm run build -- --outDir "$BUILD/dist" --emptyOutDir)
 cp -r "$BUILD/backend/." "$BUILD/app/"
 cp -r "$BUILD/dist/." "$BUILD/app/public/"
+# Apache : /api vers Laravel, le reste vers React, en-têtes de sécurité (sans lui, une page React rechargée = 404).
+bash deploy/alwaysdata/structure-htaccess.sh "${BASE_PATH:-/}" > "$BUILD/app/public/.htaccess"
 tar -C "$BUILD/app" -czf "$BUILD/release.tar.gz" .
 
 echo "2/3 Envoi sur $SSH_TARGET:$REMOTE_DIR"

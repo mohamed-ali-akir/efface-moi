@@ -21,7 +21,7 @@
 | Données | Identité (nom, prénom), coordonnées (e-mail, téléphone, adresse postale facultative), adresses des pages concernées (chiffrées), types de données en cause, lettres et réponses (chiffrées), historique des envois |
 | Données sensibles (art. 9) | Non collectées par l'application. Une page visée peut en contenir (santé, opinions) : l'agent ne les recopie pas dans le dossier |
 | Destinataires | Agents habilités de la structure ; organismes destinataires de chaque demande ; fournisseur SMTP (acheminement des e-mails) |
-| Sous-traitants | Hébergeur ([nom], [pays]) ; fournisseur SMTP ([nom], [pays]) |
+| Sous-traitants | Hébergeur ([nom], [pays]) ; fournisseur SMTP ([nom], [pays]) ; prestataire d'installation et de maintenance ([nom], [pays], [contrat art. 28](contrat-sous-traitance.md)) |
 | Transferts hors UE | Aucun avec la configuration recommandée (hébergeur et SMTP en France). Si Gmail est utilisé pour l'envoi : Google LLC, États-Unis, Data Privacy Framework |
 | Durée de conservation | Demandes : 12 mois après leur clôture (`RETENTION_REQUESTS_MONTHS`) ; dossier de l'usager sans demande en cours ni mandat valide : 24 mois sans activité (`RETENTION_BENEFICIARIES_MONTHS`). Suppression automatique, tâche planifiée `model:prune` |
 | Mesures de sécurité | Chiffrement en base (AES-256, clé `APP_KEY`, rotation documentée), HTTPS, sessions sécurisées, rôles admin et agent, journal de sécurité, sauvegardes chiffrées |
@@ -55,7 +55,7 @@
 | Rubrique | Contenu |
 |---|---|
 | Finalité | Gérer les accès des agents, tracer les événements de sécurité, détecter les abus |
-| Base légale | Intérêt légitime de la structure à protéger les données qu'elle traite (art. 6.1.f) ; obligation de sécurité (art. 32) |
+| Base légale | Obligation légale (art. 6.1.c) : l'obligation de sécurité que l'art. 32 impose au responsable du traitement ; à défaut, intérêt légitime à protéger les données traitées (art. 6.1.f) |
 | Personnes concernées | Agents et administrateurs de la structure |
 | Données | Nom, e-mail, rôle, mot de passe haché ; journal : date, type d'événement, empreinte de l'adresse IP (`ip_hash`, jamais l'adresse en clair) |
 | Destinataires | Administrateurs de la structure |
@@ -66,7 +66,7 @@
 | Rubrique | Contenu |
 |---|---|
 | Finalité | Restaurer les données après un incident (disponibilité, art. 32.1.c) |
-| Base légale | Obligation de sécurité (art. 32) |
+| Base légale | Obligation légale (art. 6.1.c) : l'art. 32.1.c impose de pouvoir rétablir les données après un incident |
 | Données | Toutes les données ci-dessus, chiffrées (AES-256-GCM, clé `BACKUP_KEY` distincte de `APP_KEY`) |
-| Destinataires | Hébergeur (stockage) |
+| Destinataires | Hébergeur (stockage) ; prestataire d'installation et de maintenance (restauration, sur instruction écrite) |
 | Durée de conservation | Les 14 dernières sauvegardes quotidiennes (`BACKUP_KEEP`) |

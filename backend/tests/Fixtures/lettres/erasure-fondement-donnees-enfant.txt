@@ -18,7 +18,7 @@ https://annuaire.exemple.test/camille-martin
 Les données concernées sont : mes nom et prénom, mon adresse postale et mon numéro de téléphone.
 
 En application de l'article 17 du RGPD, je vous demande d'effacer ces données dans les meilleurs délais, pour le(s) motif(s) suivant(s) :
-- ces données ont été collectées dans le cadre de l'offre de services de la société de l'information visée à l'article 8.1 du RGPD, alors que j'étais mineur (art. 17.1.f).
+- ces données ont été collectées dans le cadre de l'offre de services de la société de l'information visée à l'article 8.1 du RGPD, alors que j'étais mineur ; l'article 51 II de la loi Informatique et Libertés impose alors leur effacement dans les meilleurs délais (art. 17.1.f).
 
 Si ces données ont été communiquées à des tiers, je vous remercie de leur notifier cet effacement, conformément à l'article 19 du RGPD.
 

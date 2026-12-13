@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Console\Commands\CheckDeadlinesCommand;
+use App\Enums\EventType;
 use App\Models\ErasureRequest;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,6 +23,12 @@ class ReceptionDateMissing extends Notification implements ShouldQueue
     {
         // E-mail : file « mail », traitée sans attendre les scans.
         $this->onQueue('mail');
+    }
+
+    /** Tous les essais ont échoué (SMTP en panne…) : l'agent n'a pas été prévenu, l'historique de la demande le dit. */
+    public function failed(\Throwable $e): void
+    {
+        $this->erasureRequest->recordEvent(EventType::AlertFailed, ['alert' => 'reception_date_missing', 'error' => class_basename($e)]);
     }
 
     /** @return list<string> */

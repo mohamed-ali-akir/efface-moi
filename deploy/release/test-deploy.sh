@@ -70,7 +70,11 @@ case "$CLAUSE" in
     [ "$(readlink "$DEPLOY_ROOT/releases/v2/storage")" = "$DEPLOY_ROOT/shared/storage" ] || ko "storage doit être celui de shared/"
     [ ! -e "$DEPLOY_ROOT/shared/storage/logs/build.log" ] || ko "le storage de l'archive ne doit pas remplacer celui de shared/"
     [ ! -e "$DEPLOY_ROOT/current.tmp" ] || ko "lien temporaire resté en place"
-    ok "deux versions dans releases/, current sur la dernière, .env et storage partagés"
+    # DEPLOY_ROOT relatif (lancé depuis le dossier parent) : les liens restent valables.
+    (cd "$WORK" && DEPLOY_ROOT=instance bash "$HERE/deploy-release.sh" "$WORK/v3.tar.gz" v3 > /dev/null)
+    [ -f "$DEPLOY_ROOT/releases/v3/.env" ] || ko "DEPLOY_ROOT relatif : le lien .env de v3 est cassé"
+    [ -d "$DEPLOY_ROOT/current/storage" ] && [ "$(served)" = "version v3" ] || ko "DEPLOY_ROOT relatif : storage ou bascule cassés"
+    ok "deux versions dans releases/, current sur la dernière, .env et storage partagés (aussi avec un DEPLOY_ROOT relatif)"
     ;;
   b)
     grep -q "^php v2 artisan migrate --force served=releases/v1$" "$LOG" || ko "migrate de v2 attendu pendant que v1 est servie : $(grep migrate "$LOG")"

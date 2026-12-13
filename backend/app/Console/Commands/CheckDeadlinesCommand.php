@@ -48,10 +48,13 @@ class CheckDeadlinesCommand extends Command
             ->whereDoesntHave('events', fn ($q) => $q->where('type', EventType::ReceptionReminder))
             ->with('user', 'organization')->lazyById()
             ->each(function (ErasureRequest $request) use (&$reminders) {
-                $request->recordEvent(EventType::ReceptionReminder);
-                if ($request->user->isActive()) {
-                    $request->user->notify(new ReceptionDateMissing($request));
-                }
+                // Même règle que plus haut : ligne d'historique et alerte ensemble, l'alerte après la validation.
+                DB::transaction(function () use ($request) {
+                    $request->recordEvent(EventType::ReceptionReminder);
+                    if ($request->user->isActive()) {
+                        $request->user->notify((new ReceptionDateMissing($request))->afterCommit());
+                    }
+                });
                 $reminders++;
             });
 

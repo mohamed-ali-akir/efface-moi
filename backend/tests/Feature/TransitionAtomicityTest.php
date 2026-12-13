@@ -6,6 +6,8 @@ use App\Models\ErasureRequest;
 use App\Models\RequestEvent;
 use App\Models\User;
 use App\Notifications\DeadlinePassed;
+use App\Notifications\ErasureStillPresent;
+use App\Notifications\ReceptionDateMissing;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Notifications\SendQueuedNotifications;
@@ -86,3 +88,57 @@ it('[B3.b] une alerte qui échoue après tous ses essais laisse une trace dans l
         ->pluck('label');
     expect($labels)->toContain('L\'e-mail d\'alerte n\'a pas pu partir : la demande reste à traiter');
 })->group('B3.b');
+
+it('[B3.a] rappel de date de réception : ligne d\'historique puis e-mail, l\'e-mail seulement après la validation', function () {
+    config(['queue.default' => 'sync']);
+    Mail::fake();
+    $agent = User::factory()->create(['email_verified_at' => now()]);
+    $request = ErasureRequest::factory()->for($agent)->manual()->status(RequestStatus::Sent, '-20 days', '+10 days')->create();
+    // Courrier sans accusé : pas de date de réception, donc pas d'échéance.
+    DB::table('erasure_requests')->where('id', $request->id)->update(['received_at' => null, 'due_at' => null]);
+    $baseLevel = DB::transactionLevel();
+    $levelAtSend = null;
+    $eventAtSend = null;
+    Event::listen(NotificationSending::class, function () use ($request, &$levelAtSend, &$eventAtSend) {
+        $levelAtSend = DB::transactionLevel();
+        $eventAtSend = $request->events()->where('type', EventType::ReceptionReminder)->exists();
+    });
+
+    $this->artisan('requests:check-deadlines')->assertSuccessful();
+
+    expect($levelAtSend)->toBe($baseLevel)
+        ->and($eventAtSend)->toBeTrue();
+})->group('B3.a');
+
+it('[B3.a] rappel de date de réception : si l\'historique ne s\'écrit pas, aucun e-mail ne part', function () {
+    config(['queue.default' => 'sync']);
+    Mail::fake();
+    $agent = User::factory()->create(['email_verified_at' => now()]);
+    $request = ErasureRequest::factory()->for($agent)->manual()->status(RequestStatus::Sent, '-20 days', '+10 days')->create();
+    DB::table('erasure_requests')->where('id', $request->id)->update(['received_at' => null, 'due_at' => null]);
+    $sent = 0;
+    Event::listen(NotificationSent::class, function () use (&$sent) {
+        $sent++;
+    });
+    RequestEvent::creating(function (RequestEvent $event) {
+        if ($event->type === EventType::ReceptionReminder) {
+            throw new RuntimeException('écriture impossible');
+        }
+    });
+
+    expect(fn () => $this->artisan('requests:check-deadlines'))->toThrow(RuntimeException::class);
+    expect($sent)->toBe(0);
+})->group('B3.a');
+
+it('[B3.b] rappel de réception ou données toujours en ligne : l\'alerte qui échoue laisse une trace', function (string $class, string $alert) {
+    $request = pastDueRequest();
+
+    $job = new SendQueuedNotifications($request->user, new $class($request), ['mail']);
+    $job->failed(new TransportException('Connexion au serveur SMTP impossible'));
+
+    expect($request->events()->where('type', EventType::AlertFailed)->sole()->payload)
+        ->toBe(['alert' => $alert, 'error' => 'TransportException']);
+})->with([
+    'rappel de date de réception' => [ReceptionDateMissing::class, 'reception_date_missing'],
+    'données toujours en ligne' => [ErasureStillPresent::class, 'erasure_still_present'],
+])->group('B3.b');

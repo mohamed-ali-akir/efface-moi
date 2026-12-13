@@ -43,7 +43,7 @@ enum LegalGround: string
             self::MarketingObjection => 'je m\'oppose au traitement de ces données à des fins de prospection (art. 21.2 du RGPD), ce qui vous oblige à cesser ce traitement (art. 21.3)',
             self::UnlawfulProcessing => 'ces données ont fait l\'objet d\'un traitement illicite',
             self::LegalObligation => 'ces données doivent être effacées pour respecter une obligation légale à laquelle vous êtes soumis',
-            self::ChildData => 'ces données ont été collectées dans le cadre de l\'offre de services de la société de l\'information visée à l\'article 8.1 du RGPD, alors que j\'étais mineur',
+            self::ChildData => 'ces données ont été collectées dans le cadre de l\'offre de services de la société de l\'information visée à l\'article 8.1 du RGPD, alors que j\'étais mineur ; l\'article 51 II de la loi Informatique et Libertés impose alors leur effacement dans les meilleurs délais',
         };
     }
 }

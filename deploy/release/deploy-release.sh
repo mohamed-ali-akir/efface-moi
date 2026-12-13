@@ -21,6 +21,9 @@ set -euo pipefail
 ARCHIVE="${1:?usage : deploy-release.sh <archive.tar.gz> [identifiant]}"
 RELEASE_ID="${2:-$(date -u +%Y%m%d%H%M%S)}"
 DEPLOY_ROOT="${DEPLOY_ROOT:?DEPLOY_ROOT manquant : dossier de cette instance sur le serveur}"
+# Chemin absolu : les liens .env et storage des versions doivent rester valables quel que soit le dossier courant.
+mkdir -p "$DEPLOY_ROOT"
+DEPLOY_ROOT="$(cd "$DEPLOY_ROOT" && pwd -P)"
 PHP_BIN="${PHP_BIN:-php}"
 COMPOSER_BIN="${COMPOSER_BIN:-composer}"
 KEEP_RELEASES="${KEEP_RELEASES:-5}"

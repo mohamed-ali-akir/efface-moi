@@ -84,6 +84,9 @@ it('[C4.b] sous-traitants : hébergeur, SMTP et moteurs du scanner, selon la con
     // Le moteur de recherche figure aussi parmi les destinataires du traitement « recherche en ligne ».
     config(['scanner.search.provider' => 'searxng']);
     expect($this->getJson('/api/legal')->json('processings.2.recipients'))->toContain('Métamoteur SearXNG (recherche.asso-exemple.test)');
+    // Les données envoyées au métamoteur sont toutes nommées : nom, e-mail et téléphone (WebSearchSource).
+    $searx = collect($this->getJson('/api/legal')->json('subprocessors'))->firstWhere('kind', 'search');
+    expect($searx['role'])->toContain('nom de l\'usager')->toContain('adresse e-mail')->toContain('numéro de téléphone');
 })->group('C4.b');
 
 it('[C4.b] transferts hors UE : listés avec leur garantie, aucun si tout reste dans l\'EEE', function () {

@@ -88,7 +88,8 @@ class TeamController extends Controller
     public function reactivate(User $user): TeamMemberResource
     {
         abort_if($user->anonymized_at !== null, 409, 'Ce compte a été anonymisé : il ne peut plus être réactivé.');
-        $user->forceFill(['deactivated_at' => null, 'inactivity_notified_at' => null])->save();
+        // last_login_at remis à aujourd'hui : sinon agents:review-inactive le signalerait de nouveau dès le lendemain.
+        $user->forceFill(['deactivated_at' => null, 'inactivity_notified_at' => null, 'last_login_at' => now()])->save();
         app(SecurityLog::class)->record(SecurityLog::USER_REACTIVATED, request()->user(), $user);
 
         return new TeamMemberResource($user->fresh());

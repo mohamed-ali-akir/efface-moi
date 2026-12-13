@@ -121,7 +121,8 @@ class LegalDocuments
         if (config('scanner.search.provider') === 'searxng') {
             $host = (string) parse_url((string) config('scanner.search.searxng_url'), PHP_URL_HOST);
             $list[] = ['name' => 'Métamoteur SearXNG ('.($host !== '' ? $host : 'serveur de la structure').')',
-                'role' => 'Recherche web : transmet les requêtes (nom de l\'usager entre guillemets) à des moteurs publics, sans adresse IP ni compte de l\'usager',
+                // Mêmes requêtes que WebSearchSource::collectResults() : nom, puis chaque e-mail et le téléphone du dossier.
+                'role' => 'Recherche web : transmet les requêtes (nom de l\'usager entre guillemets, puis son adresse e-mail et son numéro de téléphone s\'ils figurent au dossier) à des moteurs publics, sans adresse IP ni compte de l\'usager',
                 'country' => strtoupper((string) config('structure.hosting.country')), 'kind' => 'search'];
         }
         $registry = (string) parse_url((string) config('scanner.company_registry.url'), PHP_URL_HOST);

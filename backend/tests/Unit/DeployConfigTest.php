@@ -1,5 +1,7 @@
 <?php
 
+use Symfony\Component\Process\Process;
+
 /*
  * Fichiers de déploiement (deploy/) : rien ne les exécute en CI, ces tests vérifient leurs règles
  * importantes en lisant le texte.
@@ -68,3 +70,23 @@ it('[B1.d] documente l\'installation des deux workers, sur un serveur et sur alw
         ->and($alwaysdata)->toContain('queue:work --queue=scans')
         ->and($alwaysdata)->toContain('schedule:run');
 })->group('B1.d');
+
+it('instance de structure sur alwaysdata : le paquet reçoit un .htaccess servi à la racine (React et en-têtes)', function () {
+    $process = new Process(['bash', base_path('../deploy/alwaysdata/structure-htaccess.sh'), '/']);
+    $process->mustRun();
+    $htaccess = str_replace("\r\n", "\n", $process->getOutput());
+
+    expect($htaccess)->toContain("\n    RewriteBase /\n")
+        ->not->toContain('RewriteBase /efface-moi/')
+        ->toContain('RewriteRule ^(api|sanctum)(/|$) index.php [L]')
+        ->toContain('RewriteRule ^ index.html [L]');
+    foreach (securityHeaders() as $header) {
+        expect($htaccess)->toContain("Header always set {$header} ");
+    }
+    // Et le script de déploiement de structure l'installe bien dans public/.
+    expect(deployFile('alwaysdata/deploy-structure.sh'))
+        ->toContain('bash deploy/alwaysdata/structure-htaccess.sh "${BASE_PATH:-/}" > "$BUILD/app/public/.htaccess"');
+
+    $refused = new Process(['bash', base_path('../deploy/alwaysdata/structure-htaccess.sh'), 'sans-barre']);
+    expect($refused->run())->not->toBe(0);
+});

@@ -22,7 +22,7 @@ choisissent plus aucun motif.
 
 | Base déclarée | Motifs proposés | Pourquoi |
 |---|---|---|
-| Consentement (6.1.a) | Retrait du consentement (17.1.b) | L'art. 17.1.b ne vise que le traitement fondé sur le consentement (art. 6.1.a ou 9.2.a). |
+| Consentement (6.1.a) | Retrait du consentement (7.3) et effacement (17.1.b) | L'art. 7.3 permet de retirer son consentement à tout moment ; l'art. 17.1.b ouvre alors l'effacement, mais seulement pour un traitement fondé sur le consentement (art. 6.1.a ou 9.2.a) et sans autre fondement juridique. |
 | Intérêt public (6.1.e) ou intérêt légitime (6.1.f) | Opposition (21.1) et effacement (17.1.c) | L'art. 21.1 ne vise que les traitements fondés sur l'art. 6.1.e ou 6.1.f. |
 | Contrat (6.1.b), obligation légale (6.1.c) ou inconnue | Données plus nécessaires (17.1.a) | Ni retrait du consentement ni opposition de l'art. 21.1 ne s'appliquent. |
 | Prospection déclarée, quelle que soit la base | Opposition à la prospection (21.2) et effacement (17.1.c) | L'art. 21.2 ouvre l'opposition à la prospection sans condition ; l'art. 21.3 oblige à cesser le traitement. |
@@ -30,6 +30,12 @@ choisissent plus aucun motif.
 Le serveur refuse (erreur 422) un motif incompatible avec la base déclarée, même si l'agent le coche à la main.
 Si l'agent change la base légale ou la prospection d'un brouillon sans choisir de motifs, le serveur recalcule les
 motifs selon le tableau ci-dessus.
+
+**Contrat en cours (6.1.b) et prospection** : la lettre combine alors l'opposition à la prospection (21.2), toujours
+recevable, et l'effacement des données plus nécessaires (17.1.a). Tant que le contrat court (abonnement, compte
+client actif), les données utiles à son exécution restent nécessaires : l'organisme cessera la prospection, mais
+refusera probablement d'effacer ces données-là. L'agent le dit à l'usager avant l'envoi ; pour un effacement
+complet, l'usager doit d'abord mettre fin au contrat.
 
 **Base « obligation légale » (6.1.c)** : l'art. 17.3.b permet à l'organisme de refuser l'effacement si la loi
 l'oblige à conserver les données. La lettre demande quand même l'effacement des données qui ne sont plus nécessaires
@@ -44,7 +50,7 @@ seul l'agent peut établir. Ils restent disponibles dans l'éditeur, quelle que 
 |---|---|---|
 | Traitement illicite | 17.1.d | Le traitement n'a aucune base légale valable ou viole le RGPD (par exemple, publication sans information ni base). |
 | Obligation légale d'effacer | 17.1.e | Une loi impose à l'organisme d'effacer ces données (par exemple, un délai de conservation légal expiré). |
-| Données collectées quand la personne était mineure | 17.1.f | Les données ont été collectées dans le cadre d'un service en ligne proposé à un enfant (art. 8.1). |
+| Données collectées quand la personne était mineure | 17.1.f et art. 51 II de la loi Informatique et Libertés | L'art. 17.1.f vise les services en ligne de l'art. 8.1 ; en France, l'art. 51 II de la loi du 6 janvier 1978 impose l'effacement « dans les meilleurs délais » des données collectées par ces services quand la personne était **mineure** au moment de la collecte (sans condition d'âge plus basse : l'âge de 15 ans de l'art. 45 ne règle que le consentement). |
 | Données plus nécessaires | 17.1.a | Toujours possible : les données ne sont plus nécessaires aux finalités annoncées. |
 
 ## Articles cités par les autres lettres
@@ -57,8 +63,21 @@ seul l'agent peut établir. Ils restent disponibles dans l'éditeur, quelle que 
 | Effacement, rectification, limitation | 19 | L'organisme doit notifier la mesure aux destinataires des données. |
 | Toutes | 12.3 | Délai de réponse d'un mois, prolongeable de deux mois, à compter de la réception. |
 | Toutes (bloc optionnel) | 12.6 | Vérification d'identité limitée au doute raisonnable. |
+| Toutes, au nom d'un usager (bloc mandat) | Décret n° 2019-536 du 29 mai 2019, art. 77 ; Code civil, art. 1984 | Une personne spécialement mandatée peut exercer les droits de l'usager si elle justifie de son identité, de celle du mandant, du mandat, de sa durée et de son objet. La lettre donne le mandataire, la structure, les dates du mandat ; la copie (qui porte l'objet) est transmise à la demande de l'organisme. |
 | Toutes | 77 | Droit d'introduire une réclamation auprès de la CNIL sans réponse satisfaisante. |
 | Effacement, base inconnue | 13.1.c et 14.1.c | L'organisme doit indiquer la base légale du traitement. |
+
+## Avertissements affichés à l'agent (art. 17.3)
+
+[`LegalAdvisor::warnings()`](../../backend/app/Services/LegalAdvisor.php) prévient l'agent avant l'envoi, sans
+changer la lettre :
+
+- **Presse** : l'art. 17.3.a écarte l'effacement quand le traitement est nécessaire à la liberté d'expression et
+  d'information. Le déréférencement auprès des moteurs de recherche (CJUE, 13 mai 2014, *Google Spain*, C-131/12)
+  est souvent plus efficace.
+- **Publications légales** (registres, annonces légales) : l'art. 17.3.b écarte l'effacement quand la loi impose la
+  publication.
+- **Moteurs de recherche** : ils traitent le déréférencement par leur propre formulaire.
 
 ## Phrases retirées
 
@@ -78,6 +97,11 @@ l'indiquer dans son information (art. 13.1.c et 14.1.c).
 Un paragraphe optionnel rappelle que l'organisme ne peut demander des informations d'identité supplémentaires
 qu'en cas de doute raisonnable (art. 12.6). La demande doit rester nécessaire et proportionnée, comme le rappelle
 la CNIL. Il prévient l'exigence systématique d'une copie de pièce d'identité.
+
+Au nom d'un usager, l'adresse de la lettre et l'expéditeur de l'e-mail sont ceux de la structure, pas l'adresse que
+l'usager a donnée à l'organisme : l'organisme ne peut pas rapprocher l'envoi de son compte. Le paragraphe ne dit
+donc pas que « les éléments de ce courrier suffisent » ; il invite l'organisme à demander, par retour, les
+informations nécessaires et la copie du mandat.
 
 ## Délai de réponse (art. 12.3)
 

@@ -86,6 +86,8 @@ $d = $data(['dpoName' => 'Dominique Leroy']);
 $cas['erasure-dpo'] = fn (LetterGenerator $g): Letter => $g->initial($d);
 $d = $data(['identityBlock' => true]);
 $cas['erasure-piece-identite'] = fn (LetterGenerator $g): Letter => $g->initial($d);
+$d = $data(['identityBlock' => true] + $mandats['mandat']);
+$cas['erasure-piece-identite-mandat'] = fn (LetterGenerator $g): Letter => $g->initial($d);
 
 // 4. Relances, sans et avec mandat.
 foreach ($mandats as $mandat => $m) {
