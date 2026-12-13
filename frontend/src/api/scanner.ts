@@ -6,9 +6,12 @@ export async function fetchScans(): Promise<Scan[]> {
   return data
 }
 
-/** Lance une recherche (exécutée en arrière-plan : la réponse arrive avant la fin du scan). */
-export async function startScan(): Promise<Scan> {
-  const { data } = await api.post<Scan>('/scans')
+/**
+ * Lance une recherche (exécutée en arrière-plan : la réponse arrive avant la fin du scan).
+ * Mode structure : sur l'identité d'un usager sous mandat en vigueur.
+ */
+export async function startScan(beneficiaryId?: number): Promise<Scan> {
+  const { data } = await api.post<Scan>('/scans', beneficiaryId === undefined ? {} : { beneficiary_id: beneficiaryId })
   return data
 }
 

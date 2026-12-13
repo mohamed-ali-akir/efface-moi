@@ -53,7 +53,8 @@ Contrôle : chaque ligne importée a sa page source et sa date de vérification 
 
 ## 5. Équipe et premier envoi
 
-1. Connectez-vous avec le compte admin, invitez les agents (lien valable 7 jours).
+1. Connectez-vous avec le compte admin ; menu **Structure** → **Comptes de l'équipe** : invitez les agents (lien
+   valable 7 jours). Le même écran vérifie les contacts d'organismes saisis par les agents.
 2. Supervision : renseignez `MONITORING_WEBHOOK_URL` si la structure a une messagerie d'équipe ; sinon les alertes
    partent par e-mail aux admins.
 3. **Premier envoi réel** : un agent crée un dossier pour un volontaire de l'équipe, avec un vrai mandat signé, et

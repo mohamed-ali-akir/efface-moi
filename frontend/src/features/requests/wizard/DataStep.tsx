@@ -13,12 +13,15 @@ import { useCreateRequest } from '../useRequests'
 interface DataStepProps {
   url: string
   organization: Organization
+  /** Mode structure : la demande est faite au nom de cet usager, la confirmation « mes données » ne s'applique pas. */
+  beneficiaryId?: number
   onBack: () => void
   onCreated: (request: ErasureRequestDetail) => void
 }
 
 /** Étape 3 : données concernées, origine des données, canal d'envoi → création du brouillon. */
-export function DataStep({ url, organization, onBack, onCreated }: DataStepProps) {
+export function DataStep({ url, organization, beneficiaryId, onBack, onCreated }: DataStepProps) {
+  const forBeneficiary = beneficiaryId !== undefined
   const canUseGmail = gmailPossible(organization)
   const create = useCreateRequest()
   const {
@@ -39,7 +42,7 @@ export function DataStep({ url, organization, onBack, onCreated }: DataStepProps
       marketing: false,
       identity_block: false,
       channel: canUseGmail ? 'gmail' : 'manual',
-      own_data_confirmed: false,
+      own_data_confirmed: forBeneficiary,
     },
   })
 
@@ -54,6 +57,7 @@ export function DataStep({ url, organization, onBack, onCreated }: DataStepProps
         url,
         organization_id: organization.id,
         own_data_confirmed: values.own_data_confirmed === true,
+        beneficiary_id: beneficiaryId,
         // Le serveur refuse "details" pour l'effacement et l'accès : on ne l'envoie que si nécessaire.
         details: needsDetails ? values.details : undefined,
       },
@@ -151,10 +155,13 @@ export function DataStep({ url, organization, onBack, onCreated }: DataStepProps
         <FieldError message={errors.channel?.message} />
       </fieldset>
 
-      <div className="space-y-1">
-        <Checkbox label="Je confirme que cette demande concerne mes propres données personnelles." {...register('own_data_confirmed')} />
-        <FieldError message={errors.own_data_confirmed?.message} />
-      </div>
+      {!forBeneficiary && (
+        <div className="space-y-1">
+          <Checkbox label="Je confirme que cette demande concerne mes propres données personnelles." {...register('own_data_confirmed')} />
+          <FieldError message={errors.own_data_confirmed?.message} />
+        </div>
+      )}
+      <FieldError message={errors.beneficiary_id?.message} />
 
       {create.isError && Object.keys(errors).length === 0 && <Alert tone="error">{errorMessage(create.error)}</Alert>}
 

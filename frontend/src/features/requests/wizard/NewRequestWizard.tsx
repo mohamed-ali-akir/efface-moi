@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Card } from '../../../components/ui/Card'
 import { Spinner } from '../../../components/ui/Spinner'
+import { BeneficiaryPicker } from '../../beneficiaries/BeneficiaryPicker'
+import { useMeta } from '../../meta/useMeta'
 import type { ErasureRequestDetail, Organization, ResolveResult } from '../../../types/api'
 import { DraftEditor } from '../DraftEditor'
 import type { SendNavigationState } from '../sending'
@@ -25,6 +27,10 @@ export function NewRequestWizard() {
   const [resolved, setResolved] = useState<ResolveResult | null>(null)
   const [organization, setOrganization] = useState<Organization | null>(null)
   const [draftId, setDraftId] = useState<number | null>(null)
+  // Mode structure : la demande est faite au nom d'un usager (?beneficiary=… depuis son dossier).
+  const structure = useMeta().data?.mode === 'structure'
+  const initialBeneficiary = Number(searchParams.get('beneficiary'))
+  const [beneficiaryId, setBeneficiaryId] = useState<number | null>(Number.isInteger(initialBeneficiary) && initialBeneficiary > 0 ? initialBeneficiary : null)
 
   return (
     <div className="space-y-6">
@@ -41,7 +47,13 @@ export function NewRequestWizard() {
         ))}
       </ol>
 
-      {step === 0 && (
+      {structure && step < 3 && (
+        <Card>
+          <BeneficiaryPicker value={beneficiaryId} onChange={setBeneficiaryId} />
+        </Card>
+      )}
+
+      {step === 0 && (!structure || beneficiaryId !== null) && (
         <Card>
           <UrlStep
             defaultUrl={url}
@@ -67,11 +79,12 @@ export function NewRequestWizard() {
         </Card>
       )}
 
-      {step === 2 && organization && (
+      {step === 2 && organization && (!structure || beneficiaryId !== null) && (
         <Card>
           <DataStep
             url={url}
             organization={organization}
+            beneficiaryId={structure ? beneficiaryId ?? undefined : undefined}
             onBack={() => setStep(1)}
             onCreated={(request) => {
               setDraftId(request.id)

@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useLogout, useResendVerification, useUser } from '../features/auth/useAuth'
+import { useMeta } from '../features/meta/useMeta'
 import { errorMessage } from '../lib/errors'
 import { DemoBanner } from './DemoBanner'
 import { LegalDisclaimer } from './LegalDisclaimer'
@@ -16,6 +17,15 @@ const NAV = [
   { to: '/settings', label: 'Paramètres', end: false },
 ]
 
+/** Mode structure : l'agent agit pour des usagers, la page « Usagers » vient en deuxième. */
+const STRUCTURE_NAV = [
+  NAV[0],
+  { to: '/beneficiaries', label: 'Usagers', end: false },
+  NAV[1],
+  { to: '/scanner', label: 'Recherche en ligne', end: false },
+  ...NAV.slice(3),
+]
+
 /** Mise en page des pages connectées : menu, bandeau de vérification d'e-mail, pied de page. */
 export function Layout() {
   const { data: user } = useUser()
@@ -23,6 +33,8 @@ export function Layout() {
   const resend = useResendVerification()
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const structure = useMeta().data?.mode === 'structure'
+  const nav = structure ? STRUCTURE_NAV : NAV
 
   // À chaque changement de page, on revient en haut (le navigateur ne le fait pas seul dans un SPA).
   useEffect(() => {
@@ -44,7 +56,7 @@ export function Layout() {
             className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto px-1 sm:order-2 sm:mx-0 sm:w-auto sm:px-0"
             aria-label="Navigation principale"
           >
-            {(user?.role === 'admin' ? [...NAV, { to: '/admin', label: 'Structure', end: false }] : NAV).map((item) => (
+            {(user?.role === 'admin' ? [...nav, { to: '/admin', label: 'Structure', end: false }] : nav).map((item) => (
               // NavLink sait si son lien correspond à la page affichée : on change alors le style.
               <NavLink
                 key={item.to}

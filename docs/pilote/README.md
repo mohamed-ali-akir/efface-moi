@@ -17,9 +17,6 @@ les agents s'en servent sans aide au bout d'une semaine, et que les organismes r
 
 Limites à annoncer avant de commencer (elles figurent aussi dans le README) :
 
-- les écrans des **dossiers d'usagers et des mandats** ne sont pas encore dans l'interface : pendant le pilote, le
-  prestataire les crée par l'API à la demande de l'agent (voir [fiche-agent.md](fiche-agent.md)), ou attend leur
-  livraison avant de commencer ;
 - l'envoi par un vrai serveur SMTP et la délivrabilité du domaine ne sont vérifiés qu'à l'installation ;
 - les contacts des organismes ne sont pas fournis : la structure (ou le prestataire) en vérifie au moins 30 avant le
   pilote ;

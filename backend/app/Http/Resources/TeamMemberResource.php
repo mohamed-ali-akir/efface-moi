@@ -19,6 +19,7 @@ class TeamMemberResource extends JsonResource
             'role' => $this->role,
             'active' => $this->isActive(),
             'deactivated_at' => $this->deactivated_at?->toIso8601String(),
+            'anonymized' => $this->anonymized_at !== null,
         ];
     }
 }

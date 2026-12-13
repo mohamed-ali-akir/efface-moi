@@ -28,6 +28,8 @@ const SettingsPage = page(() => import('./pages/SettingsPage'), 'SettingsPage')
 const PrivacyPage = page(() => import('./pages/PrivacyPage'), 'PrivacyPage')
 const AdminDashboardPage = page(() => import('./pages/AdminDashboardPage'), 'AdminDashboardPage')
 const LegalNoticePage = page(() => import('./pages/LegalNoticePage'), 'LegalNoticePage')
+const BeneficiariesPage = page(() => import('./pages/BeneficiariesPage'), 'BeneficiariesPage')
+const BeneficiaryDetailPage = page(() => import('./pages/BeneficiaryDetailPage'), 'BeneficiaryDetailPage')
 
 /**
  * Table des routes. Les routes "imbriquées" partagent un parent :
@@ -52,6 +54,8 @@ export function App() {
           <Route path="/requests/new" element={<NewRequestPage />} />
           <Route path="/requests/:id" element={<RequestDetailPage />} />
           <Route path="/organizations" element={<OrganizationsPage />} />
+          <Route path="/beneficiaries" element={<BeneficiariesPage />} />
+          <Route path="/beneficiaries/:id" element={<BeneficiaryDetailPage />} />
           <Route path="/scanner" element={<ScannerPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/admin" element={<AdminDashboardPage />} />

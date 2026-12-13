@@ -133,6 +133,8 @@ export const dataStepSchema = z
     identity_block: z.boolean(),
     channel: z.enum(['gmail', 'manual']),
     own_data_confirmed: z.boolean().refine((checked) => checked, 'Vous devez confirmer que la demande concerne vos propres données.'),
+    // Mode structure : rempli par l'assistant (usager choisi), seulement pour afficher l'erreur du serveur.
+    beneficiary_id: z.number().optional(),
   })
   // Règles qui dépendent du droit choisi (les mêmes que côté serveur, StoreErasureRequestRequest).
   .superRefine((values, ctx) => {

@@ -23,6 +23,8 @@ class BeneficiaryResource extends JsonResource
             'postal_address' => $this->postal_address,
             'phone' => $this->phone,
             'has_valid_mandate' => $this->mandates->contains(fn (Mandate $mandate) => $mandate->isValid()),
+            // L'agent qui suit l'usager (ou un admin pour le dossier d'un agent anonymisé) : boutons de modification.
+            'can_manage' => $request->user()?->can('manage', $this->resource) === true,
             'mandates' => MandateResource::collection($this->mandates),
         ];
     }
