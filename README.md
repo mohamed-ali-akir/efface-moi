@@ -328,12 +328,14 @@ vérifiées » et propose l'envoi manuel. Point de départ, avec sources et nive
   **[testé]** `EncryptionAtRestTest.php`, `KeyRotationTest.php`
 - **Pas de jeton dans le navigateur** : session par cookie `HttpOnly` + protection CSRF (Sanctum SPA).
 - **Conservation limitée** (durées réglables dans `config/retention.php`) : demandes clôturées supprimées 12 mois
-  après leur clôture (`closed_at`) ; dossiers d'usagers sans demande en cours ni mandat valide supprimés après
-  24 mois sans activité ; mandats expirés ou révoqués supprimés 12 mois après, fichier compris ; comptes d'agents
-  désactivés ou sans connexion depuis 12 mois signalés aux admins, puis anonymisés 30 jours plus tard. Historique
+  après leur clôture (`closed_at`) ; dossiers d'usagers sans demande en cours ni mandat encore conservé supprimés
+  après 24 mois sans activité ; mandats expirés ou révoqués supprimés 12 mois après, fichier compris ; comptes
+  d'agents désactivés ou sans connexion depuis 12 mois signalés aux admins, puis anonymisés 30 jours plus tard
+  (accès Gmail révoqué chez Google, invitations et jetons de réinitialisation à leur adresse effacés, compte qui ne
+  peut plus être réactivé ; leurs dossiers d'usagers passent sous la gestion des admins). Historique
   des recherches 12 mois après chaque recherche, résultats écartés 6 mois après la décision, journal de sécurité
   365 jours. **[testé]** `RetentionTest.php`, `LifecycleTest.php`, `ReadmeClaimsTest.php`, `ScannerTest.php`,
-  `SecurityLogTest.php`
+  `SecurityLogTest.php`, `SondeContre7_1Test.php` à `SondeContre7_5Test.php`
 - **Pas de données personnelles dans les journaux** ni dans la file d'attente, qui ne stocke que des identifiants.
 - **Accès et portabilité** : export JSON de toutes ses données ; **effacement** du compte en cascade. **[testé]**
 

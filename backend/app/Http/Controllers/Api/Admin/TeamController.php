@@ -57,6 +57,7 @@ class TeamController extends Controller
     public function update(Request $request, User $user): TeamMemberResource
     {
         $role = UserRole::from($request->validate(['role' => ['required', Rule::enum(UserRole::class)]])['role']);
+        abort_if($user->anonymized_at !== null, 409, 'Ce compte a été anonymisé : son rôle ne peut plus changer.');
 
         $this->keepingAnActiveAdmin($user, function (User $locked) use ($role) {
             if ($role !== UserRole::Admin) {
@@ -86,6 +87,7 @@ class TeamController extends Controller
 
     public function reactivate(User $user): TeamMemberResource
     {
+        abort_if($user->anonymized_at !== null, 409, 'Ce compte a été anonymisé : il ne peut plus être réactivé.');
         $user->forceFill(['deactivated_at' => null, 'inactivity_notified_at' => null])->save();
         app(SecurityLog::class)->record(SecurityLog::USER_REACTIVATED, request()->user(), $user);
 

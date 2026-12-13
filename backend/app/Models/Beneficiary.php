@@ -104,14 +104,20 @@ class Beneficiary extends Model
     public function prunable(): Builder
     {
         $cutoff = now()->subMonths((int) config('retention.beneficiaries_months'));
+        $mandateCutoff = now()->subMonths((int) config('retention.mandates_months'));
 
         return static::query()
             ->where('updated_at', '<', $cutoff)
             ->whereDoesntHave('erasureRequests', fn (Builder $q) => $q->where(
                 fn (Builder $q) => $q->where('status', '!=', RequestStatus::Closed)->orWhere('updated_at', '>=', $cutoff),
             ))
+            // Un mandat encore dans sa durée de conservation (Mandate::prunable) garde le dossier.
             ->whereDoesntHave('mandates', fn (Builder $q) => $q->where(
-                fn (Builder $q) => $q->valid()->orWhere('updated_at', '>=', $cutoff),
+                fn (Builder $q) => $q
+                    ->where(fn (Builder $q) => $q
+                        ->whereDate('expires_on', '>=', $mandateCutoff->toDateString())
+                        ->where(fn (Builder $q) => $q->whereNull('revoked_at')->orWhere('revoked_at', '>=', $mandateCutoff)))
+                    ->orWhere('updated_at', '>=', $cutoff),
             ));
     }
 
