@@ -59,6 +59,8 @@ final readonly class LetterData
         ProcessingBasis $processingBasis = ProcessingBasis::Unknown,
         bool $identityBlock = false,
         ?Beneficiary $beneficiary = null,
+        // Qui écrit au nom de l'usager : l'agent propriétaire, ou l'admin qui reprend la demande d'un agent désactivé.
+        ?User $mandataire = null,
     ): self {
         // Au nom d'un usager : son identité et ses coordonnées, et le mandat qui autorise l'agent.
         $mandate = $beneficiary?->validMandate();
@@ -83,7 +85,7 @@ final readonly class LetterData
             details: $details,
             processingBasis: $processingBasis,
             identityBlock: $identityBlock,
-            mandate: $mandate !== null ? MandateInfo::from($user, $mandate) : null,
+            mandate: $mandate !== null ? MandateInfo::from($mandataire ?? $user, $mandate) : null,
         );
     }
 
@@ -98,7 +100,7 @@ final readonly class LetterData
         return $user->googleAccount->email ?? $user->email;
     }
 
-    public static function fromRequest(ErasureRequest $request, ?CarbonImmutable $date = null): self
+    public static function fromRequest(ErasureRequest $request, ?CarbonImmutable $date = null, ?User $mandataire = null): self
     {
         return self::make(
             $request->user,
@@ -112,6 +114,7 @@ final readonly class LetterData
             $request->processing_basis,
             $request->identity_block,
             $request->beneficiary,
+            $mandataire,
         );
     }
 

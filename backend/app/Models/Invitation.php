@@ -68,4 +68,13 @@ class Invitation extends Model
     {
         return $this->expires_at->isPast();
     }
+
+    /** Supprime les invitations envoyées à cette adresse (chiffrée en base : comparaison après déchiffrement). */
+    public static function deleteForEmail(string $email): void
+    {
+        $email = mb_strtolower($email);
+        self::query()->lazyById()
+            ->filter(fn (self $invitation) => mb_strtolower($invitation->email) === $email)
+            ->each(fn (self $invitation) => $invitation->delete());
+    }
 }

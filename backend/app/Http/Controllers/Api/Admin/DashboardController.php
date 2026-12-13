@@ -9,6 +9,7 @@ use App\Models\ErasureRequest;
 use App\Models\Mandate;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\SecurityLog;
 use App\Support\CsvCell;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -92,6 +93,8 @@ class DashboardController extends Controller
     /** Une ligne par demande, sans donnée d'usager : identifiants, type, statut, dates. */
     public function activity(): StreamedResponse
     {
+        app(SecurityLog::class)->record(SecurityLog::EXPORTED, request()->user(), null, ['export' => 'activity_csv']);
+
         return response()->streamDownload(function () {
             $out = fopen('php://output', 'w');
             assert($out !== false);
