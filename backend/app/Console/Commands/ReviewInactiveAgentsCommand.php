@@ -3,8 +3,10 @@
 namespace App\Console\Commands;
 
 use App\Enums\UserRole;
+use App\Models\Invitation;
 use App\Models\User;
 use App\Notifications\InactiveAgentsReport;
+use App\Services\Mail\GoogleTokenRevoker;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -24,7 +26,7 @@ use Illuminate\Support\Str;
 #[Description('Signale aux admins les comptes d\'agents inutilisés, puis les anonymise')]
 class ReviewInactiveAgentsCommand extends Command
 {
-    public function handle(): int
+    public function handle(GoogleTokenRevoker $revoker): int
     {
         $cutoff = now()->subMonths((int) config('retention.agents_inactive_months'));
 
@@ -37,8 +39,8 @@ class ReviewInactiveAgentsCommand extends Command
         $due = now()->subDays((int) config('retention.agents_anonymize_after_days'));
         $anonymized = 0;
         $this->inactive($cutoff)->where('inactivity_notified_at', '<=', $due)->lazyById()
-            ->each(function (User $user) use (&$anonymized) {
-                $this->anonymize($user);
+            ->each(function (User $user) use (&$anonymized, $revoker) {
+                $this->anonymize($user, $revoker);
                 $anonymized++;
             });
 
@@ -71,15 +73,28 @@ class ReviewInactiveAgentsCommand extends Command
     }
 
     /**
-     * Nom, adresse et mot de passe remplacés, profil, accès Gmail et sessions supprimés, compte désactivé.
-     * Les dossiers d'usagers et les demandes restent : ils appartiennent au suivi de la structure.
+     * Nom, adresse et mot de passe remplacés, profil, accès Gmail (révoqué chez Google), sessions, jetons de
+     * réinitialisation et invitations à son adresse supprimés, compte désactivé. Les dossiers d'usagers et les
+     * demandes restent : ils appartiennent au suivi de la structure, et un admin peut les gérer (BeneficiaryPolicy).
      */
-    private function anonymize(User $user): void
+    private function anonymize(User $user, GoogleTokenRevoker $revoker): void
     {
+        // D'abord révoquer chez Google, tant qu'on a encore le jeton.
+        if ($user->googleAccount !== null) {
+            $revoker->revoke($user->googleAccount);
+        }
+
         DB::transaction(function () use ($user) {
             $user->profile()->delete();
             $user->googleAccount()->delete();
             DB::table('sessions')->where('user_id', $user->id)->delete();
+            // Tables sans clé étrangère vers users : l'adresse y resterait.
+            DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+            // Adresse chiffrée en base : comparaison après déchiffrement.
+            $email = mb_strtolower($user->email);
+            Invitation::query()->lazyById()
+                ->filter(fn (Invitation $i) => mb_strtolower($i->email) === $email)
+                ->each(fn (Invitation $i) => $i->delete());
             $user->forceFill([
                 'name' => 'Agent anonymisé n° '.$user->id,
                 'email' => 'anonyme-'.$user->id.'@invalid.invalid',
