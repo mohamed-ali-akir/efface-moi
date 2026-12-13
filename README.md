@@ -89,7 +89,8 @@ l'usager, parmi ceux sous mandat en vigueur). **[testé]** `Beneficiaries.test.t
 
 - L'agent crée le dossier de la personne qu'il aide (`POST /api/beneficiaries`) : identité et coordonnées chiffrées
   en base, distinctes de son propre profil. Chaque agent ne voit et ne modifie que ses dossiers ; un admin les voit
-  tous (consultation, export, mandat) sans pouvoir les modifier, et chaque consultation de mandat est journalisée.
+  tous (consultation, export, mandat) sans pouvoir les modifier, sauf ceux d'un agent désactivé ou anonymisé, qu'il
+  reprend (révocation du mandat, effacement, suivi des demandes) ; chaque consultation de mandat est journalisée.
   **[testé]** `BeneficiaryTest.php`, `AccessMatrixTest.php`, `SecurityLogTest.php`
 - Il téléverse le mandat signé (`POST /api/beneficiaries/{id}/mandates` : PDF, date de signature, date de fin). Le
   fichier est chiffré avant d'être écrit sur le disque ; le mandat peut être révoqué. Un modèle de mandat est dans
@@ -333,8 +334,8 @@ vérifiées » et propose l'envoi manuel. Point de départ, avec sources et nive
   `config/retention.php`, `SCANNER_DISMISSED_RETENTION_MONTHS` et `SCANNER_SCANS_RETENTION_MONTHS` dans
   `config/scanner.php`, `SECURITY_LOG_RETENTION_DAYS` dans `config/security.php`) : demandes clôturées supprimées 12 mois
   après leur clôture (`closed_at`) ; dossiers d'usagers sans demande en cours ni mandat encore conservé supprimés
-  après 24 mois sans activité ; mandats expirés ou révoqués supprimés 12 mois après, fichier compris ; comptes
-  d'agents désactivés ou sans connexion depuis 12 mois signalés aux admins, puis anonymisés 30 jours plus tard
+  après 24 mois sans activité (un brouillon jamais envoyé ne les garde pas) ; mandats expirés ou révoqués supprimés 12 mois après, fichier compris ; comptes
+  désactivés (agents et admins) ou d'agents sans connexion depuis 12 mois signalés aux admins, puis anonymisés 30 jours plus tard
   (accès Gmail révoqué chez Google, invitations et jetons de réinitialisation à leur adresse effacés, compte qui ne
   peut plus être réactivé ; leurs dossiers d'usagers passent sous la gestion des admins). Historique
   des recherches 12 mois après chaque recherche, résultats écartés 6 mois après la décision, journal de sécurité

@@ -97,7 +97,7 @@ class Beneficiary extends Model
 
     /**
      * Dossiers à supprimer (model:prune) : aucune demande en cours, aucun mandat valide, et rien de modifié
-     * dans le dossier ou ses mandats, ni demande clôturée, depuis retention.beneficiaries_months.
+     * dans le dossier ou ses mandats, ni demande clôturée, ni brouillon modifié, depuis retention.beneficiaries_months.
      *
      * @return Builder<static>
      */
@@ -108,9 +108,14 @@ class Beneficiary extends Model
 
         return static::query()
             ->where('updated_at', '<', $cutoff)
-            ->whereDoesntHave('erasureRequests', fn (Builder $q) => $q->where(
-                // Même point de départ que la conservation des demandes (ErasureRequest::prunable) : la clôture.
-                fn (Builder $q) => $q->where('status', '!=', RequestStatus::Closed)->orWhere('closed_at', '>=', $cutoff),
+            // Garde le dossier : une demande en cours (envoyée, pas encore clôturée), une demande clôturée depuis moins
+            // que la durée (même point de départ que ErasureRequest::prunable), ou un brouillon modifié depuis moins que la
+            // durée. Un brouillon jamais envoyé ne garde pas le dossier indéfiniment. Les demandes partent avec le
+            // dossier (clé étrangère en cascade).
+            ->whereDoesntHave('erasureRequests', fn (Builder $q) => $q->where(fn (Builder $q) => $q
+                ->whereNotIn('status', [RequestStatus::Closed, RequestStatus::Draft])
+                ->orWhere(fn (Builder $q) => $q->where('status', RequestStatus::Closed)->where('closed_at', '>=', $cutoff))
+                ->orWhere(fn (Builder $q) => $q->where('status', RequestStatus::Draft)->where('updated_at', '>=', $cutoff)),
             ))
             // Un mandat encore dans sa durée de conservation (Mandate::prunable) garde le dossier.
             ->whereDoesntHave('mandates', fn (Builder $q) => $q->where(

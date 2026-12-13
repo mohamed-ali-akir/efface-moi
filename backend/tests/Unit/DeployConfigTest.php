@@ -85,7 +85,9 @@ it('instance de structure sur alwaysdata : le paquet reçoit un .htaccess servi 
     }
     // Et le script de déploiement de structure l'installe bien dans public/.
     expect(deployFile('alwaysdata/deploy-structure.sh'))
-        ->toContain('bash deploy/alwaysdata/structure-htaccess.sh "${BASE_PATH:-/}" > "$BUILD/app/public/.htaccess"');
+        ->toContain('bash deploy/alwaysdata/structure-htaccess.sh "$BASE_PATH" > "$BUILD/app/public/.htaccess"')
+        // Même chemin pour le build du front que pour le .htaccess : un sous-dossier ne casse ni les fichiers ni /api.
+        ->toContain('npm run build -- --base="$BASE_PATH"');
 
     $refused = new Process(['bash', base_path('../deploy/alwaysdata/structure-htaccess.sh'), 'sans-barre']);
     expect($refused->run())->not->toBe(0);
