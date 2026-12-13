@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\SecurityEvent;
 use App\Services\SecurityLog;
+use App\Support\CsvCell;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ class SecurityEventController extends Controller
             $query->lazyById()->each(function (SecurityEvent $event) use ($out) {
                 $row = $this->row($event);
                 $row['context'] = json_encode($row['context'], JSON_UNESCAPED_UNICODE);
-                fputcsv($out, array_values($row));
+                fputcsv($out, CsvCell::row($row));
             });
             fclose($out);
         }, 'journal-securite-'.now()->format('Y-m-d').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

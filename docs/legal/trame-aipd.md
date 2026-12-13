@@ -40,7 +40,7 @@ Pour chaque risque, la gravité et la vraisemblance sont notées de 1 (négligea
 | **Accès illégitime** aux dossiers | Agent malveillant, compte volé, faille, vol du serveur ou d'une sauvegarde | Divulgation de son identité, des pages qui le citent, de ses démarches | Chiffrement en base et des mandats ; sauvegardes chiffrées sous une clé distincte ; rôles ; journal de sécurité ; limitation des tentatives de connexion ; HTTPS ; mots de passe hachés | [2 / 1] |
 | **Modification non désirée** | Erreur d'agent, lettre envoyée sans mandat valide | Demande faite au nom de l'usager sans son accord | Envoi refusé hors période de validité du mandat ; révocation immédiate ; historique horodaté de chaque envoi | [2 / 1] |
 | **Disparition** des données | Panne, erreur de déploiement, rançongiciel | Perte du suivi des demandes et des preuves | Sauvegardes quotidiennes chiffrées et restauration testée en CI ; déploiement atomique avec retour arrière | [2 / 1] |
-| **Détournement de la recherche** | Agent qui cherche une autre personne que l'usager | Surveillance d'un tiers | Recherche impossible sans usager rattaché ; quotas ; journal ; nom non modifiable 30 jours après une recherche | [3 / 1] |
+| **Détournement de la recherche** | Agent qui cherche une autre personne que l'usager | Surveillance d'un tiers | Recherche impossible sans usager rattaché sous mandat en vigueur ; quotas ; journal | [3 / 1] |
 
 ## 4. Plan d'action et validation
 

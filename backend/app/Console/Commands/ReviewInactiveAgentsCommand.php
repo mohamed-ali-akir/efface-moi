@@ -28,12 +28,27 @@ class ReviewInactiveAgentsCommand extends Command
 {
     public function handle(GoogleTokenRevoker $revoker): int
     {
+        // Comptes d'agents : mode structure seulement (en mode particulier, chacun gère son propre compte).
+        if (config('app.mode') !== 'structure') {
+            $this->info('Mode particulier : aucun compte examiné.');
+
+            return self::SUCCESS;
+        }
+
+        // Jamais d'anonymisation sans signalement préalable : sans admin à prévenir, on ne signale personne.
+        $admins = User::query()->operationalAdmins()->get();
+        if ($admins->isEmpty()) {
+            $this->warn('Aucun administrateur actif à prévenir : aucun compte signalé ni anonymisé.');
+
+            return self::SUCCESS;
+        }
+
         $cutoff = now()->subMonths((int) config('retention.agents_inactive_months'));
 
         $flagged = $this->inactive($cutoff)->whereNull('inactivity_notified_at')->orderBy('id')->pluck('id')->all();
         if ($flagged !== []) {
             User::whereIn('id', $flagged)->update(['inactivity_notified_at' => now()]);
-            Notification::send(User::query()->operationalAdmins()->get(), new InactiveAgentsReport($flagged));
+            Notification::send($admins, new InactiveAgentsReport($flagged));
         }
 
         $due = now()->subDays((int) config('retention.agents_anonymize_after_days'));

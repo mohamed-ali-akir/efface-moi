@@ -24,6 +24,11 @@ class MakeAdminCommand extends Command
 
             return self::FAILURE;
         }
+        if ($user->anonymized_at !== null) {
+            $this->error("Compte n°{$user->id} anonymisé : il ne peut plus être réactivé.");
+
+            return self::FAILURE;
+        }
 
         $user->forceFill(['role' => UserRole::Admin, 'deactivated_at' => null])->save();
         // Pas d'adresse dans la sortie (elle peut finir dans des journaux).

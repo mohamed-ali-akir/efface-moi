@@ -56,8 +56,8 @@ return [
         // lancer toutes les recherches (et solliciter les mêmes sites) au même instant.
         'scheduled_spacing_seconds' => (int) env('SCANNER_SCHEDULED_SPACING', 120),
         // Purge : résultats rejetés ou ignorés, et scans anciens.
-        'dismissed_findings_retention_months' => 6,
-        'scans_retention_months' => 12,
+        'dismissed_findings_retention_months' => (int) env('SCANNER_DISMISSED_RETENTION_MONTHS', 6),
+        'scans_retention_months' => (int) env('SCANNER_SCANS_RETENTION_MONTHS', 12),
     ],
 
     // Vérification de l'effacement après une réponse positive.

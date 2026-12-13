@@ -55,7 +55,7 @@ Le mandataire s'engage à :
 2. informer le mandant des réponses reçues et des délais en cours ;
 3. présenter une copie du présent mandat à tout organisme qui la demande, et à rien d'autre ;
 4. ne pas utiliser les données du mandant à d'autres fins que l'exécution du mandat ;
-5. supprimer le dossier du mandant 12 mois après la clôture de sa dernière demande, ou plus tôt s'il le demande.
+5. supprimer le dossier du mandant au plus tard 24 mois après sa dernière activité (aucune demande en cours, mandat expiré ou révoqué depuis plus de 12 mois), ou plus tôt s'il le demande.
 
 ## Article 5 : données personnelles
 

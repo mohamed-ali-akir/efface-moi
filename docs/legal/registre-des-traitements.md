@@ -57,7 +57,7 @@
 | Finalité | Gérer les accès des agents, tracer les événements de sécurité, détecter les abus |
 | Base légale | Intérêt légitime de la structure à protéger les données qu'elle traite (art. 6.1.f) ; obligation de sécurité (art. 32) |
 | Personnes concernées | Agents et administrateurs de la structure |
-| Données | Nom, e-mail, rôle, mot de passe haché ; journal : date, type d'événement, adresse IP |
+| Données | Nom, e-mail, rôle, mot de passe haché ; journal : date, type d'événement, empreinte de l'adresse IP (`ip_hash`, jamais l'adresse en clair) |
 | Destinataires | Administrateurs de la structure |
 | Durée de conservation | Compte : désactivé ou sans connexion depuis 12 mois (`RETENTION_AGENTS_INACTIVE_MONTHS`), il est signalé aux admins puis anonymisé 30 jours plus tard (`RETENTION_AGENTS_ANONYMIZE_DAYS`), tâche `agents:review-inactive` ; journal : 365 jours (`SECURITY_LOG_RETENTION_DAYS`) |
 

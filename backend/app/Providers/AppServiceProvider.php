@@ -146,7 +146,9 @@ class AppServiceProvider extends ServiceProvider
          * bloquaient aussi le formulaire « mot de passe oublié ».
          */
         RateLimiter::for('guest-forms', function (Request $request) {
-            $limits = [Limit::perMinute(6)->by($request->path().'|'.$request->ip())];
+            // Gabarit de la route (/api/invitations/{token}) et non chemin : varier le jeton ne remet pas le compteur à zéro.
+            $form = $request->route()?->uri() ?? $request->path();
+            $limits = [Limit::perMinute(6)->by($form.'|'.$request->ip())];
 
             // Même limite par adresse e-mail visée : changer d'IP à chaque essai (réseau de machines,
             // proxys) ne permet plus de tester des mots de passe sans fin sur un même compte.
@@ -157,7 +159,7 @@ class AppServiceProvider extends ServiceProvider
             $input = $request->input('email');
             $email = is_string($input) ? mb_strtolower(trim($input)) : '';
             if ($email !== '') {
-                $limits[] = Limit::perMinute(6)->by($request->path().'|email|'.$email);
+                $limits[] = Limit::perMinute(6)->by($form.'|email|'.$email);
             }
 
             return $limits;

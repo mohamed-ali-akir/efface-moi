@@ -112,7 +112,7 @@ it('[B5.d] un mandat expiré ou révoqué depuis la durée configurée est suppr
 
 it('[B5.e] un agent sans connexion ou désactivé depuis la durée configurée est signalé, puis anonymisé', function () {
     Notification::fake();
-    config(['retention.agents_inactive_months' => 12, 'retention.agents_anonymize_after_days' => 30]);
+    config(['app.mode' => 'structure', 'retention.agents_inactive_months' => 12, 'retention.agents_anonymize_after_days' => 30]);
     $admin = User::factory()->admin()->create(['email_verified_at' => now(), 'last_login_at' => now()]);
     $idle = User::factory()->create(['name' => 'Sacha Inactif', 'email' => 'sacha@exemple.test', 'last_login_at' => now()->subMonths(13)]);
     $disabled = User::factory()->create(['deactivated_at' => now()->subMonths(14), 'last_login_at' => now()->subMonths(14)]);
