@@ -19,9 +19,39 @@ publique** sans compte réel.
 
 Projet né dans le cadre du BTS SIO option SLAM (épreuve E6), repris pour un usage par des structures.
 
-![Démonstration : URL, organisme détecté, lettre générée, envoi, délai dépassé, relance et dossier de plainte CNIL](docs/demo.gif)
+![Mode structure : tableau de bord de l'agent, liste des usagers, dossier et mandat, nouvelle demande et recherche au nom d'un usager, tableau de bord de la structure, comptes de l'équipe et contacts à vérifier](docs/demo-structure.gif)
 
-*Captures et animation du mode démo : compte, organismes et adresses fictifs.*
+*Mode structure sur une instance locale : structure, agents, usagers et organismes fictifs.*
+
+## En bref
+
+**Ce que fait l'application**
+
+- Un dossier par usager, distinct du compte de l'agent, avec le mandat signé déposé en PDF chiffré : sans mandat en
+  vigueur, aucune demande ni recherche ne part. **[testé]** `MandateTest.php`
+- La lettre d'effacement, d'accès, de rectification ou de limitation est rédigée selon la base légale déclarée ; un motif
+  incompatible est refusé. **[testé]** `LetterGroundsTest.php`
+- Envoi depuis le serveur SMTP de la structure, suivi du délai légal compté depuis la réception, relance puis dossier de
+  plainte CNIL. **[testé]** `SmtpSenderTest.php`, `DeadlineReceptionTest.php`
+- Recherche des pages qui citent l'usager (registre des entreprises, métamoteur SearXNG), confirmée à la main.
+  **[simulé]** `ScannerTest.php`
+- Admin : comptes de l'équipe (invitation, rôle, désactivation), vérification des contacts d'organismes saisis par les
+  agents, tableau de bord de la charge et des délais. **[testé]** `AdminPanels.test.tsx`, `AdminDashboardTest.php`
+
+**Ce que j'ai soigné côté technique**
+
+- Cloisonnement : chaque route est inventoriée et une matrice vérifie qui peut faire quoi (agent, autre agent, admin,
+  compte désactivé, invité). **[testé]** `RouteInventoryTest.php`, `AccessMatrixTest.php`
+- Données chiffrées en base et sur disque (identités, URL, mandats), rotation de clé, sauvegardes chiffrées sous une
+  clé distincte. **[testé]** `KeyRotationTest.php`, `BackupTest.php`
+- Journal de sécurité sans donnée personnelle en clair (empreintes HMAC), consultable et exportable par l'admin.
+  **[testé]** `SecurityLogTest.php`
+- Conservation limitée et configurable : purge des demandes, dossiers et mandats, anonymisation des comptes inutilisés.
+  **[testé]** `RetentionTest.php`
+- Exploitation : files `mail` et `scans`, supervision `/up`, déploiement par versions avec retour arrière essayé en CI.
+  **[testé]** `HealthTest.php`, `deploy/release/test-deploy.sh`
+- Qualité mesurée en CI : couverture minimale de 85 % (back) et 70 % (front), score de mutations minimal de 80 %,
+  Larastan niveau 6, contrôle d'accessibilité axe sur les pages de connexion, de l'agent et de l'admin. **[réel]** `.github/workflows/ci.yml`
 
 ## Comment lire ce README : le mode de preuve
 
@@ -203,6 +233,10 @@ Liste complète : [docs/FONCTIONNALITES.md](docs/FONCTIONNALITES.md).
 
 ## Mode démo
 
+![Démonstration : URL, organisme détecté, lettre générée, envoi, délai dépassé, relance et dossier de plainte CNIL](docs/demo.gif)
+
+*Captures et animation du mode démo : compte, organismes et adresses fictifs.*
+
 `APP_DEMO=true` (refusé en mode structure) : bouton « Essayer la démo » vers un compte fictif partagé, au mot de passe
 aléatoire connu de personne ; bandeau « Mode démo » ; **aucun envoi réel** (l'historique indique « envoi simulé ») ;
 scanner et vérifications simulés, sans accès réseau ; inscription, mot de passe oublié, connexion Gmail, modification
@@ -354,8 +388,6 @@ Les écarts au cahier des charges et leurs raisons : [docs/CHOIX-TECHNIQUES.md](
 
 ## Limites connues
 
-- Le tableau de bord de l'admin (menu **Structure**) gère les comptes de l'équipe (invitation, rôle, désactivation) et
-  la vérification des contacts d'organismes saisis par les agents. **[testé]** `AdminPanels.test.tsx`
 - Le scanner ne voit que ce que le registre des entreprises et SearXNG indexent : un résultat absent ne prouve pas que
   les données ne sont publiées nulle part. Les homonymes restent possibles, d'où la confirmation manuelle.
 - La vérification de l'effacement compare le texte de la page : une donnée affichée en image ou chargée en JavaScript
