@@ -10,6 +10,7 @@ use App\Http\Resources\OrganizationResource;
 use App\Http\Resources\ProfileResource;
 use App\Http\Resources\ScanResource;
 use App\Models\ErasureRequest;
+use App\Models\Invitation;
 use App\Models\Organization;
 use App\Models\User;
 use App\Services\Mail\GoogleTokenRevoker;
@@ -34,7 +35,9 @@ class AccountController extends Controller
         $user = $request->user()->load('profile', 'googleAccount');
         app(SecurityLog::class)->record(SecurityLog::EXPORTED, $user, $user);
         // Mêmes relations que la page de détail : organisme, historique et vérifications d'effacement.
-        $requests = $user->erasureRequests()->with(ErasureRequest::DETAIL_RELATIONS)->get();
+        // Demandes, recherches et résultats au nom d'un usager : données de la structure et de l'usager, pas de
+        // l'agent ; ils s'exportent par dossier (GET /api/beneficiaries/{id}/export, cloisonné et journalisé).
+        $requests = $user->erasureRequests()->whereNull('beneficiary_id')->with(ErasureRequest::DETAIL_RELATIONS)->get();
         // Toutes ces demandes sont à $user, déjà chargé avec son profil : sans cela, chaque texte de relance
         // (demande en délai dépassé) rechargeait l'utilisateur, son profil et son compte Google (N+1).
         $requests->each(fn (ErasureRequest $erasureRequest) => $erasureRequest->setRelation('user', $user));
@@ -57,8 +60,9 @@ class AccountController extends Controller
             'erasure_requests' => ErasureRequestResource::collection($requests),
             'organizations_created' => OrganizationResource::collection(Organization::where('created_by', $user->id)->get()),
             // V2 : recherches et résultats du scanner (déchiffrés pour l'export).
-            'scans' => ScanResource::collection($user->scans()->latest()->get()),
-            'findings' => FindingResource::collection($user->findings()->with('organization')->get()),
+            'scans' => ScanResource::collection($user->scans()->whereNull('beneficiary_id')->latest()->get()),
+            'findings' => FindingResource::collection($user->findings()->whereNull('beneficiary_id')->with('organization')->get()),
+            'beneficiary_dossiers' => $user->beneficiaries()->count(),
         ];
 
         return response()->json($data, 200, [
@@ -93,6 +97,8 @@ class AccountController extends Controller
             DB::table('sessions')->where('user_id', $user->id)->delete();
             // Cette table n'a pas de clé étrangère (elle est indexée par e-mail) : pas de cascade automatique.
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+            // Invitations reçues à son adresse : même absence de clé étrangère.
+            Invitation::deleteForEmail($user->email);
             // Dossiers d'usagers effacés par Eloquent : la cascade SQL ne supprimerait pas les fichiers de mandat.
             $user->beneficiaries()->get()->each->purge();
             $user->delete();

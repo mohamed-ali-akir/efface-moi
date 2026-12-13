@@ -49,7 +49,7 @@ class ErasureRequestResource extends JsonResource
             'response_outcomes' => $this->whenLoaded('events', fn () => $this->responseOutcomes()),
             // Texte de relance, affiché quand le délai est dépassé (à copier si canal manuel).
             'reminder' => $this->whenLoaded('events', fn () => $this->status === RequestStatus::Overdue
-                ? $this->reminderLetter()
+                ? $this->reminderLetter($request)
                 : null),
         ];
     }
@@ -57,9 +57,10 @@ class ErasureRequestResource extends JsonResource
     /**
      * @return array{subject: string, body: string}
      */
-    private function reminderLetter(): array
+    private function reminderLetter(Request $request): array
     {
-        $letter = app(LetterGenerator::class)->reminderFor($this->resource);
+        // Texte affiché à qui consulte la demande : son nom comme mandataire (l'agent, ou l'admin qui la reprend).
+        $letter = app(LetterGenerator::class)->reminderFor($this->resource, $request->user());
 
         return ['subject' => $letter->subject, 'body' => $letter->body];
     }

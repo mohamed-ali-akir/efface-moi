@@ -107,11 +107,7 @@ class ReviewInactiveAgentsCommand extends Command
             DB::table('sessions')->where('user_id', $user->id)->delete();
             // Tables sans clé étrangère vers users : l'adresse y resterait.
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();
-            // Adresse chiffrée en base : comparaison après déchiffrement.
-            $email = mb_strtolower($user->email);
-            Invitation::query()->lazyById()
-                ->filter(fn (Invitation $i) => mb_strtolower($i->email) === $email)
-                ->each(fn (Invitation $i) => $i->delete());
+            Invitation::deleteForEmail($user->email);
             $user->forceFill([
                 'name' => 'Agent anonymisé n° '.$user->id,
                 'email' => 'anonyme-'.$user->id.'@invalid.invalid',

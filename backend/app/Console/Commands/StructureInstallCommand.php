@@ -84,8 +84,15 @@ class StructureInstallCommand extends Command
 
         $admins = User::query()->where('role', UserRole::Admin)->whereNull('deactivated_at')->count();
         $existing = User::query()->where('email', $values['admin_email'])->first();
+        // Un compte anonymisé est définitif, même sans autre admin (comme team:admin et TeamController).
+        if ($existing?->anonymized_at !== null) {
+            $this->error("Compte n°{$existing->id} anonymisé : il ne peut plus être réactivé. Choisissez une autre adresse.");
+
+            return self::FAILURE;
+        }
         // Relancer l'installation ne sert qu'à corriger la configuration : avec un admin actif, seul un admin
-        // ACTIF peut être redonné ; un compte désactivé (agent ou ancien admin) n'est jamais réactivé ici.
+        // ACTIF peut être redonné ; un compte désactivé n'est réactivé ici que s'il ne reste aucun admin actif
+        // (reprise de l'instance).
         if ($admins > 0 && ($existing === null || $existing->role !== UserRole::Admin || ! $existing->isActive())) {
             $this->error('Cette instance a déjà un admin : les suivants s\'invitent depuis l\'application (Équipe).');
 

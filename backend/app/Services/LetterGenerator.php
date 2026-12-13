@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\DataType;
 use App\Enums\RequestKind;
 use App\Models\ErasureRequest;
+use App\Models\User;
 use App\Services\Letters\Letter;
 use App\Services\Letters\LetterData;
 use DateTimeInterface;
@@ -48,9 +49,9 @@ class LetterGenerator
      * Relance d'une demande enregistrée. Un seul endroit pour le texte affiché sur la page de détail
      * (à copier en canal manuel) et celui envoyé par Gmail : les deux ne peuvent pas diverger.
      */
-    public function reminderFor(ErasureRequest $request): Letter
+    public function reminderFor(ErasureRequest $request, ?User $mandataire = null): Letter
     {
-        return $this->reminder(LetterData::fromRequest($request), $request->sent_at, $request->due_at);
+        return $this->reminder(LetterData::fromRequest($request, null, $mandataire), $request->sent_at, $request->due_at);
     }
 
     public function reminder(LetterData $data, DateTimeInterface $sentAt, DateTimeInterface $dueAt): Letter

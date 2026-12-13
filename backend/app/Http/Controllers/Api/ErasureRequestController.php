@@ -120,7 +120,7 @@ class ErasureRequestController extends Controller
         }
 
         if ($request->boolean('regenerate_letter')) {
-            $letter = $letters->initial(LetterData::fromRequest($erasureRequest));
+            $letter = $letters->initial(LetterData::fromRequest($erasureRequest, null, $request->user()));
             $erasureRequest->subject = $letter->subject;
             $erasureRequest->body = $letter->body;
         }

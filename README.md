@@ -71,8 +71,8 @@ si la démo est activée en mode structure. Les commandes artisan, les workers e
 - L'admin invite les agents (`POST /api/admin/invitations`). Le lien ne sert qu'une fois et expire après
   `TEAM_INVITATION_DAYS` jours (7 par défaut) ; seule son empreinte est gardée en base. **[testé]** `InvitationTest.php`
 - L'admin peut désactiver un agent : sa session est fermée à son appel suivant. Le dernier admin actif ne peut être ni
-  rétrogradé, ni désactivé, ni supprimer son propre compte. Relancer `structure:install` ne réactive pas un compte
-  désactivé. **[testé]** `TeamTest.php`, sondes des juges (`tests/Feature/SondeJuge*`)
+  rétrogradé, ni désactivé, ni supprimer son propre compte. Relancer `structure:install` ne réactive un compte
+  désactivé que s'il ne reste aucun admin actif (reprise de l'instance), et jamais un compte anonymisé. **[testé]** `TeamTest.php`, sondes des juges (`tests/Feature/SondeJuge*`)
 - `php artisan team:admin <e-mail>` donne le rôle admin à un compte existant.
 - **Tableau de bord de la structure** (menu « Structure », admins seulement, `/admin`) : dossiers et demandes en
   cours par agent, délais dépassés, mandats qui expirent sous 30 jours, contacts de l'annuaire à revérifier, et export
@@ -344,7 +344,9 @@ vérifiées » et propose l'envoi manuel. Point de départ, avec sources et nive
 - **Pas de données personnelles dans les journaux.** La file d'attente ne stocke que des identifiants, sauf deux
   e-mails envoyés à une adresse sans compte ou avant connexion (invitation, réinitialisation du mot de passe) : leur
   adresse et leur lien sont chiffrés dans la file (`ShouldBeEncrypted`, clé `APP_KEY`). **[testé]** `QueuePayloadTest.php`
-- **Accès et portabilité** : export JSON de toutes ses données ; **effacement** du compte en cascade. **[testé]**
+- **Accès et portabilité** : export JSON de toutes ses données (ce qui concerne un usager s'exporte avec son dossier) ;
+  **effacement** du compte en cascade : profil, demandes, dossiers d'usagers et mandats (fichiers compris), sessions,
+  jetons de réinitialisation et invitations reçues à son adresse. **[testé]** `LifecycleTest.php` et les sondes du juge 8 (`SondeJuge8_*`)
 
 ## Choix techniques
 
